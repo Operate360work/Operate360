@@ -1,17 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MultiTenantDashboard } from './multi-tenant-dashboard';
 
-import { PopUpDialogBox } from './pop-up-dialog-box';
-
-describe('PopUpDialogBox', () => {
-  let component: PopUpDialogBox;
-  let fixture: ComponentFixture<PopUpDialogBox>;
+describe('MultiTenantDashboard', () => {
+  let component: MultiTenantDashboard;
+  let fixture: ComponentFixture<MultiTenantDashboard>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PopUpDialogBox],
+      imports: [MultiTenantDashboard],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(PopUpDialogBox);
+    fixture = TestBed.createComponent(MultiTenantDashboard);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

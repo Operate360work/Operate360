@@ -1,0 +1,1479 @@
+
+<div class="flex min-h-screen bg-white">
+
+  <!-- ========================================== -->
+  <!-- LEFT SECTION - BRANDING                    -->
+  <!-- ========================================== -->
+
+  <div
+    class="relative hidden w-1/2 flex-col justify-between
+           overflow-hidden bg-slate-900 p-12 lg:flex xl:p-16"
+  >
+
+    <!-- Background Decoration -->
+    <div
+      class="pointer-events-none absolute -right-40 -top-40
+             h-96 w-96 rounded-full bg-blue-600/10 blur-3xl"
+    ></div>
+
+    <div
+      class="pointer-events-none absolute -bottom-40 -left-40
+             h-96 w-96 rounded-full bg-indigo-600/10 blur-3xl"
+    ></div>
+
+
+    <!-- Brand Logo -->
+    <div class="relative z-10 flex items-center gap-3">
+
+      <div
+        class="flex h-12 w-12 items-center justify-center
+               rounded-xl bg-blue-600"
+      >
+
+        <svg
+          class="h-7 w-7 text-white"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+        >
+
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"
+          />
+
+        </svg>
+
+      </div>
+
+      <span class="text-2xl font-bold tracking-tight text-white">
+        Operate360
+      </span>
+
+    </div>
+
+
+    <!-- Branding Content -->
+    <div class="relative z-10 max-w-lg">
+
+      <p
+        class="mb-5 text-xs font-semibold uppercase
+               tracking-widest text-blue-400"
+      >
+        Your business. Your platform.
+      </p>
+
+      <h1
+        class="text-5xl font-bold leading-tight
+               tracking-tight text-white xl:text-6xl"
+      >
+        Build.<br />
+        Manage.<br />
+        <span class="text-blue-400">Scale.</span>
+      </h1>
+
+      <p class="mt-6 text-base leading-relaxed text-slate-400">
+        One unified workspace to manage your business
+        applications, connect your teams and simplify your
+        operations.
+      </p>
+
+
+      <!-- Platform Features -->
+      <div class="mt-10 space-y-5">
+
+        <div class="flex items-center gap-3">
+
+          <svg
+            class="h-5 w-5 shrink-0 text-blue-400"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m8 12 3 3 5-6"
+            />
+          </svg>
+
+          <span class="text-sm text-slate-300">
+            Your own business workspace
+          </span>
+
+        </div>
+
+
+        <div class="flex items-center gap-3">
+
+          <svg
+            class="h-5 w-5 shrink-0 text-blue-400"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m8 12 3 3 5-6"
+            />
+          </svg>
+
+          <span class="text-sm text-slate-300">
+            Custom business applications
+          </span>
+
+        </div>
+
+
+        <div class="flex items-center gap-3">
+
+          <svg
+            class="h-5 w-5 shrink-0 text-blue-400"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m8 12 3 3 5-6"
+            />
+          </svg>
+
+          <span class="text-sm text-slate-300">
+            Secure and centralized access
+          </span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- Branding Footer -->
+    <div class="relative z-10">
+
+      <p class="text-xs text-slate-500">
+        &copy; 2026 Operate360. All rights reserved.
+      </p>
+
+    </div>
+
+  </div>
+
+
+  <!-- ========================================== -->
+  <!-- RIGHT SECTION - AUTHENTICATION             -->
+  <!-- ========================================== -->
+
+  <div
+    class="relative flex w-full min-w-0 flex-col
+           overflow-hidden lg:w-1/2"
+  >
+
+
+    <!-- Mobile Logo -->
+    <div class="flex items-center gap-3 px-6 pt-8 sm:px-12 lg:hidden">
+
+      <div
+        class="flex h-10 w-10 items-center justify-center
+               rounded-xl bg-blue-600"
+      >
+
+        <svg
+          class="h-6 w-6 text-white"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+        >
+
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"
+          />
+
+        </svg>
+
+      </div>
+
+      <span class="text-xl font-bold text-slate-900">
+        Operate360
+      </span>
+
+    </div>
+
+
+    <!-- Sliding Container -->
+    <div
+      class="flex w-full flex-1 transition-transform
+             duration-500 ease-in-out
+             motion-reduce:transition-none"
+
+      [class]="showRegistration()
+        ? '-translate-x-full'
+        : 'translate-x-0'"
+    >
+
+
+      <!-- ====================================== -->
+      <!-- LOGIN PANEL                            -->
+      <!-- ====================================== -->
+
+      <section
+        class="flex w-full shrink-0 flex-col items-center
+               justify-center px-6 py-12 sm:px-12"
+
+        [attr.inert]="showRegistration() ? '' : null"
+
+        [attr.aria-hidden]="showRegistration()"
+      >
+
+        <div class="w-full max-w-md">
+
+
+          <!-- Login Heading -->
+          <div class="mb-8">
+
+            <h2
+              class="text-3xl font-bold tracking-tight
+                     text-slate-900"
+            >
+              Welcome back
+            </h2>
+
+            <p class="mt-2 text-sm text-slate-500">
+              Sign in to your organization workspace.
+            </p>
+
+          </div>
+
+
+          <!-- Login Error Message -->
+          @if (loginError()) {
+
+            <div
+              role="alert"
+              class="mb-5 flex items-start gap-3 rounded-lg
+                     border border-red-200 bg-red-50
+                     p-3 text-sm text-red-700"
+            >
+
+              <svg
+                class="h-5 w-5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v6M12 16h.01" />
+              </svg>
+
+              <span>{{ loginError() }}</span>
+
+            </div>
+
+          }
+
+
+          <!-- Login Success Message -->
+          @if (loginSuccess()) {
+
+            <div
+              role="status"
+              class="mb-5 flex items-start gap-3 rounded-lg
+                     border border-green-200 bg-green-50
+                     p-3 text-sm text-green-700"
+            >
+
+              <svg
+                class="h-5 w-5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="m8 12 3 3 5-6" />
+              </svg>
+
+              <span>{{ loginSuccess() }}</span>
+
+            </div>
+
+          }
+
+
+          <!-- ================================== -->
+          <!-- LOGIN REACTIVE FORM                -->
+          <!-- ================================== -->
+
+          <form
+            [formGroup]="loginForm"
+            (ngSubmit)="onLogin()"
+            (input)="loginError.set(''); loginSuccess.set('')"
+            class="space-y-5"
+            novalidate
+          >
+
+            <fieldset
+              [disabled]="isLoggingIn()"
+              class="min-w-0 space-y-5"
+            >
+
+
+              <!-- Organization Workspace -->
+              <div>
+
+                <label
+                  for="login-organization"
+                  class="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  Organization workspace
+                  <span class="text-red-500">*</span>
+                </label>
+
+                <div class="relative">
+
+                  <div
+                    class="pointer-events-none absolute inset-y-0
+                           left-0 flex items-center pl-3"
+                  >
+
+                    <svg
+                      class="h-5 w-5 text-slate-400"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"
+                      />
+                    </svg>
+
+                  </div>
+
+                  <input
+                    id="login-organization"
+                    type="text"
+                    formControlName="workspace"
+                    placeholder="your-organization"
+                    autocapitalize="none"
+                    spellcheck="false"
+
+                    [attr.aria-invalid]="isLoginFieldInvalid('workspace')"
+
+                    [attr.aria-describedby]="
+                      isLoginFieldInvalid('workspace')
+                        ? 'login-workspace-error'
+                        : null
+                    "
+
+                    [class.border-red-500]="isLoginFieldInvalid('workspace')"
+
+                    [class.border-slate-300]="!isLoginFieldInvalid('workspace')"
+
+                    class="w-full rounded-lg border bg-white
+                           py-3 pl-11 pr-4 text-sm text-slate-900
+                           outline-none transition
+                           placeholder:text-slate-400
+                           focus:ring-2 focus:ring-blue-500/20
+                           disabled:bg-slate-50"
+                  />
+
+                </div>
+
+                @if (isLoginFieldInvalid('workspace')) {
+
+                  <p
+                    id="login-workspace-error"
+                    class="mt-1.5 text-xs text-red-600"
+                  >
+                    {{ getLoginError('workspace') }}
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- Email Address -->
+              <div>
+
+                <label
+                  for="login-email"
+                  class="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  Email address
+                  <span class="text-red-500">*</span>
+                </label>
+
+                <div class="relative">
+
+                  <div
+                    class="pointer-events-none absolute inset-y-0
+                           left-0 flex items-center pl-3"
+                  >
+
+                    <svg
+                      class="h-5 w-5 text-slate-400"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      viewBox="0 0 24 24"
+                    >
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m3 7 9 6 9-6"
+                      />
+                    </svg>
+
+                  </div>
+
+                  <input
+                    id="login-email"
+                    type="email"
+                    formControlName="email"
+                    autocomplete="username"
+                    placeholder="you@company.com"
+
+                    [attr.aria-invalid]="isLoginFieldInvalid('email')"
+
+                    [attr.aria-describedby]="
+                      isLoginFieldInvalid('email')
+                        ? 'login-email-error'
+                        : null
+                    "
+
+                    [class.border-red-500]="isLoginFieldInvalid('email')"
+
+                    [class.border-slate-300]="!isLoginFieldInvalid('email')"
+
+                    class="w-full rounded-lg border bg-white
+                           py-3 pl-11 pr-4 text-sm text-slate-900
+                           outline-none transition
+                           placeholder:text-slate-400
+                           focus:ring-2 focus:ring-blue-500/20
+                           disabled:bg-slate-50"
+                  />
+
+                </div>
+
+                @if (isLoginFieldInvalid('email')) {
+
+                  <p
+                    id="login-email-error"
+                    class="mt-1.5 text-xs text-red-600"
+                  >
+                    {{ getLoginError('email') }}
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- Password -->
+              <div>
+
+                <label
+                  for="login-password"
+                  class="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  Password
+                  <span class="text-red-500">*</span>
+                </label>
+
+                <div class="relative">
+
+                  <div
+                    class="pointer-events-none absolute inset-y-0
+                           left-0 flex items-center pl-3"
+                  >
+
+                    <svg
+                      class="h-5 w-5 text-slate-400"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      viewBox="0 0 24 24"
+                    >
+                      <rect x="5" y="10" width="14" height="11" rx="2" />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"
+                      />
+                    </svg>
+
+                  </div>
+
+                  <input
+                    id="login-password"
+                    [type]="showLoginPassword() ? 'text' : 'password'"
+                    formControlName="password"
+                    autocomplete="current-password"
+                    placeholder="Enter your password"
+
+                    [attr.aria-invalid]="isLoginFieldInvalid('password')"
+
+                    [attr.aria-describedby]="
+                      isLoginFieldInvalid('password')
+                        ? 'login-password-error'
+                        : null
+                    "
+
+                    [class.border-red-500]="isLoginFieldInvalid('password')"
+
+                    [class.border-slate-300]="!isLoginFieldInvalid('password')"
+
+                    class="w-full rounded-lg border bg-white
+                           py-3 pl-11 pr-12 text-sm text-slate-900
+                           outline-none transition
+                           placeholder:text-slate-400
+                           focus:ring-2 focus:ring-blue-500/20
+                           disabled:bg-slate-50"
+                  />
+
+
+                  <!-- Password Visibility -->
+                  <button
+                    type="button"
+                    (click)="toggleLoginPassword()"
+
+                    [attr.aria-label]="
+                      showLoginPassword()
+                        ? 'Hide password'
+                        : 'Show password'
+                    "
+
+                    [attr.aria-pressed]="showLoginPassword()"
+
+                    class="absolute inset-y-0 right-0 flex
+                           cursor-pointer items-center px-3
+                           text-slate-400 hover:text-slate-700"
+                  >
+
+                    <svg
+                      class="h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      viewBox="0 0 24 24"
+                    >
+
+                      @if (showLoginPassword()) {
+
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9 5.4A11 11 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6 6C3 8 2 12 2 12s4 7 10 7a10 10 0 0 0 4-1"
+                        />
+
+                      } @else {
+
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"
+                        />
+
+                        <circle cx="12" cy="12" r="3" />
+
+                      }
+
+                    </svg>
+
+                  </button>
+
+                </div>
+
+                @if (isLoginFieldInvalid('password')) {
+
+                  <p
+                    id="login-password-error"
+                    class="mt-1.5 text-xs text-red-600"
+                  >
+                    {{ getLoginError('password') }}
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- Remember Me and Forgot Password -->
+              <div class="flex flex-wrap items-center justify-between gap-3">
+
+                <label class="flex cursor-pointer items-center gap-2">
+
+                  <input
+                    type="checkbox"
+                    formControlName="rememberMe"
+                    class="h-4 w-4 cursor-pointer rounded
+                           border-slate-300 accent-blue-600"
+                  />
+
+                  <span class="text-sm text-slate-600">
+                    Remember me
+                  </span>
+
+                </label>
+
+                <button
+                  type="button"
+                  (click)="forgotPassword()"
+                  class="cursor-pointer text-sm font-medium
+                         text-blue-600 transition
+                         hover:text-blue-700 hover:underline"
+                >
+                  Forgot password?
+                </button>
+
+              </div>
+
+
+              <!-- Sign In Button -->
+              <button
+                type="submit"
+                [disabled]="isLoggingIn()"
+                [attr.aria-busy]="isLoggingIn()"
+
+                class="flex w-full cursor-pointer items-center
+                       justify-center gap-2 rounded-lg bg-blue-600
+                       px-4 py-3 text-sm font-semibold text-white
+                       transition hover:bg-blue-700 active:bg-blue-800
+                       disabled:cursor-not-allowed disabled:opacity-60"
+              >
+
+                @if (isLoggingIn()) {
+
+                  <svg
+                    class="h-4 w-4 animate-spin"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+
+                    <circle
+                      class="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      stroke-width="4"
+                    />
+
+                    <path
+                      class="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 0 1 8-8V0A12 12 0 0 0 0 12h4Z"
+                    />
+
+                  </svg>
+
+                  Signing in...
+
+                } @else {
+
+                  Sign in
+
+                  <svg
+                    class="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M5 12h14m-7-7 7 7-7 7"
+                    />
+                  </svg>
+
+                }
+
+              </button>
+
+            </fieldset>
+
+          </form>
+
+
+          <!-- Create Organization Link -->
+          <p class="mt-8 text-center text-sm text-slate-500">
+
+            New to Operate360?
+
+            <button
+              type="button"
+              (click)="openRegistration()"
+              [disabled]="isLoggingIn()"
+
+              class="ml-1 cursor-pointer font-semibold text-blue-600
+                     hover:text-blue-700 hover:underline
+                     disabled:opacity-50"
+            >
+              Create organization
+            </button>
+
+          </p>
+
+
+          <!-- Divider -->
+          <div class="my-8 border-t border-slate-200"></div>
+
+
+          <!-- Platform Administrator Login -->
+          <div class="flex justify-center">
+
+            <button
+              type="button"
+              (click)="openAdminLogin()"
+              [disabled]="isLoggingIn()"
+
+              class="flex cursor-pointer items-center justify-center
+                     gap-2 text-sm font-medium text-slate-500
+                     transition hover:text-blue-600 disabled:opacity-50"
+            >
+
+              <svg
+                class="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m12 3 8 4v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V7l8-4Z"
+                />
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m9 12 2 2 4-4"
+                />
+              </svg>
+
+              Platform administrator login
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- ====================================== -->
+      <!-- ORGANIZATION REGISTRATION PANEL        -->
+      <!-- ====================================== -->
+
+      <section
+        class="flex w-full shrink-0 flex-col items-center
+               justify-center px-6 py-10 sm:px-12"
+
+        [attr.inert]="!showRegistration() ? '' : null"
+
+        [attr.aria-hidden]="!showRegistration()"
+      >
+
+        <div class="w-full max-w-md">
+
+
+          <!-- Back to Login -->
+          <button
+            type="button"
+            (click)="openLogin()"
+            [disabled]="isRegistering()"
+
+            class="mb-6 flex cursor-pointer items-center gap-2
+                   text-sm font-medium text-slate-500
+                   transition hover:text-blue-600
+                   disabled:opacity-50"
+          >
+
+            <svg
+              class="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M19 12H5m7 7-7-7 7-7"
+              />
+            </svg>
+
+            Back to sign in
+
+          </button>
+
+
+          <!-- Registration Heading -->
+          <div class="mb-6">
+
+            <h2
+              class="text-3xl font-bold tracking-tight
+                     text-slate-900"
+            >
+              Create your organization
+            </h2>
+
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">
+              Set up your Operate360 workspace and get started
+              with your business applications.
+            </p>
+
+          </div>
+
+
+          <!-- Registration Error -->
+          @if (registrationError()) {
+
+            <div
+              role="alert"
+              class="mb-5 flex items-start gap-3 rounded-lg
+                     border border-red-200 bg-red-50
+                     p-3 text-sm text-red-700"
+            >
+
+              <svg
+                class="h-5 w-5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v6M12 16h.01" />
+              </svg>
+
+              <span>{{ registrationError() }}</span>
+
+            </div>
+
+          }
+
+
+          <!-- ================================== -->
+          <!-- REGISTRATION REACTIVE FORM         -->
+          <!-- ================================== -->
+
+          <form
+            [formGroup]="registrationForm"
+            (ngSubmit)="onRegister()"
+            (input)="registrationError.set('')"
+            class="space-y-4"
+            novalidate
+          >
+
+            <fieldset
+              [disabled]="isRegistering()"
+              class="min-w-0 space-y-4"
+            >
+
+
+              <!-- Organization Name -->
+              <div>
+
+                <label
+                  for="organization-name"
+                  class="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Organization name
+                  <span class="text-red-500">*</span>
+                </label>
+
+                <input
+                  id="organization-name"
+                  type="text"
+                  formControlName="organizationName"
+                  autocomplete="organization"
+                  placeholder="Acme Technologies"
+
+                  [attr.aria-invalid]="
+                    isRegistrationFieldInvalid('organizationName')
+                  "
+
+                  [attr.aria-describedby]="
+                    isRegistrationFieldInvalid('organizationName')
+                      ? 'organization-name-error'
+                      : null
+                  "
+
+                  [class.border-red-500]="
+                    isRegistrationFieldInvalid('organizationName')
+                  "
+
+                  [class.border-slate-300]="
+                    !isRegistrationFieldInvalid('organizationName')
+                  "
+
+                  class="w-full rounded-lg border bg-white
+                         px-4 py-3 text-sm text-slate-900
+                         outline-none transition
+                         placeholder:text-slate-400
+                         focus:ring-2 focus:ring-blue-500/20
+                         disabled:bg-slate-50"
+                />
+
+                @if (isRegistrationFieldInvalid('organizationName')) {
+
+                  <p
+                    id="organization-name-error"
+                    class="mt-1.5 text-xs text-red-600"
+                  >
+                    {{ getRegistrationError('organizationName') }}
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- Workspace Name -->
+              <div>
+
+                <label
+                  for="workspace-name"
+                  class="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Workspace name
+                  <span class="text-red-500">*</span>
+                </label>
+
+                <input
+                  id="workspace-name"
+                  type="text"
+                  formControlName="workspace"
+                  placeholder="acme-technologies"
+                  autocapitalize="none"
+                  spellcheck="false"
+
+                  [attr.aria-invalid]="
+                    isRegistrationFieldInvalid('workspace')
+                  "
+
+                  [attr.aria-describedby]="
+                    isRegistrationFieldInvalid('workspace')
+                      ? 'workspace-name-error'
+                      : 'workspace-name-hint'
+                  "
+
+                  [class.border-red-500]="
+                    isRegistrationFieldInvalid('workspace')
+                  "
+
+                  [class.border-slate-300]="
+                    !isRegistrationFieldInvalid('workspace')
+                  "
+
+                  class="w-full rounded-lg border bg-white
+                         px-4 py-3 text-sm text-slate-900
+                         outline-none transition
+                         placeholder:text-slate-400
+                         focus:ring-2 focus:ring-blue-500/20
+                         disabled:bg-slate-50"
+                />
+
+                @if (isRegistrationFieldInvalid('workspace')) {
+
+                  <p
+                    id="workspace-name-error"
+                    class="mt-1.5 text-xs text-red-600"
+                  >
+                    {{ getRegistrationError('workspace') }}
+                  </p>
+
+                } @else {
+
+                  <p
+                    id="workspace-name-hint"
+                    class="mt-1.5 text-xs text-slate-400"
+                  >
+                    Choose a unique name using lowercase letters,
+                    numbers and hyphens.
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- Owner Full Name -->
+              <div>
+
+                <label
+                  for="owner-name"
+                  class="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Full name
+                  <span class="text-red-500">*</span>
+                </label>
+
+                <input
+                  id="owner-name"
+                  type="text"
+                  formControlName="fullName"
+                  autocomplete="name"
+                  placeholder="Enter your full name"
+
+                  [attr.aria-invalid]="
+                    isRegistrationFieldInvalid('fullName')
+                  "
+
+                  [attr.aria-describedby]="
+                    isRegistrationFieldInvalid('fullName')
+                      ? 'owner-name-error'
+                      : null
+                  "
+
+                  [class.border-red-500]="
+                    isRegistrationFieldInvalid('fullName')
+                  "
+
+                  [class.border-slate-300]="
+                    !isRegistrationFieldInvalid('fullName')
+                  "
+
+                  class="w-full rounded-lg border bg-white
+                         px-4 py-3 text-sm text-slate-900
+                         outline-none transition
+                         placeholder:text-slate-400
+                         focus:ring-2 focus:ring-blue-500/20
+                         disabled:bg-slate-50"
+                />
+
+                @if (isRegistrationFieldInvalid('fullName')) {
+
+                  <p
+                    id="owner-name-error"
+                    class="mt-1.5 text-xs text-red-600"
+                  >
+                    {{ getRegistrationError('fullName') }}
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- Work Email -->
+              <div>
+
+                <label
+                  for="registration-email"
+                  class="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  Work email
+                  <span class="text-red-500">*</span>
+                </label>
+
+                <input
+                  id="registration-email"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="email"
+                  placeholder="you@company.com"
+
+                  [attr.aria-invalid]="
+                    isRegistrationFieldInvalid('email')
+                  "
+
+                  [attr.aria-describedby]="
+                    isRegistrationFieldInvalid('email')
+                      ? 'registration-email-error'
+                      : null
+                  "
+
+                  [class.border-red-500]="
+                    isRegistrationFieldInvalid('email')
+                  "
+
+                  [class.border-slate-300]="
+                    !isRegistrationFieldInvalid('email')
+                  "
+
+                  class="w-full rounded-lg border bg-white
+                         px-4 py-3 text-sm text-slate-900
+                         outline-none transition
+                         placeholder:text-slate-400
+                         focus:ring-2 focus:ring-blue-500/20
+                         disabled:bg-slate-50"
+                />
+
+                @if (isRegistrationFieldInvalid('email')) {
+
+                  <p
+                    id="registration-email-error"
+                    class="mt-1.5 text-xs text-red-600"
+                  >
+                    {{ getRegistrationError('email') }}
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- ================================== -->
+              <!-- PASSWORD FIELDS                    -->
+              <!-- ================================== -->
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+
+                <!-- Password -->
+                <div>
+
+                  <label
+                    for="registration-password"
+                    class="mb-1.5 block text-sm font-medium text-slate-700"
+                  >
+                    Password
+                    <span class="text-red-500">*</span>
+                  </label>
+
+                  <div class="relative">
+
+                    <input
+                      id="registration-password"
+
+                      [type]="showRegistrationPassword()
+                        ? 'text'
+                        : 'password'"
+
+                      formControlName="password"
+                      autocomplete="new-password"
+                      placeholder="Create password"
+
+                      [attr.aria-invalid]="
+                        isRegistrationFieldInvalid('password')
+                      "
+
+                      [attr.aria-describedby]="
+                        isRegistrationFieldInvalid('password')
+                          ? 'registration-password-error'
+                          : null
+                      "
+
+                      [class.border-red-500]="
+                        isRegistrationFieldInvalid('password')
+                      "
+
+                      [class.border-slate-300]="
+                        !isRegistrationFieldInvalid('password')
+                      "
+
+                      class="w-full rounded-lg border bg-white
+                             py-3 pl-4 pr-10 text-sm text-slate-900
+                             outline-none transition
+                             placeholder:text-slate-400
+                             focus:ring-2 focus:ring-blue-500/20
+                             disabled:bg-slate-50"
+                    />
+
+                    <button
+                      type="button"
+                      (click)="toggleRegistrationPassword()"
+
+                      [attr.aria-label]="
+                        showRegistrationPassword()
+                          ? 'Hide password'
+                          : 'Show password'
+                      "
+
+                      [attr.aria-pressed]="showRegistrationPassword()"
+
+                      class="absolute inset-y-0 right-0 flex
+                             cursor-pointer items-center px-3
+                             text-slate-400 hover:text-slate-700"
+                    >
+
+                      <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        viewBox="0 0 24 24"
+                      >
+
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"
+                        />
+
+                        <circle cx="12" cy="12" r="3" />
+
+                        @if (showRegistrationPassword()) {
+                          <path d="M3 3l18 18" />
+                        }
+
+                      </svg>
+
+                    </button>
+
+                  </div>
+
+                  @if (isRegistrationFieldInvalid('password')) {
+
+                    <p
+                      id="registration-password-error"
+                      class="mt-1.5 text-xs text-red-600"
+                    >
+                      {{ getRegistrationError('password') }}
+                    </p>
+
+                  }
+
+                </div>
+
+
+                <!-- Confirm Password -->
+                <div>
+
+                  <label
+                    for="confirm-password"
+                    class="mb-1.5 block text-sm font-medium text-slate-700"
+                  >
+                    Confirm password
+                    <span class="text-red-500">*</span>
+                  </label>
+
+                  <div class="relative">
+
+                    <input
+                      id="confirm-password"
+
+                      [type]="showConfirmPassword()
+                        ? 'text'
+                        : 'password'"
+
+                      formControlName="confirmPassword"
+                      autocomplete="new-password"
+                      placeholder="Confirm password"
+
+                      [attr.aria-invalid]="
+                        isRegistrationFieldInvalid('confirmPassword')
+                        || hasPasswordMismatch()
+                      "
+
+                      [attr.aria-describedby]="
+                        isRegistrationFieldInvalid('confirmPassword')
+                        || hasPasswordMismatch()
+                          ? 'confirm-password-error'
+                          : null
+                      "
+
+                      [class.border-red-500]="
+                        isRegistrationFieldInvalid('confirmPassword')
+                        || hasPasswordMismatch()
+                      "
+
+                      [class.border-slate-300]="
+                        !isRegistrationFieldInvalid('confirmPassword')
+                        && !hasPasswordMismatch()
+                      "
+
+                      class="w-full rounded-lg border bg-white
+                             py-3 pl-4 pr-10 text-sm text-slate-900
+                             outline-none transition
+                             placeholder:text-slate-400
+                             focus:ring-2 focus:ring-blue-500/20
+                             disabled:bg-slate-50"
+                    />
+
+                    <button
+                      type="button"
+                      (click)="toggleConfirmPassword()"
+
+                      [attr.aria-label]="
+                        showConfirmPassword()
+                          ? 'Hide confirm password'
+                          : 'Show confirm password'
+                      "
+
+                      [attr.aria-pressed]="showConfirmPassword()"
+
+                      class="absolute inset-y-0 right-0 flex
+                             cursor-pointer items-center px-3
+                             text-slate-400 hover:text-slate-700"
+                    >
+
+                      <svg
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        viewBox="0 0 24 24"
+                      >
+
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"
+                        />
+
+                        <circle cx="12" cy="12" r="3" />
+
+                        @if (showConfirmPassword()) {
+                          <path d="M3 3l18 18" />
+                        }
+
+                      </svg>
+
+                    </button>
+
+                  </div>
+
+                  @if (isRegistrationFieldInvalid('confirmPassword')) {
+
+                    <p
+                      id="confirm-password-error"
+                      class="mt-1.5 text-xs text-red-600"
+                    >
+                      {{ getRegistrationError('confirmPassword') }}
+                    </p>
+
+                  } @else if (hasPasswordMismatch()) {
+
+                    <p
+                      id="confirm-password-error"
+                      class="mt-1.5 text-xs text-red-600"
+                    >
+                      Passwords do not match.
+                    </p>
+
+                  }
+
+                </div>
+
+              </div>
+
+
+              <!-- Password Requirement -->
+              <p class="text-xs text-slate-400">
+                Password must contain at least 8 characters.
+              </p>
+
+
+              <!-- Create Organization Button -->
+              <button
+                type="submit"
+                [disabled]="isRegistering()"
+                [attr.aria-busy]="isRegistering()"
+
+                class="mt-2 flex w-full cursor-pointer items-center
+                       justify-center gap-2 rounded-lg bg-blue-600
+                       px-4 py-3 text-sm font-semibold text-white
+                       transition hover:bg-blue-700 active:bg-blue-800
+                       disabled:cursor-not-allowed disabled:opacity-60"
+              >
+
+                @if (isRegistering()) {
+
+                  <svg
+                    class="h-4 w-4 animate-spin"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+
+                    <circle
+                      class="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      stroke-width="4"
+                    />
+
+                    <path
+                      class="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 0 1 8-8V0A12 12 0 0 0 0 12h4Z"
+                    />
+
+                  </svg>
+
+                  Creating organization...
+
+                } @else {
+
+                  Create organization
+
+                  <svg
+                    class="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M5 12h14m-7-7 7 7-7 7"
+                    />
+                  </svg>
+
+                }
+
+              </button>
+
+            </fieldset>
+
+          </form>
+
+
+          <!-- Existing Account -->
+          <p class="mt-6 text-center text-sm text-slate-500">
+
+            Already have an account?
+
+            <button
+              type="button"
+              (click)="openLogin()"
+              [disabled]="isRegistering()"
+
+              class="ml-1 cursor-pointer font-semibold text-blue-600
+                     hover:text-blue-700 hover:underline
+                     disabled:opacity-50"
+            >
+              Sign in
+            </button>
+
+          </p>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  </div>
+
+</div>

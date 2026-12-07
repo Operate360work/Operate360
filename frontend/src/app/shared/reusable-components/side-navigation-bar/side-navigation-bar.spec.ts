@@ -1,17 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { SideNavigationBar } from './side-navigation-bar';
 
-import { DynamicFormRenderer } from './dynamic-form-renderer';
-
-describe('DynamicFormRenderer', () => {
-  let component: DynamicFormRenderer;
-  let fixture: ComponentFixture<DynamicFormRenderer>;
+describe('SideNavigationBar', () => {
+  let component: SideNavigationBar;
+  let fixture: ComponentFixture<SideNavigationBar>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DynamicFormRenderer],
+      imports: [SideNavigationBar],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(DynamicFormRenderer);
+    fixture = TestBed.createComponent(SideNavigationBar);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

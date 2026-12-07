@@ -1,0 +1,721 @@
+
+<!-- ============================================== -->
+<!-- MOBILE SIDEBAR OVERLAY                         -->
+<!-- ============================================== -->
+
+@if (mobileOpen()) {
+
+  <div
+    class="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
+    (click)="closeMobile()"
+    aria-hidden="true"
+  ></div>
+
+}
+
+
+<!-- ============================================== -->
+<!-- SIDEBAR                                        -->
+<!-- ============================================== -->
+
+<aside
+  class="fixed inset-y-0 left-0 z-50 flex h-full w-64
+         shrink-0 flex-col overflow-hidden bg-slate-900
+         transition-all duration-300
+         motion-reduce:transition-none
+         lg:relative lg:translate-x-0"
+
+  [class.-translate-x-full]="!mobileOpen()"
+  [class.translate-x-0]="mobileOpen()"
+  [class.lg:w-20]="collapsed()"
+  [class.lg:w-64]="!collapsed()"
+
+  (keydown.escape)="closeFlyout(); closeMobile()"
+>
+
+
+  <!-- ============================================ -->
+  <!-- BRANDING                                     -->
+  <!-- ============================================ -->
+
+  <div
+    class="flex h-20 shrink-0 items-center gap-3
+           border-b border-slate-800 px-5"
+  >
+
+    <!-- Temporary Brand Logo -->
+    <div
+      class="flex h-10 w-10 shrink-0 items-center
+             justify-center rounded-xl bg-blue-600"
+    >
+
+      <svg
+        class="h-6 w-6 text-white"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        viewBox="0 0 24 24"
+      >
+
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"
+        />
+
+      </svg>
+
+    </div>
+
+
+    <!-- Brand Name -->
+    <div
+      class="min-w-0 whitespace-nowrap"
+      [class.lg:hidden]="collapsed()"
+    >
+
+      <h1 class="truncate text-xl font-bold text-white">
+
+        {{ brandName() }}
+
+      </h1>
+
+      @if (brandSubtitle()) {
+
+        <p class="truncate text-xs text-slate-400">
+
+          {{ brandSubtitle() }}
+
+        </p>
+
+      }
+
+    </div>
+
+  </div>
+
+
+  <!-- ============================================ -->
+  <!-- NAVIGATION MENU                              -->
+  <!-- ============================================ -->
+
+  <nav
+    class="flex-1 overflow-y-auto px-3 py-6"
+    aria-label="Main navigation"
+  >
+
+    <!-- Navigation Section Title -->
+    @if (sectionTitle()) {
+
+      <p
+        class="mb-4 whitespace-nowrap px-3 text-[10px]
+               font-semibold uppercase tracking-widest
+               text-slate-500"
+
+        [class.lg:hidden]="collapsed()"
+      >
+
+        {{ sectionTitle() }}
+
+      </p>
+
+    }
+
+
+    <!-- Render Root Navigation Items -->
+    <ng-container
+      [ngTemplateOutlet]="navigationTemplate"
+
+      [ngTemplateOutletContext]="{
+        $implicit: menuItems(),
+        depth: 0,
+        inFlyout: false
+      }"
+    ></ng-container>
+
+  </nav>
+
+
+  <!-- ============================================ -->
+  <!-- SIDEBAR FOOTER                               -->
+  <!-- ============================================ -->
+
+  <div class="shrink-0 border-t border-slate-800 p-3">
+
+
+    <!-- User Profile -->
+    @if (profile(); as userProfile) {
+
+      <div class="flex items-center gap-3 rounded-lg p-2">
+
+
+        <!-- Profile Avatar -->
+        <div
+          class="flex h-10 w-10 shrink-0 items-center
+                 justify-center rounded-full bg-slate-700
+                 text-sm font-semibold text-white"
+        >
+
+          {{ userProfile.initials }}
+
+        </div>
+
+
+        <!-- Profile Information -->
+        <div
+          class="min-w-0"
+          [class.lg:hidden]="collapsed()"
+        >
+
+          <p class="truncate text-sm font-medium text-white">
+
+            {{ userProfile.name }}
+
+          </p>
+
+          <p class="truncate text-xs text-slate-400">
+
+            {{ userProfile.role }}
+
+          </p>
+
+        </div>
+
+      </div>
+
+    }
+
+
+    <!-- Logout Button -->
+    @if (showLogout()) {
+
+      <button
+        type="button"
+        (click)="logout()"
+        title="Logout"
+        aria-label="Logout"
+
+        class="mt-3 flex w-full cursor-pointer items-center
+               gap-3 rounded-lg px-3 py-3
+               text-sm font-medium text-slate-400
+               transition-colors hover:bg-red-500/10
+               hover:text-red-400"
+      >
+
+        <svg
+          class="h-5 w-5 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"
+          />
+
+        </svg>
+
+        <span [class.lg:hidden]="collapsed()">
+
+          Logout
+
+        </span>
+
+      </button>
+
+    }
+
+  </div>
+
+</aside>
+
+
+<!-- ============================================== -->
+<!-- COLLAPSED SIDEBAR FLYOUT                       -->
+<!-- ============================================== -->
+
+@if (collapsed()) {
+
+  @if (flyoutItem(); as selectedGroup) {
+
+
+    <!-- Transparent Outside Click Overlay -->
+    <div
+      class="fixed inset-0 z-40 hidden lg:block"
+      (click)="closeFlyout()"
+      aria-hidden="true"
+    ></div>
+
+
+    <!-- Flyout Navigation Panel -->
+    <div
+      class="fixed left-20 z-60 hidden
+             w-72 overflow-hidden rounded-r-xl
+             border border-slate-700 bg-slate-900
+             shadow-2xl lg:block"
+
+      [style.top.px]="flyoutTop()"
+
+      (keydown.escape)="closeFlyout()"
+    >
+
+
+      <!-- Flyout Header -->
+      <div
+        class="flex items-center justify-between
+               border-b border-slate-700 px-4 py-4"
+      >
+
+        <div class="flex min-w-0 items-center gap-3">
+
+          <ng-container
+            [ngTemplateOutlet]="iconTemplate"
+
+            [ngTemplateOutletContext]="{
+              $implicit: selectedGroup.icon
+            }"
+          ></ng-container>
+
+          <h3 class="truncate text-sm font-semibold text-white">
+
+            {{ selectedGroup.label }}
+
+          </h3>
+
+        </div>
+
+
+        <!-- Close Flyout -->
+        <button
+          type="button"
+          (click)="closeFlyout()"
+          aria-label="Close submenu"
+          title="Close submenu"
+
+          class="cursor-pointer rounded-md p-1
+                 text-slate-400 hover:bg-slate-800
+                 hover:text-white"
+        >
+
+          <svg
+            class="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+          >
+
+            <path
+              stroke-linecap="round"
+              d="M6 6l12 12M18 6 6 18"
+            />
+
+          </svg>
+
+        </button>
+
+      </div>
+
+
+      <!-- Flyout Navigation Items -->
+      <nav
+        class="overflow-y-auto p-3"
+
+        [style.max-height]="
+          'calc(100dvh - ' + (flyoutTop() + 80) + 'px)'
+        "
+
+        [attr.aria-label]="selectedGroup.label + ' submenu'"
+      >
+
+        <ng-container
+          [ngTemplateOutlet]="navigationTemplate"
+
+          [ngTemplateOutletContext]="{
+            $implicit: selectedGroup.children ?? [],
+            depth: 0,
+            inFlyout: true
+          }"
+        ></ng-container>
+
+      </nav>
+
+    </div>
+
+  }
+
+}
+
+
+<!-- ============================================== -->
+<!-- RECURSIVE NAVIGATION TEMPLATE                  -->
+<!-- ============================================== -->
+
+<ng-template
+  #navigationTemplate
+  let-items
+  let-depth="depth"
+  let-inFlyout="inFlyout"
+>
+
+  <ul class="space-y-1.5">
+
+    @for (item of items; track item.id) {
+
+      <li>
+
+
+        <!-- ==================================== -->
+        <!-- NAVIGATION ITEM                      -->
+        <!-- ==================================== -->
+
+        <button
+          type="button"
+
+          (click)="selectMenu(
+            item,
+            $event,
+            depth,
+            inFlyout
+          )"
+
+          [disabled]="item.disabled ?? false"
+
+          [title]="item.label"
+
+          [attr.aria-label]="item.label"
+
+          [attr.aria-current]="
+            isActive(item.id) && !hasChildren(item)
+              ? 'page'
+              : null
+          "
+
+          [attr.aria-expanded]="
+            hasChildren(item)
+              ? (
+                  isExpanded(item.id) ||
+                  flyoutItem()?.id === item.id
+                )
+              : null
+          "
+
+          [class]="
+            isActive(item.id)
+              ? 'bg-blue-600 text-white'
+              : isActiveAncestor(item.id)
+                ? 'bg-slate-800 text-blue-400'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+          "
+
+          [style.padding-left.px]="
+            12 + (depth * 12 > 84 ? 84 : depth * 12)
+          "
+
+          class="flex w-full cursor-pointer items-center
+                 gap-3 rounded-lg py-3 pr-3
+                 text-left text-sm font-medium
+                 transition-colors
+                 disabled:cursor-not-allowed
+                 disabled:opacity-40"
+        >
+
+
+          <!-- Navigation Icon -->
+          <ng-container
+            [ngTemplateOutlet]="iconTemplate"
+
+            [ngTemplateOutletContext]="{
+              $implicit: item.icon
+            }"
+          ></ng-container>
+
+
+          <!-- Navigation Label -->
+          <span
+            class="min-w-0 flex-1 truncate whitespace-nowrap"
+
+            [class.lg:hidden]="
+              collapsed() && !inFlyout
+            "
+          >
+
+            {{ item.label }}
+
+          </span>
+
+
+          <!-- Expand / Collapse Arrow -->
+          @if (hasChildren(item)) {
+
+            <svg
+              class="h-4 w-4 shrink-0
+                     transition-transform duration-200"
+
+              [class.rotate-90]="isExpanded(item.id)"
+
+              [class.lg:hidden]="
+                collapsed() && !inFlyout
+              "
+
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m9 18 6-6-6-6"
+              />
+
+            </svg>
+
+          }
+
+        </button>
+
+
+        <!-- ==================================== -->
+        <!-- RECURSIVE CHILD NAVIGATION           -->
+        <!-- ==================================== -->
+
+        @if (hasChildren(item) && isExpanded(item.id)) {
+
+          <div
+            class="mt-1"
+
+            [class.lg:hidden]="
+              collapsed() && !inFlyout
+            "
+          >
+
+            <ng-container
+              [ngTemplateOutlet]="navigationTemplate"
+
+              [ngTemplateOutletContext]="{
+                $implicit: item.children ?? [],
+                depth: depth + 1,
+                inFlyout: inFlyout
+              }"
+            ></ng-container>
+
+          </div>
+
+        }
+
+      </li>
+
+    }
+
+  </ul>
+
+</ng-template>
+
+
+<!-- ============================================== -->
+<!-- REUSABLE ICON TEMPLATE                         -->
+<!-- ============================================== -->
+
+<ng-template #iconTemplate let-icon>
+
+  <svg
+    class="h-5 w-5 shrink-0"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+  >
+
+    @switch (icon) {
+
+
+      <!-- Dashboard -->
+      @case ('dashboard') {
+
+        <rect
+          x="3" y="3"
+          width="7" height="7" rx="1"
+        />
+
+        <rect
+          x="14" y="3"
+          width="7" height="7" rx="1"
+        />
+
+        <rect
+          x="3" y="14"
+          width="7" height="7" rx="1"
+        />
+
+        <rect
+          x="14" y="14"
+          width="7" height="7" rx="1"
+        />
+
+      }
+
+
+      <!-- Organization / Building -->
+      @case ('building') {
+
+        <path
+          d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"
+        />
+
+      }
+
+
+      <!-- Users -->
+      @case ('users') {
+
+        <circle cx="9" cy="8" r="3" />
+
+        <path
+          d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5"
+        />
+
+      }
+
+
+      <!-- Credit Card -->
+      @case ('credit-card') {
+
+        <rect
+          x="3" y="5"
+          width="18" height="14" rx="2"
+        />
+
+        <path d="M3 10h18M7 15h4" />
+
+      }
+
+
+      <!-- Clipboard -->
+      @case ('clipboard') {
+
+        <rect
+          x="5" y="5"
+          width="14" height="16" rx="2"
+        />
+
+        <rect
+          x="9" y="3"
+          width="6" height="4" rx="1"
+        />
+
+        <path d="M9 12h6M9 16h6" />
+
+      }
+
+
+      <!-- Settings -->
+      @case ('settings') {
+
+        <circle cx="12" cy="12" r="3" />
+
+        <path
+          d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"
+        />
+
+        <circle cx="12" cy="12" r="7" />
+
+      }
+
+
+      <!-- Applications -->
+      @case ('applications') {
+
+        <path
+          d="M12 3l9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"
+        />
+
+      }
+
+
+      <!-- Reports -->
+      @case ('reports') {
+
+        <path
+          d="M3 3v18h18M8 16v-5M13 16V7M18 16v-8"
+        />
+
+      }
+
+
+      <!-- Database -->
+      @case ('database') {
+
+        <ellipse cx="12" cy="5" rx="9" ry="3" />
+
+        <path
+          d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"
+        />
+
+      }
+
+
+      <!-- Folder -->
+      @case ('folder') {
+
+        <path
+          d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
+        />
+
+      }
+
+
+      <!-- List -->
+      @case ('list') {
+
+        <path
+          d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
+        />
+
+      }
+
+
+      <!-- Add -->
+      @case ('add') {
+
+        <circle cx="12" cy="12" r="9" />
+
+        <path d="M12 8v8M8 12h8" />
+
+      }
+
+
+      <!-- Clock -->
+      @case ('clock') {
+
+        <circle cx="12" cy="12" r="9" />
+
+        <path d="M12 7v5l3 2" />
+
+      }
+
+
+      <!-- Default Icon -->
+      @default {
+
+        <rect
+          x="4" y="4"
+          width="16" height="16" rx="3"
+        />
+
+      }
+
+    }
+
+  </svg>
+
+</ng-template>

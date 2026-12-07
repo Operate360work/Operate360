@@ -1,0 +1,930 @@
+
+<div class="flex h-screen overflow-hidden bg-slate-50">
+
+
+  <!-- ============================================== -->
+  <!-- REUSABLE SIDE NAVIGATION BAR                   -->
+  <!-- ============================================== -->
+
+  <app-side-navigation-bar
+    brandName="Operate360"
+    brandSubtitle="Admin Portal"
+    sectionTitle="Platform Management"
+
+    [menuItems]="menuItems"
+    [activeItem]="activeMenu()"
+    [profile]="sidebarProfile"
+
+    [collapsed]="sidebarCollapsed()"
+    [mobileOpen]="mobileSidebarOpen()"
+
+    (menuSelected)="onMenuSelected($event)"
+    (mobileClosed)="closeMobileSidebar()"
+    (logoutClicked)="logout()"
+  />
+
+
+  <!-- ============================================== -->
+  <!-- MAIN DASHBOARD SECTION                         -->
+  <!-- ============================================== -->
+
+  <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+
+
+    <!-- ============================================ -->
+    <!-- TOP HEADER                                   -->
+    <!-- ============================================ -->
+
+    <header
+      class="flex h-16 shrink-0 items-center justify-between
+             border-b border-slate-200 bg-white px-4 sm:px-6"
+    >
+
+      <!-- Header Left -->
+      <div class="flex items-center gap-4">
+
+        <!-- Desktop Sidebar Toggle -->
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          aria-label="Toggle sidebar"
+          [attr.aria-expanded]="!sidebarCollapsed()"
+          class="hidden cursor-pointer rounded-lg p-2
+                 text-slate-500 transition
+                 hover:bg-slate-100 hover:text-slate-900
+                 lg:block"
+        >
+
+          <svg
+            class="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+          >
+            <rect
+              x="3"
+              y="4"
+              width="18"
+              height="16"
+              rx="2"
+            />
+
+            <path d="M9 4v16" />
+
+          </svg>
+
+        </button>
+
+
+        <!-- Mobile Sidebar Toggle -->
+        <button
+          type="button"
+          (click)="toggleMobileSidebar()"
+          aria-label="Open navigation"
+          [attr.aria-expanded]="mobileSidebarOpen()"
+          class="cursor-pointer rounded-lg p-2
+                 text-slate-500 hover:bg-slate-100 lg:hidden"
+        >
+
+          <svg
+            class="h-6 w-6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              d="M4 6h16M4 12h16M4 18h16"
+            />
+          </svg>
+
+        </button>
+
+
+        <!-- Header Divider -->
+        <div
+          class="hidden h-6 w-px bg-slate-200 sm:block"
+        ></div>
+
+
+        <!-- Page Title -->
+        <h2 class="text-sm font-semibold text-slate-800">
+          Dashboard
+        </h2>
+
+      </div>
+
+
+      <!-- Header Right -->
+      <div class="flex items-center gap-4">
+
+        <!-- Notification Button -->
+        <button
+          type="button"
+          aria-label="Notifications"
+          class="relative cursor-pointer rounded-lg p-2
+                 text-slate-500 transition hover:bg-slate-100"
+        >
+
+          <svg
+            class="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            viewBox="0 0 24 24"
+          >
+
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"
+            />
+
+          </svg>
+
+        </button>
+
+
+        <div class="h-7 w-px bg-slate-200"></div>
+
+
+        <!-- Administrator Profile -->
+        <div class="flex items-center gap-3">
+
+          <!-- Profile Avatar -->
+          <div
+            class="flex h-9 w-9 items-center justify-center
+                   rounded-full bg-blue-100 text-xs
+                   font-semibold text-blue-700"
+          >
+            {{ sidebarProfile.initials }}
+          </div>
+
+
+          <!-- Profile Information -->
+          <div class="hidden sm:block">
+
+            <p class="text-sm font-medium text-slate-800">
+              {{ sidebarProfile.name }}
+            </p>
+
+            <p class="text-xs text-slate-500">
+              {{ sidebarProfile.role }}
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </header>
+
+
+    <!-- ============================================ -->
+    <!-- SCROLLABLE DASHBOARD CONTENT                 -->
+    <!-- ============================================ -->
+
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+
+      <div class="mx-auto max-w-[1600px]">
+
+
+        <!-- ======================================== -->
+        <!-- WELCOME SECTION                          -->
+        <!-- ======================================== -->
+
+        <div class="mb-8">
+
+          <h1
+            class="text-2xl font-bold tracking-tight
+                   text-slate-900 sm:text-3xl"
+          >
+            Welcome, {{ sidebarProfile.name }}
+          </h1>
+
+          <p class="mt-2 text-sm text-slate-500">
+            Monitor and manage all organizations registered
+            on the Operate360 platform.
+          </p>
+
+        </div>
+
+
+        <!-- ======================================== -->
+        <!-- STATISTICS CARDS                         -->
+        <!-- ======================================== -->
+
+        <div
+          class="mb-8 grid grid-cols-1 gap-4
+                 sm:grid-cols-2 xl:grid-cols-4"
+        >
+
+
+          <!-- Total Organizations -->
+          <div
+            class="rounded-xl border border-slate-200
+                   bg-white p-5 shadow-sm"
+          >
+
+            <div class="mb-5 flex items-center justify-between">
+
+              <div
+                class="flex h-11 w-11 items-center
+                       justify-center rounded-lg bg-blue-50"
+              >
+
+                <svg
+                  class="h-6 w-6 text-blue-600"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  viewBox="0 0 24 24"
+                >
+
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"
+                  />
+
+                </svg>
+
+              </div>
+
+              <span class="text-xs font-medium text-slate-400">
+                All tenants
+              </span>
+
+            </div>
+
+            <p class="text-sm font-medium text-slate-500">
+              Total organizations
+            </p>
+
+            <h2 class="mt-2 text-3xl font-bold text-slate-900">
+              {{ totalOrganizations() }}
+            </h2>
+
+          </div>
+
+
+          <!-- Active Organizations -->
+          <div
+            class="rounded-xl border border-slate-200
+                   bg-white p-5 shadow-sm"
+          >
+
+            <div class="mb-5 flex items-center justify-between">
+
+              <div
+                class="flex h-11 w-11 items-center
+                       justify-center rounded-lg bg-green-50"
+              >
+
+                <svg
+                  class="h-6 w-6 text-green-600"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  viewBox="0 0 24 24"
+                >
+
+                  <circle cx="12" cy="12" r="9" />
+
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m8 12 3 3 5-6"
+                  />
+
+                </svg>
+
+              </div>
+
+              <span class="text-xs font-medium text-green-600">
+                Operational
+              </span>
+
+            </div>
+
+            <p class="text-sm font-medium text-slate-500">
+              Active organizations
+            </p>
+
+            <h2 class="mt-2 text-3xl font-bold text-slate-900">
+              {{ activeOrganizations() }}
+            </h2>
+
+          </div>
+
+
+          <!-- Pending Organizations -->
+          <div
+            class="rounded-xl border border-slate-200
+                   bg-white p-5 shadow-sm"
+          >
+
+            <div class="mb-5 flex items-center justify-between">
+
+              <div
+                class="flex h-11 w-11 items-center
+                       justify-center rounded-lg bg-amber-50"
+              >
+
+                <svg
+                  class="h-6 w-6 text-amber-600"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  viewBox="0 0 24 24"
+                >
+
+                  <circle cx="12" cy="12" r="9" />
+
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 7v5l3 2"
+                  />
+
+                </svg>
+
+              </div>
+
+              <span class="text-xs font-medium text-amber-600">
+                Awaiting review
+              </span>
+
+            </div>
+
+            <p class="text-sm font-medium text-slate-500">
+              Pending organizations
+            </p>
+
+            <h2 class="mt-2 text-3xl font-bold text-slate-900">
+              {{ pendingOrganizations() }}
+            </h2>
+
+          </div>
+
+
+          <!-- Suspended Organizations -->
+          <div
+            class="rounded-xl border border-slate-200
+                   bg-white p-5 shadow-sm"
+          >
+
+            <div class="mb-5 flex items-center justify-between">
+
+              <div
+                class="flex h-11 w-11 items-center
+                       justify-center rounded-lg bg-red-50"
+              >
+
+                <svg
+                  class="h-6 w-6 text-red-600"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  viewBox="0 0 24 24"
+                >
+
+                  <circle cx="12" cy="12" r="9" />
+
+                  <path d="m6 6 12 12" />
+
+                </svg>
+
+              </div>
+
+              <span class="text-xs font-medium text-red-600">
+                Restricted
+              </span>
+
+            </div>
+
+            <p class="text-sm font-medium text-slate-500">
+              Suspended organizations
+            </p>
+
+            <h2 class="mt-2 text-3xl font-bold text-slate-900">
+              {{ suspendedOrganizations() }}
+            </h2>
+
+          </div>
+
+        </div>
+
+
+        <!-- ======================================== -->
+        <!-- REGISTERED ORGANIZATIONS                 -->
+        <!-- ======================================== -->
+
+        <section
+          class="overflow-hidden rounded-xl border
+                 border-slate-200 bg-white shadow-sm"
+        >
+
+
+          <!-- Table Section Heading -->
+          <div
+            class="flex flex-wrap items-center justify-between
+                   gap-4 border-b border-slate-200 p-5"
+          >
+
+            <div>
+
+              <h2 class="text-lg font-semibold text-slate-900">
+                Registered organizations
+              </h2>
+
+              <p class="mt-1 text-sm text-slate-500">
+                View and manage all registered tenants.
+              </p>
+
+            </div>
+
+
+            <!-- Add Organization Button -->
+            <button
+              type="button"
+              (click)="addOrganization()"
+              class="flex cursor-pointer items-center justify-center
+                     gap-2 rounded-lg bg-blue-600 px-4 py-2.5
+                     text-sm font-semibold text-white
+                     transition hover:bg-blue-700"
+            >
+
+              <svg
+                class="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+
+                <path
+                  stroke-linecap="round"
+                  d="M12 5v14M5 12h14"
+                />
+
+              </svg>
+
+              Add organization
+
+            </button>
+
+          </div>
+
+
+          <!-- ====================================== -->
+          <!-- SEARCH AND FILTERS                     -->
+          <!-- ====================================== -->
+
+          <div
+            class="flex flex-wrap items-center gap-3
+                   border-b border-slate-200 p-5"
+          >
+
+
+            <!-- Search Input -->
+            <div class="relative w-full sm:w-80">
+
+              <div
+                class="pointer-events-none absolute inset-y-0
+                       left-0 flex items-center pl-3"
+              >
+
+                <svg
+                  class="h-5 w-5 text-slate-400"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  viewBox="0 0 24 24"
+                >
+
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+
+                  <path
+                    stroke-linecap="round"
+                    d="m16 16 4 4"
+                  />
+
+                </svg>
+
+              </div>
+
+              <input
+                #searchInput
+                type="search"
+                aria-label="Search organizations"
+                placeholder="Search organizations..."
+                [value]="searchQuery()"
+                (input)="searchQuery.set(searchInput.value)"
+                class="w-full rounded-lg border border-slate-300
+                       bg-white py-2.5 pl-10 pr-4 text-sm
+                       text-slate-800 outline-none transition
+                       placeholder:text-slate-400
+                       focus:border-blue-500
+                       focus:ring-2 focus:ring-blue-500/20"
+              />
+
+            </div>
+
+
+            <!-- Status Filter -->
+            <select
+              #statusSelect
+              aria-label="Filter by organization status"
+              [value]="statusFilter()"
+              (change)="statusFilter.set(statusSelect.value)"
+              class="cursor-pointer rounded-lg border border-slate-300
+                     bg-white px-4 py-2.5 text-sm text-slate-700
+                     outline-none focus:border-blue-500
+                     focus:ring-2 focus:ring-blue-500/20"
+            >
+
+              <option value="All">All statuses</option>
+
+              <option value="Active">Active</option>
+
+              <option value="Pending">Pending</option>
+
+              <option value="Suspended">Suspended</option>
+
+            </select>
+
+
+            <!-- Clear Filters -->
+            @if (searchQuery() || statusFilter() !== 'All') {
+
+              <button
+                type="button"
+                (click)="resetFilters()"
+                class="cursor-pointer px-2 py-2 text-sm font-medium
+                       text-blue-600 hover:underline"
+              >
+                Clear filters
+              </button>
+
+            }
+
+          </div>
+
+
+          <!-- ====================================== -->
+          <!-- ORGANIZATION TABLE                     -->
+          <!-- ====================================== -->
+
+          <div class="overflow-x-auto">
+
+            <table class="w-full min-w-262.5 text-left">
+
+
+              <!-- Table Header -->
+              <thead class="border-b border-slate-200 bg-slate-50">
+
+                <tr
+                  class="text-xs font-semibold uppercase
+                         tracking-wide text-slate-500"
+                >
+
+                  <th scope="col" class="px-5 py-4">
+                    Organization
+                  </th>
+
+                  <th scope="col" class="px-5 py-4">
+                    Organization ID
+                  </th>
+
+                  <th scope="col" class="px-5 py-4">
+                    Owner
+                  </th>
+
+                  <th scope="col" class="px-5 py-4">
+                    Users
+                  </th>
+
+                  <th scope="col" class="px-5 py-4">
+                    Registered date
+                  </th>
+
+                  <th scope="col" class="px-5 py-4">
+                    Status
+                  </th>
+
+                  <th scope="col" class="px-5 py-4 text-right">
+                    Actions
+                  </th>
+
+                </tr>
+
+              </thead>
+
+
+              <!-- ================================== -->
+              <!-- TABLE BODY                         -->
+              <!-- ================================== -->
+
+              <tbody class="divide-y divide-slate-100">
+
+                @for (
+                  organization of filteredOrganizations();
+                  track organization.id
+                ) {
+
+                  <tr class="transition-colors hover:bg-slate-50">
+
+
+                    <!-- Organization Name -->
+                    <td class="px-5 py-4">
+
+                      <div class="flex items-center gap-3">
+
+                        <div
+                          class="flex h-10 w-10 shrink-0 items-center
+                                 justify-center rounded-lg bg-blue-50
+                                 text-sm font-semibold text-blue-600"
+                        >
+                          {{ organization.name.charAt(0) }}
+                        </div>
+
+                        <div>
+
+                          <p class="text-sm font-semibold text-slate-800">
+                            {{ organization.name }}
+                          </p>
+
+                          <p class="mt-1 text-xs text-slate-500">
+                            {{ organization.workspace }}
+                          </p>
+
+                        </div>
+
+                      </div>
+
+                    </td>
+
+
+                    <!-- Organization ID -->
+                    <td
+                      class="whitespace-nowrap px-5 py-4
+                             font-mono text-xs text-slate-600"
+                    >
+                      {{ organization.id }}
+                    </td>
+
+
+                    <!-- Organization Owner -->
+                    <td class="px-5 py-4">
+
+                      <p class="text-sm font-medium text-slate-700">
+                        {{ organization.owner }}
+                      </p>
+
+                      <p class="mt-1 text-xs text-slate-500">
+                        {{ organization.email }}
+                      </p>
+
+                    </td>
+
+
+                    <!-- Number of Users -->
+                    <td class="px-5 py-4 text-sm text-slate-700">
+                      {{ organization.users }}
+                    </td>
+
+
+                    <!-- Registered Date -->
+                    <td
+                      class="whitespace-nowrap px-5 py-4
+                             text-sm text-slate-600"
+                    >
+                      {{ organization.registeredDate }}
+                    </td>
+
+
+                    <!-- Organization Status -->
+                    <td class="px-5 py-4">
+
+                      <span
+                        class="inline-flex items-center gap-1.5
+                               rounded-full px-2.5 py-1
+                               text-xs font-medium"
+
+                        [class]="organization.status === 'Active'
+                          ? 'bg-green-50 text-green-700'
+                          : organization.status === 'Pending'
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-red-50 text-red-700'"
+                      >
+
+                        <span
+                          class="h-1.5 w-1.5 rounded-full bg-current"
+                        ></span>
+
+                        {{ organization.status }}
+
+                      </span>
+
+                    </td>
+
+
+                    <!-- Organization Actions -->
+                    <td class="px-5 py-4">
+
+                      <div class="flex items-center justify-end gap-2">
+
+
+                        <!-- View Organization -->
+                        <button
+                          type="button"
+                          (click)="viewOrganization(organization)"
+                          [attr.aria-label]="'View ' + organization.name"
+                          title="View organization"
+                          class="cursor-pointer rounded-lg p-2
+                                 text-slate-400 transition
+                                 hover:bg-blue-50 hover:text-blue-600"
+                        >
+
+                          <svg
+                            class="h-5 w-5"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            viewBox="0 0 24 24"
+                          >
+
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"
+                            />
+
+                            <circle cx="12" cy="12" r="3" />
+
+                          </svg>
+
+                        </button>
+
+
+                        <!-- Edit Organization -->
+                        <button
+                          type="button"
+                          (click)="editOrganization(organization)"
+                          [attr.aria-label]="'Edit ' + organization.name"
+                          title="Edit organization"
+                          class="cursor-pointer rounded-lg p-2
+                                 text-slate-400 transition
+                                 hover:bg-blue-50 hover:text-blue-600"
+                        >
+
+                          <svg
+                            class="h-5 w-5"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            viewBox="0 0 24 24"
+                          >
+
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15l-1 5Z"
+                            />
+
+                          </svg>
+
+                        </button>
+
+                      </div>
+
+                    </td>
+
+                  </tr>
+
+                } @empty {
+
+
+                  <!-- Empty Search Results -->
+                  <tr>
+
+                    <td colspan="7" class="px-5 py-16 text-center">
+
+                      <div
+                        class="mx-auto mb-4 flex h-14 w-14 items-center
+                               justify-center rounded-full bg-slate-100"
+                      >
+
+                        <svg
+                          class="h-7 w-7 text-slate-400"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                          viewBox="0 0 24 24"
+                        >
+
+                          <circle cx="10.5" cy="10.5" r="6.5" />
+
+                          <path d="m16 16 4 4" />
+
+                        </svg>
+
+                      </div>
+
+                      <h3 class="font-semibold text-slate-800">
+                        No organizations found
+                      </h3>
+
+                      <p class="mt-2 text-sm text-slate-500">
+                        Try changing your search or status filter.
+                      </p>
+
+                      <button
+                        type="button"
+                        (click)="resetFilters()"
+                        class="mt-4 cursor-pointer text-sm
+                               font-medium text-blue-600
+                               hover:underline"
+                      >
+                        Clear filters
+                      </button>
+
+                    </td>
+
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+
+          <!-- ====================================== -->
+          <!-- TABLE FOOTER                           -->
+          <!-- ====================================== -->
+
+          <div
+            class="flex flex-wrap items-center justify-between
+                   gap-3 border-t border-slate-200 px-5 py-4"
+          >
+
+            <p class="text-sm text-slate-500">
+
+              Showing
+
+              <span class="font-semibold text-slate-800">
+                {{ filteredOrganizations().length }}
+              </span>
+
+              of
+
+              <span class="font-semibold text-slate-800">
+                {{ totalOrganizations() }}
+              </span>
+
+              organizations
+
+            </p>
+
+            <span class="text-xs text-slate-400">
+              Operate360 tenant management
+            </span>
+
+          </div>
+
+        </section>
+
+
+        <!-- ======================================== -->
+        <!-- DASHBOARD FOOTER                         -->
+        <!-- ======================================== -->
+
+        <footer
+          class="mt-8 flex flex-wrap items-center
+                 justify-between gap-2 pb-2 text-xs text-slate-400"
+        >
+
+          <p>
+            &copy; 2026 Operate360. All rights reserved.
+          </p>
+
+          <p>
+            Platform Administration
+          </p>
+
+        </footer>
+
+      </div>
+
+    </main>
+
+  </div>
+
+</div>
