@@ -928,3 +928,381 @@
   </div>
 
 </div>
+
+
+<!-- ====================================== -->
+<!-- DASHBOARD API ERROR                    -->
+<!-- ====================================== -->
+
+@if (dashboardError()) {
+
+  <div
+    class="fixed bottom-5 right-5 z-[60]
+           max-w-md rounded-xl border border-red-200
+           bg-red-50 p-4 text-sm text-red-700 shadow-lg"
+  >
+
+    {{ dashboardError() }}
+
+    <button
+      type="button"
+      class="ml-3 font-semibold"
+      (click)="dashboardError.set('')"
+    >
+      Close
+    </button>
+
+  </div>
+
+}
+
+
+<!-- ====================================== -->
+<!-- CREATE ORGANIZATION MODAL              -->
+<!-- ====================================== -->
+
+@if (showCreateOrganization()) {
+
+  <div
+    class="fixed inset-0 z-50 flex items-center
+           justify-center bg-slate-900/50 p-4"
+  >
+
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-organization-title"
+      class="max-h-[90vh] w-full max-w-xl
+             overflow-y-auto rounded-2xl
+             bg-white p-6 shadow-2xl"
+    >
+
+      <div class="mb-6 flex justify-between">
+
+        <div>
+
+          <h2
+            id="create-organization-title"
+            class="text-xl font-semibold text-slate-900"
+          >
+            Create organization
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Create a UBOS workspace and owner account.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          class="text-slate-500"
+          (click)="closeCreateOrganization()"
+          [disabled]="isSaving()"
+        >
+          Close
+        </button>
+
+      </div>
+
+      @if (organizationError()) {
+
+        <div
+          class="mb-4 rounded-lg bg-red-50
+                 p-3 text-sm text-red-700"
+        >
+          {{ organizationError() }}
+        </div>
+
+      }
+
+      <form
+        [formGroup]="organizationForm"
+        (ngSubmit)="createOrganization()"
+        class="space-y-4"
+      >
+
+        <fieldset
+          [disabled]="isSaving()"
+          class="space-y-4"
+        >
+
+          <label class="block">
+
+            <span class="text-sm font-medium">
+              Organization name
+            </span>
+
+            <input
+              type="text"
+              formControlName="organizationName"
+              placeholder="Acme Technologies"
+              class="mt-1 w-full rounded-lg border
+                     border-slate-300 px-3 py-2"
+            />
+
+          </label>
+
+          <label class="block">
+
+            <span class="text-sm font-medium">
+              Workspace
+            </span>
+
+            <input
+              type="text"
+              formControlName="workspace"
+              placeholder="acme-tech"
+              class="mt-1 w-full rounded-lg border
+                     border-slate-300 px-3 py-2"
+            />
+
+          </label>
+
+          <label class="block">
+
+            <span class="text-sm font-medium">
+              Owner full name
+            </span>
+
+            <input
+              type="text"
+              formControlName="fullName"
+              autocomplete="name"
+              class="mt-1 w-full rounded-lg border
+                     border-slate-300 px-3 py-2"
+            />
+
+          </label>
+
+          <label class="block">
+
+            <span class="text-sm font-medium">
+              Owner email
+            </span>
+
+            <input
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              class="mt-1 w-full rounded-lg border
+                     border-slate-300 px-3 py-2"
+            />
+
+          </label>
+
+          <label class="block">
+
+            <span class="text-sm font-medium">
+              Password
+            </span>
+
+            <input
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              class="mt-1 w-full rounded-lg border
+                     border-slate-300 px-3 py-2"
+            />
+
+          </label>
+
+          <label class="block">
+
+            <span class="text-sm font-medium">
+              Confirm password
+            </span>
+
+            <input
+              type="password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              class="mt-1 w-full rounded-lg border
+                     border-slate-300 px-3 py-2"
+            />
+
+          </label>
+
+        </fieldset>
+
+        <div class="flex justify-end gap-3 pt-4">
+
+          <button
+            type="button"
+            (click)="closeCreateOrganization()"
+            [disabled]="isSaving()"
+            class="rounded-lg border
+                   border-slate-300 px-4 py-2"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="isSaving()"
+            class="rounded-lg bg-blue-600
+                   px-4 py-2 text-white
+                   disabled:opacity-50"
+          >
+
+            {{ isSaving()
+                ? 'Creating...'
+                : 'Create organization' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+  </div>
+
+}
+
+
+<!-- ====================================== -->
+<!-- ORGANIZATION VIEW / EDIT MODAL         -->
+<!-- ====================================== -->
+
+@if (selectedOrganization(); as organization) {
+
+  <div
+    class="fixed inset-0 z-50 flex items-center
+           justify-center bg-slate-900/50 p-4"
+  >
+
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="organization-details-title"
+      class="w-full max-w-lg rounded-2xl
+             bg-white p-6 shadow-2xl"
+    >
+
+      <h2
+        id="organization-details-title"
+        class="mb-5 text-xl font-semibold"
+      >
+
+        {{ showEditOrganization()
+            ? 'Edit organization'
+            : 'Organization details' }}
+
+      </h2>
+
+      @if (organizationError()) {
+
+        <div
+          class="mb-4 rounded-lg bg-red-50
+                 p-3 text-sm text-red-700"
+        >
+          {{ organizationError() }}
+        </div>
+
+      }
+
+      @if (showEditOrganization()) {
+
+        <form
+          [formGroup]="editForm"
+          (ngSubmit)="updateOrganization()"
+          class="space-y-4"
+        >
+
+          <label class="block">
+
+            Organization name
+
+            <input
+              formControlName="name"
+              class="mt-1 w-full rounded-lg
+                     border border-slate-300 p-2"
+            />
+
+          </label>
+
+          <label class="block">
+
+            Organization status
+
+            <select
+              formControlName="status"
+              class="mt-1 w-full rounded-lg
+                     border border-slate-300 p-2"
+            >
+
+              <option value="Active">Active</option>
+
+              <option value="Pending">Pending</option>
+
+              <option value="Suspended">Suspended</option>
+
+            </select>
+
+          </label>
+
+          <button
+            type="submit"
+            [disabled]="isSaving() || editForm.invalid"
+            class="rounded-lg bg-blue-600
+                   px-4 py-2 text-white
+                   disabled:opacity-50"
+          >
+
+            {{ isSaving() ? 'Saving...' : 'Save changes' }}
+
+          </button>
+
+        </form>
+
+      } @else {
+
+        <div class="space-y-3 text-sm text-slate-700">
+
+          <p><strong>ID:</strong> {{ organization.id }}</p>
+
+          <p><strong>Name:</strong> {{ organization.name }}</p>
+
+          <p>
+            <strong>Workspace:</strong>
+            {{ organization.workspace }}
+          </p>
+
+          <p><strong>Owner:</strong> {{ organization.owner }}</p>
+
+          <p><strong>Email:</strong> {{ organization.email }}</p>
+
+          <p><strong>Users:</strong> {{ organization.users }}</p>
+
+          <p><strong>Status:</strong> {{ organization.status }}</p>
+
+          <p>
+            <strong>Registered:</strong>
+            {{ organization.registeredDate }}
+          </p>
+
+        </div>
+
+      }
+
+      <div class="mt-6 flex justify-end">
+
+        <button
+          type="button"
+          (click)="closeOrganizationDetails()"
+          [disabled]="isSaving()"
+          class="rounded-lg border border-slate-300
+                 px-4 py-2"
+        >
+          Close
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

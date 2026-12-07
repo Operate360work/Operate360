@@ -1,5 +1,18 @@
+import {
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
 
-import { Component, computed, signal } from '@angular/core';
+import {
+  FormBuilder,
+  ReactiveFormsModule,
+  Validators
+} from '@angular/forms';
+
+import { Router } from '@angular/router';
 
 import {
   SideNavigationBar,
@@ -7,23 +20,11 @@ import {
   SidebarProfile
 } from '../../../shared/reusable-components/side-navigation-bar/side-navigation-bar';
 
-// ==========================================
-// ORGANIZATION MODELS
-// ==========================================
-
-type OrganizationStatus = 'Active' | 'Pending' | 'Suspended';
-
-interface Organization {
-  id: string;
-  name: string;
-  workspace: string;
-  owner: string;
-  email: string;
-  users: number;
-  registeredDate: string;
-  status: OrganizationStatus;
-}
-
+import {
+  AuthService,
+  Organization,
+  OrganizationStatus
+} from '../../../core/services/auth.service';
 
 // ==========================================
 // COMPONENT
@@ -31,15 +32,11 @@ interface Organization {
 
 @Component({
   selector: 'app-multi-tenant-dashboard',
-  imports: [SideNavigationBar],
+  imports: [SideNavigationBar, ReactiveFormsModule],
   templateUrl: './multi-tenant-dashboard.html',
   styleUrl: './multi-tenant-dashboard.css'
 })
-export class MultiTenantDashboard {
-
-  // ==========================================
-  // SIDEBAR STATE
-  // ==========================================
+export class MultiTenantDashboard implements OnInit {
 
   readonly sidebarCollapsed = signal(false);
 
@@ -47,137 +44,350 @@ export class MultiTenantDashboard {
 
   readonly activeMenu = signal('dashboard');
 
+  private readonly auth = inject(AuthService);
 
- // ==========================================
-// SIDEBAR CONFIGURATION
-// ==========================================
+  private readonly router = inject(Router);
 
-readonly menuItems: NavigationItem[] = [
-  {
-    id: 'dashboard',
-    label: 'Dashboard',
-    icon: 'dashboard',
-    route: '/admin/dashboard'
-  },
-  {
-    id: 'organizations',
-    label: 'Organizations',
-    icon: 'building',
-    children: [
-      {
-        id: 'all-organizations',
-        label: 'All organizations',
-        icon: 'list',
-        route: '/admin/organizations'
-      },
-      {
-        id: 'add-organization',
-        label: 'Add organization',
-        icon: 'add',
-        route: '/admin/organizations/create'
-      },
-      {
-        id: 'organization-status',
-        label: 'Organization status',
-        icon: 'folder',
-        children: [
-          {
-            id: 'active-organizations',
-            label: 'Active',
-            icon: 'building',
-            route: '/admin/organizations/active'
-          },
-          {
-            id: 'pending-organizations',
-            label: 'Pending',
-            icon: 'clock',
-            route: '/admin/organizations/pending'
-          },
-          {
-            id: 'suspended-organizations',
-            label: 'Suspended',
-            icon: 'building',
-            route: '/admin/organizations/suspended'
-          }
+  private readonly fb = inject(FormBuilder);
+
+  // Keep all your remaining existing code unchanged.
+
+
+  readonly isLoading = signal(false);
+
+  readonly isSaving = signal(false);
+
+  readonly dashboardError = signal('');
+
+  readonly organizationError = signal('');
+
+  readonly showCreateOrganization = signal(false);
+
+  readonly selectedOrganization =
+    signal<Organization | null>(null);
+
+  readonly showEditOrganization = signal(false);
+
+
+  readonly organizationForm =
+    this.fb.nonNullable.group({
+
+      organizationName: [
+
+        '',
+
+        [
+          Validators.required,
+          Validators.maxLength(255)
         ]
-      }
-    ]
-  },
-  {
-    id: 'users',
-    label: 'Users',
-    icon: 'users',
-    children: [
-      {
-        id: 'all-users',
-        label: 'All users',
-        icon: 'list',
-        route: '/admin/users'
-      },
-      {
-        id: 'roles-permissions',
-        label: 'Roles & permissions',
-        icon: 'settings',
-        children: [
-          {
-            id: 'roles',
-            label: 'Roles',
-            icon: 'users',
-            route: '/admin/users/roles'
-          },
-          {
-            id: 'permissions',
-            label: 'Permissions',
-            icon: 'clipboard',
-            route: '/admin/users/permissions'
-          }
+
+      ],
+
+      workspace: [
+
+        '',
+
+        [
+
+          Validators.required,
+
+          Validators.minLength(3),
+
+          Validators.maxLength(63),
+
+          Validators.pattern(
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+          )
+
         ]
-      }
-    ]
-  },
-  {
-    id: 'subscriptions',
-    label: 'Subscriptions',
-    icon: 'credit-card',
-    children: [
-      {
-        id: 'subscription-plans',
-        label: 'Plans',
-        icon: 'list',
-        route: '/admin/subscriptions/plans'
-      },
-      {
-        id: 'active-subscriptions',
-        label: 'Active subscriptions',
-        icon: 'credit-card',
-        route: '/admin/subscriptions/active'
-      }
-    ]
-  },
-  {
-    id: 'audit-logs',
-    label: 'Audit logs',
-    icon: 'clipboard',
-    route: '/admin/audit-logs'
-  },
-  {
-    id: 'settings',
-    label: 'Settings',
-    icon: 'settings',
-    route: '/admin/settings'
-  }
-];
+
+      ],
+
+      fullName: [
+
+        '',
+
+        [
+          Validators.required,
+          Validators.maxLength(150)
+        ]
+
+      ],
+
+      email: [
+
+        '',
+
+        [
+          Validators.required,
+          Validators.email
+        ]
+
+      ],
+
+      password: [
+
+        '',
+
+        [
+          Validators.required,
+          Validators.minLength(8),
+          Validators.maxLength(128)
+        ]
+
+      ],
+
+      confirmPassword: [
+
+        '',
+
+        [Validators.required]
+
+      ]
+
+    });
+
+
+  readonly editForm =
+    this.fb.nonNullable.group({
+
+      name: [
+
+        '',
+
+        [
+          Validators.required,
+          Validators.maxLength(255)
+        ]
+
+      ],
+
+      status: [
+        'Active' as OrganizationStatus,
+        Validators.required
+      ]
+
+    });
+
+
+  // ==========================================
+  // SIDEBAR CONFIGURATION
+  // ==========================================
+
+  readonly menuItems: NavigationItem[] = [
+    {
+      id: 'dashboard',
+      label: 'Dashboard',
+      icon: 'dashboard',
+      route: '/admin/dashboard'
+    },
+    {
+      id: 'organizations',
+      label: 'Organizations',
+      icon: 'building',
+      children: [
+        {
+          id: 'all-organizations',
+          label: 'All organizations',
+          icon: 'list',
+          route: '/admin/organizations'
+        },
+        {
+          id: 'add-organization',
+          label: 'Add organization',
+          icon: 'add',
+          route: '/admin/organizations/create'
+        },
+        {
+          id: 'organization-status',
+          label: 'Organization status',
+          icon: 'folder',
+          children: [
+            {
+              id: 'active-organizations',
+              label: 'Active',
+              icon: 'building',
+              route: '/admin/organizations/active'
+            },
+            {
+              id: 'pending-organizations',
+              label: 'Pending',
+              icon: 'clock',
+              route: '/admin/organizations/pending'
+            },
+            {
+              id: 'suspended-organizations',
+              label: 'Suspended',
+              icon: 'building',
+              route: '/admin/organizations/suspended'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'users',
+      label: 'Users',
+      icon: 'users',
+      children: [
+        {
+          id: 'all-users',
+          label: 'All users',
+          icon: 'list',
+          route: '/admin/users'
+        },
+        {
+          id: 'roles-permissions',
+          label: 'Roles & permissions',
+          icon: 'settings',
+          children: [
+            {
+              id: 'roles',
+              label: 'Roles',
+              icon: 'users',
+              route: '/admin/users/roles'
+            },
+            {
+              id: 'permissions',
+              label: 'Permissions',
+              icon: 'clipboard',
+              route: '/admin/users/permissions'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'subscriptions',
+      label: 'Subscriptions',
+      icon: 'credit-card',
+      children: [
+        {
+          id: 'subscription-plans',
+          label: 'Plans',
+          icon: 'list',
+          route: '/admin/subscriptions/plans'
+        },
+        {
+          id: 'active-subscriptions',
+          label: 'Active subscriptions',
+          icon: 'credit-card',
+          route: '/admin/subscriptions/active'
+        }
+      ]
+    },
+    {
+      id: 'audit-logs',
+      label: 'Audit logs',
+      icon: 'clipboard',
+      route: '/admin/audit-logs'
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: 'settings',
+      route: '/admin/settings'
+    }
+  ];
 
 
   // ==========================================
   // SIDEBAR PROFILE CONFIGURATION
   // ==========================================
 
-  readonly sidebarProfile: SidebarProfile = {
+  sidebarProfile: SidebarProfile = {
+
     name: 'Administrator',
-    role: 'Super Admin',
+
+    role: 'Platform Administrator',
+
     initials: 'AD'
+
   };
+
+  async ngOnInit(): Promise<void> {
+
+    try {
+
+      const session = await this.auth.getSession();
+
+      if (session.user) {
+
+        const name = session.user.fullName;
+
+        this.sidebarProfile = {
+
+          name,
+
+          role: 'Platform Administrator',
+
+          initials: name
+
+            .split(/\s+/)
+
+            .filter(Boolean)
+
+            .slice(0, 2)
+
+            .map(value => value.charAt(0))
+
+            .join('')
+
+            .toUpperCase()
+
+        };
+
+      }
+
+      await this.loadOrganizations();
+
+    } catch (error) {
+
+      this.dashboardError.set(
+
+        this.auth.getErrorMessage(error)
+
+      );
+
+    }
+
+  }
+
+
+  async loadOrganizations(): Promise<void> {
+
+    this.isLoading.set(true);
+
+    this.dashboardError.set('');
+
+    try {
+
+      const organizations =
+        await this.auth.getOrganizations();
+
+      this.organizations.set(organizations);
+
+    } catch (error) {
+
+      this.dashboardError.set(
+
+        this.auth.getErrorMessage(
+
+          error,
+
+          'Unable to load organizations.'
+
+        )
+
+      );
+
+    } finally {
+
+      this.isLoading.set(false);
+
+    }
+
+  }
 
 
   // ==========================================
@@ -193,58 +403,7 @@ readonly menuItems: NavigationItem[] = [
   // DUMMY ORGANIZATION DATA
   // ==========================================
 
-  readonly organizations = signal<Organization[]>([
-    {
-      id: 'ORG-0001',
-      name: 'Acme Technologies',
-      workspace: 'acme-tech',
-      owner: 'Rahul Sharma',
-      email: 'admin@acme.com',
-      users: 32,
-      registeredDate: '01 Dec 2026',
-      status: 'Active'
-    },
-    {
-      id: 'ORG-0002',
-      name: 'Nexus Solutions',
-      workspace: 'nexus-solutions',
-      owner: 'Priya Patel',
-      email: 'admin@nexus.com',
-      users: 18,
-      registeredDate: '02 Dec 2026',
-      status: 'Active'
-    },
-    {
-      id: 'ORG-0003',
-      name: 'Vertex Industries',
-      workspace: 'vertex-industries',
-      owner: 'Amit Shah',
-      email: 'admin@vertex.com',
-      users: 1,
-      registeredDate: '03 Dec 2026',
-      status: 'Pending'
-    },
-    {
-      id: 'ORG-0004',
-      name: 'Nova Enterprises',
-      workspace: 'nova-enterprises',
-      owner: 'Neha Joshi',
-      email: 'admin@nova.com',
-      users: 12,
-      registeredDate: '04 Dec 2026',
-      status: 'Suspended'
-    },
-    {
-      id: 'ORG-0005',
-      name: 'Cloudline Systems',
-      workspace: 'cloudline',
-      owner: 'Rohan Mehta',
-      email: 'admin@cloudline.com',
-      users: 24,
-      registeredDate: '05 Dec 2026',
-      status: 'Active'
-    }
-  ]);
+  readonly organizations = signal<Organization[]>([]);
 
 
   // ==========================================
@@ -326,12 +485,41 @@ readonly menuItems: NavigationItem[] = [
 
     this.activeMenu.set(item.id);
 
-    console.info('Selected menu:', item.label);
+    switch (item.id) {
 
-    console.info('Selected route:', item.route);
+      case 'dashboard':
 
-    // Actual route navigation will be
-    // implemented in the admin layout.
+      case 'all-organizations':
+
+        this.resetFilters();
+
+        break;
+
+      case 'add-organization':
+
+        this.addOrganization();
+
+        break;
+
+      case 'active-organizations':
+
+        this.statusFilter.set('Active');
+
+        break;
+
+      case 'pending-organizations':
+
+        this.statusFilter.set('Pending');
+
+        break;
+
+      case 'suspended-organizations':
+
+        this.statusFilter.set('Suspended');
+
+        break;
+
+    }
 
   }
 
@@ -349,27 +537,283 @@ readonly menuItems: NavigationItem[] = [
   }
 
 
-  // ==========================================
-  // ORGANIZATION ACTIONS
+  /// ==========================================
+  // OPEN CREATE ORGANIZATION FORM
   // ==========================================
 
   addOrganization(): void {
 
-    console.info('Add organization clicked');
+    this.organizationForm.reset();
+
+    this.organizationError.set('');
+
+    this.showCreateOrganization.set(true);
 
   }
 
 
-  viewOrganization(organization: Organization): void {
+  closeCreateOrganization(): void {
 
-    console.info('View organization:', organization.id);
+    if (this.isSaving()) {
+
+      return;
+
+    }
+
+    this.showCreateOrganization.set(false);
+
+    this.organizationForm.reset();
+
+    this.organizationError.set('');
 
   }
 
 
-  editOrganization(organization: Organization): void {
+  // ==========================================
+  // CREATE ORGANIZATION
+  // ==========================================
 
-    console.info('Edit organization:', organization.id);
+  async createOrganization(): Promise<void> {
+
+    if (this.isSaving()) {
+
+      return;
+
+    }
+
+    this.organizationError.set('');
+
+    if (this.organizationForm.invalid) {
+
+      this.organizationForm.markAllAsTouched();
+
+      this.organizationError.set(
+
+        'Please complete all fields correctly.'
+
+      );
+
+      return;
+
+    }
+
+    const data = this.organizationForm.getRawValue();
+
+    if (data.password !== data.confirmPassword) {
+
+      this.organizationError.set(
+
+        'Passwords do not match.'
+
+      );
+
+      return;
+
+    }
+
+    this.isSaving.set(true);
+
+    try {
+
+      await this.auth.createOrganization({
+
+        organizationName: data.organizationName.trim(),
+
+        workspace: data.workspace.trim(),
+
+        fullName: data.fullName.trim(),
+
+        email: data.email.trim().toLowerCase(),
+
+        password: data.password,
+
+        confirmPassword: data.confirmPassword
+
+      });
+
+      this.showCreateOrganization.set(false);
+
+      this.organizationForm.reset();
+
+      await this.loadOrganizations();
+
+    } catch (error) {
+
+      this.organizationError.set(
+
+        this.auth.getErrorMessage(
+
+          error,
+
+          'Unable to create organization.'
+
+        )
+
+      );
+
+    } finally {
+
+      this.isSaving.set(false);
+
+    }
+
+  }
+
+
+  // ==========================================
+  // VIEW ORGANIZATION
+  // ==========================================
+
+  async viewOrganization(
+    organization: Organization
+  ): Promise<void> {
+
+    this.dashboardError.set('');
+
+    try {
+
+      const result = await this.auth.getOrganization(
+
+        organization.id
+
+      );
+
+      this.selectedOrganization.set(result);
+
+      this.showEditOrganization.set(false);
+
+      this.organizationError.set('');
+
+    } catch (error) {
+
+      this.dashboardError.set(
+
+        this.auth.getErrorMessage(error)
+
+      );
+
+    }
+
+  }
+
+
+  // ==========================================
+  // EDIT ORGANIZATION
+  // ==========================================
+
+  async editOrganization(
+    organization: Organization
+  ): Promise<void> {
+
+    this.dashboardError.set('');
+
+    try {
+
+      const result = await this.auth.getOrganization(
+
+        organization.id
+
+      );
+
+      this.selectedOrganization.set(result);
+
+      this.organizationError.set('');
+
+      this.editForm.reset({
+
+        name: result.name,
+
+        status: result.status
+
+      });
+
+      this.showEditOrganization.set(true);
+
+    } catch (error) {
+
+      this.dashboardError.set(
+
+        this.auth.getErrorMessage(error)
+
+      );
+
+    }
+
+  }
+
+
+  // ==========================================
+  // UPDATE ORGANIZATION
+  // ==========================================
+
+  async updateOrganization(): Promise<void> {
+
+    const organization = this.selectedOrganization();
+
+    if (
+
+      !organization ||
+
+      this.editForm.invalid ||
+
+      this.isSaving()
+
+    ) {
+
+      return;
+
+    }
+
+    this.isSaving.set(true);
+
+    this.organizationError.set('');
+
+    try {
+
+      await this.auth.updateOrganization(
+
+        organization.id,
+
+        this.editForm.getRawValue()
+
+      );
+
+      this.selectedOrganization.set(null);
+
+      this.showEditOrganization.set(false);
+
+      await this.loadOrganizations();
+
+    } catch (error) {
+
+      this.organizationError.set(
+
+        this.auth.getErrorMessage(error)
+
+      );
+
+    } finally {
+
+      this.isSaving.set(false);
+
+    }
+
+  }
+
+
+  closeOrganizationDetails(): void {
+
+    if (this.isSaving()) {
+
+      return;
+
+    }
+
+    this.selectedOrganization.set(null);
+
+    this.showEditOrganization.set(false);
+
+    this.organizationError.set('');
 
   }
 
@@ -378,12 +822,29 @@ readonly menuItems: NavigationItem[] = [
   // LOGOUT
   // ==========================================
 
-  logout(): void {
+  async logout(): Promise<void> {
 
-    console.info('Logout clicked');
+    try {
 
-    // Authentication service integration
-    // will be implemented later.
+      await this.auth.logout();
+
+      await this.router.navigate(['/admin/login']);
+
+    } catch (error) {
+
+      this.dashboardError.set(
+
+        this.auth.getErrorMessage(
+
+          error,
+
+          'Unable to log out.'
+
+        )
+
+      );
+
+    }
 
   }
 

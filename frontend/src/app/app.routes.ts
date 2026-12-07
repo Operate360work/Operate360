@@ -1,76 +1,143 @@
 import { Routes } from '@angular/router';
 
+import {
+  adminGuard,
+  organizationGuard
+} from './core/guards/auth.guard';
+
+
 export const routes: Routes = [
 
-  // ==========================================
-  // DEFAULT ROUTE
-  // ==========================================
+  // Default route
 
   {
+
     path: '',
+
     redirectTo: 'login',
+
     pathMatch: 'full'
+
   },
 
 
-  // ==========================================
-  // PUBLIC AUTHENTICATION ROUTES
-  // ==========================================
+  // Organization login and registration
 
   {
+
     path: 'login',
+
     loadComponent: () =>
-      import('./features/auth/multi-tenant-login/multi-tenant-login')
-        .then(m => m.MultiTenantLogin),
+
+      import(
+        './features/auth/multi-tenant-login/multi-tenant-login'
+      ).then(m => m.MultiTenantLogin),
 
     title: 'Sign In | Operate360'
+
   },
 
 
-  // ==========================================
-  // PLATFORM ADMINISTRATION ROUTES
-  // ==========================================
+  // Platform administration
 
   {
+
     path: 'admin',
 
     children: [
 
       {
+
         path: '',
+
         redirectTo: 'login',
+
         pathMatch: 'full'
+
       },
 
       {
+
         path: 'login',
+
         loadComponent: () =>
-          import('./features/auth/admin-login/admin-login')
-            .then(m => m.AdminLogin),
+
+          import(
+            './features/auth/admin-login/admin-login'
+          ).then(m => m.AdminLogin),
 
         title: 'Admin Login | Operate360'
+
       },
 
       {
+
         path: 'dashboard',
+
+        canActivate: [adminGuard],
+
         loadComponent: () =>
-          import('./features/dashboards/multi-tenant-dashboard/multi-tenant-dashboard')
-            .then(m => m.MultiTenantDashboard),
+
+          import(
+            './features/dashboards/multi-tenant-dashboard/multi-tenant-dashboard'
+          ).then(m => m.MultiTenantDashboard),
 
         title: 'Admin Dashboard | Operate360'
+
       }
 
     ]
+
   },
 
 
-  // ==========================================
-  // FALLBACK ROUTE
-  // ==========================================
+  // Organization workspace
 
   {
+
+    path: 'workspace',
+
+    children: [
+
+      {
+
+        path: '',
+
+        redirectTo: 'dashboard',
+
+        pathMatch: 'full'
+
+      },
+
+      {
+
+        path: 'dashboard',
+
+        canActivate: [organizationGuard],
+
+        loadComponent: () =>
+
+          import(
+            './features/dashboards/workspace-dashboard/workspace-dashboard'
+          ).then(m => m.WorkspaceDashboardComponent),
+
+        title: 'Workspace | Operate360'
+
+      }
+
+    ]
+
+  },
+
+
+  // Fallback
+
+  {
+
     path: '**',
+
     redirectTo: 'login'
+
   }
 
 ];

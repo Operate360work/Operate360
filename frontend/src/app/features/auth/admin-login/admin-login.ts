@@ -1,5 +1,8 @@
-
-import { Component, inject, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal
+} from '@angular/core';
 
 import {
   FormBuilder,
@@ -9,26 +12,32 @@ import {
 
 import { Router } from '@angular/router';
 
+import {
+  AuthService
+} from '../../../core/services/auth.service';
+
+
 @Component({
+
   selector: 'app-admin-login',
+
   imports: [ReactiveFormsModule],
+
   templateUrl: './admin-login.html',
+
   styleUrl: './admin-login.css'
+
 })
 export class AdminLogin {
-
-  // ==========================================
-  // DEPENDENCIES
-  // ==========================================
 
   private readonly fb = inject(FormBuilder);
 
   private readonly router = inject(Router);
 
+  private readonly auth = inject(AuthService);
 
-  // ==========================================
-  // UI STATES
-  // ==========================================
+
+  // UI states
 
   readonly showPassword = signal(false);
 
@@ -39,37 +48,30 @@ export class AdminLogin {
   readonly loginError = signal('');
 
 
-  // ==========================================
-  // DUMMY ADMIN CREDENTIALS
-  // DEVELOPMENT ONLY
-  // ==========================================
-
-  private readonly dummyAdmin = {
-    email: 'admin@operate360.com',
-    password: 'Admin@123'
-  };
-
-
-  // ==========================================
-  // REACTIVE FORM
-  // ==========================================
+  // Login form
 
   readonly loginForm = this.fb.nonNullable.group({
 
     email: [
+
       '',
+
       [
         Validators.required,
         Validators.email
       ]
+
     ],
 
     password: [
+
       '',
+
       [
         Validators.required,
         Validators.minLength(8)
       ]
+
     ],
 
     rememberMe: [false]
@@ -77,22 +79,19 @@ export class AdminLogin {
   });
 
 
-  // ==========================================
-  // FORM CONTROL ACCESSORS
-  // ==========================================
-
   get email() {
+
     return this.loginForm.controls.email;
+
   }
+
 
   get password() {
+
     return this.loginForm.controls.password;
+
   }
 
-
-  // ==========================================
-  // TOGGLE PASSWORD VISIBILITY
-  // ==========================================
 
   togglePassword(): void {
 
@@ -101,22 +100,20 @@ export class AdminLogin {
   }
 
 
-  // ==========================================
-  // ADMIN LOGIN SUBMISSION
-  // ==========================================
+  // Administrator login
 
   async onSubmit(): Promise<void> {
 
     if (this.isLoggingIn()) {
+
       return;
+
     }
 
     this.submitted.set(true);
 
     this.loginError.set('');
 
-
-    // Validate form
     if (this.loginForm.invalid) {
 
       this.loginForm.markAllAsTouched();
@@ -125,68 +122,58 @@ export class AdminLogin {
 
     }
 
-
     this.isLoggingIn.set(true);
 
-
-    const { email, password } =
-      this.loginForm.getRawValue();
-
+    const data = this.loginForm.getRawValue();
 
     try {
 
-      // Simulate backend API request
-      await new Promise<void>(resolve => {
-        setTimeout(resolve, 700);
+      await this.auth.adminLogin({
+
+        email: data.email.trim().toLowerCase(),
+
+        password: data.password,
+
+        rememberMe: data.rememberMe
+
       });
 
-
-      // Validate dummy credentials
-      const isValidAdmin =
-        email.trim().toLowerCase() === this.dummyAdmin.email &&
-        password === this.dummyAdmin.password;
-
-
-      if (!isValidAdmin) {
-
-        this.loginError.set(
-          'Invalid administrator email or password.'
-        );
-
-        return;
-
-      }
-
-
-      // Successful authentication
       const navigated = await this.router.navigate([
-        '/admin/dashboard'
-      ]);
 
+        '/admin/dashboard'
+
+      ]);
 
       if (!navigated) {
 
         this.loginError.set(
-          'Unable to navigate to the administrator dashboard.'
+
+          'Unable to open administrator dashboard.'
+
         );
 
         return;
 
       }
 
-
-      // Reset form after successful login
       this.loginForm.reset();
 
       this.submitted.set(false);
 
       this.showPassword.set(false);
 
-
-    } catch {
+    } catch (error) {
 
       this.loginError.set(
-        'Unable to complete login. Please try again.'
+
+        this.auth.getErrorMessage(
+
+          error,
+
+          'Unable to complete administrator login.'
+
+        )
+
       );
 
     } finally {
@@ -198,14 +185,14 @@ export class AdminLogin {
   }
 
 
-  // ==========================================
-  // BACK TO ORGANIZATION LOGIN
-  // ==========================================
+  // Return to organization login
 
   backToOrganizationLogin(): void {
 
     if (this.isLoggingIn()) {
+
       return;
+
     }
 
     this.router.navigate(['/login']);
