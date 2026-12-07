@@ -1,17 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AdminLogin } from './admin-login';
 
-import { FormBuilderEngine } from './form-builder-engine';
-
-describe('FormBuilderEngine', () => {
-  let component: FormBuilderEngine;
-  let fixture: ComponentFixture<FormBuilderEngine>;
+describe('AdminLogin', () => {
+  let component: AdminLogin;
+  let fixture: ComponentFixture<AdminLogin>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FormBuilderEngine],
+      imports: [AdminLogin],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(FormBuilderEngine);
+    fixture = TestBed.createComponent(AdminLogin);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

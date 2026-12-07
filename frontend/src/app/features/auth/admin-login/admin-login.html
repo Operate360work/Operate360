@@ -1,0 +1,542 @@
+
+<div
+  class="relative flex min-h-screen flex-col items-center
+         justify-center overflow-hidden bg-slate-100
+         px-4 py-10 sm:px-6"
+>
+
+  <!-- Background Decoration -->
+  <div
+    class="pointer-events-none absolute -left-48 -top-48
+           h-96 w-96 rounded-full bg-blue-200/40 blur-3xl"
+  ></div>
+
+  <div
+    class="pointer-events-none absolute -bottom-48 -right-48
+           h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl"
+  ></div>
+
+
+  <!-- ========================================== -->
+  <!-- BRAND LOGO                                 -->
+  <!-- ========================================== -->
+
+  <div class="relative z-10 mb-8 flex items-center gap-3">
+
+    <div
+      class="flex h-12 w-12 items-center justify-center
+             rounded-xl bg-blue-600 shadow-sm"
+    >
+
+      <svg
+        class="h-7 w-7 text-white"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"
+        />
+      </svg>
+
+    </div>
+
+    <span
+      class="text-2xl font-bold tracking-tight text-slate-900"
+    >
+      Operate360
+    </span>
+
+  </div>
+
+
+  <!-- ========================================== -->
+  <!-- ADMIN LOGIN CARD                           -->
+  <!-- ========================================== -->
+
+  <div
+    class="relative z-10 w-full max-w-md rounded-2xl
+           border border-slate-200 bg-white p-7
+           shadow-xl shadow-slate-200/60 sm:p-9"
+  >
+
+
+    <!-- Admin Login Heading -->
+    <div class="mb-8 text-center">
+
+      <!-- Admin Shield Icon -->
+      <div
+        class="mx-auto mb-5 flex h-16 w-16 items-center
+               justify-center rounded-2xl bg-blue-50"
+      >
+
+        <svg
+          class="h-8 w-8 text-blue-600"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m12 3 8 4v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V7l8-4Z"
+          />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m9 12 2 2 4-4"
+          />
+        </svg>
+
+      </div>
+
+      <h1
+        class="text-2xl font-bold tracking-tight
+               text-slate-900 sm:text-3xl"
+      >
+        Administrator login
+      </h1>
+
+      <p class="mt-2 text-sm leading-relaxed text-slate-500">
+        Sign in to manage the Operate360 platform.
+      </p>
+
+    </div>
+
+
+    <!-- Divider -->
+    <div class="mb-7 border-t border-slate-100"></div>
+
+
+    <!-- ========================================== -->
+    <!-- REACTIVE LOGIN FORM                        -->
+    <!-- ========================================== -->
+
+    <form
+      [formGroup]="loginForm"
+      (ngSubmit)="onSubmit()"
+      class="space-y-5"
+      novalidate
+    >
+
+
+      <!-- ====================================== -->
+      <!-- EMAIL FIELD                            -->
+      <!-- ====================================== -->
+
+      <div>
+
+        <label
+          for="admin-email"
+          class="mb-2 block text-sm font-medium text-slate-700"
+        >
+          Admin email address
+          <span class="text-red-500">*</span>
+        </label>
+
+        <div class="relative">
+
+          <!-- Email Icon -->
+          <div
+            class="pointer-events-none absolute inset-y-0
+                   left-0 flex items-center pl-3"
+          >
+            <svg
+              class="h-5 w-5 text-slate-400"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              viewBox="0 0 24 24"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m3 7 9 6 9-6"
+              />
+            </svg>
+          </div>
+
+          <!-- Email Input -->
+          <input
+            id="admin-email"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            placeholder="admin@operate360.com"
+            required
+
+            [class]="email.invalid && (email.touched || submitted())
+              ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+              : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'"
+
+            [attr.aria-invalid]="
+              email.invalid && (email.touched || submitted())
+            "
+
+            [attr.aria-describedby]="
+              email.invalid && (email.touched || submitted())
+                ? 'email-error'
+                : null
+            "
+
+            class="w-full rounded-lg border bg-white
+                   py-3 pl-11 pr-4 text-sm text-slate-900
+                   outline-none transition
+                   placeholder:text-slate-400 focus:ring-2"
+          />
+
+        </div>
+
+
+        <!-- Email Validation Messages -->
+        @if (email.invalid && (email.touched || submitted())) {
+
+          <div
+            id="email-error"
+            class="mt-2 flex items-center gap-1.5 text-xs text-red-600"
+            role="alert"
+          >
+
+            <svg
+              class="h-4 w-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path
+                stroke-linecap="round"
+                d="M12 8v4M12 16h.01"
+              />
+            </svg>
+
+            @if (email.hasError('required')) {
+              <span>Email address is required.</span>
+            } @else if (email.hasError('email')) {
+              <span>Please enter a valid email address.</span>
+            }
+
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- ====================================== -->
+      <!-- PASSWORD FIELD                         -->
+      <!-- ====================================== -->
+
+      <div>
+
+        <label
+          for="admin-password"
+          class="mb-2 block text-sm font-medium text-slate-700"
+        >
+          Password
+          <span class="text-red-500">*</span>
+        </label>
+
+        <div class="relative">
+
+          <!-- Lock Icon -->
+          <div
+            class="pointer-events-none absolute inset-y-0
+                   left-0 flex items-center pl-3"
+          >
+            <svg
+              class="h-5 w-5 text-slate-400"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              viewBox="0 0 24 24"
+            >
+              <rect x="5" y="10" width="14" height="11" rx="2" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"
+              />
+            </svg>
+          </div>
+
+
+          <!-- Password Input -->
+          <input
+            id="admin-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="Enter your password"
+            required
+
+            [class]="password.invalid && (password.touched || submitted())
+              ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+              : 'border-slate-300 focus:border-blue-500 focus:ring-blue-500/20'"
+
+            [attr.aria-invalid]="
+              password.invalid && (password.touched || submitted())
+            "
+
+            [attr.aria-describedby]="
+              password.invalid && (password.touched || submitted())
+                ? 'password-error'
+                : null
+            "
+
+            class="w-full rounded-lg border bg-white
+                   py-3 pl-11 pr-12 text-sm text-slate-900
+                   outline-none transition
+                   placeholder:text-slate-400 focus:ring-2"
+          />
+
+
+          <!-- Show / Hide Password -->
+          <button
+            type="button"
+            (click)="togglePassword()"
+            [attr.aria-label]="
+              showPassword() ? 'Hide password' : 'Show password'
+            "
+            [attr.aria-pressed]="showPassword()"
+
+            class="absolute inset-y-0 right-0 flex cursor-pointer
+                   items-center px-3 text-slate-400
+                   transition hover:text-slate-700"
+          >
+
+            @if (showPassword()) {
+
+              <!-- Eye Off Icon -->
+              <svg
+                class="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.8 5.2A10.8 10.8 0 0 1 12 5c6 0 10 7 10 7a19 19 0 0 1-3 3.8M6.2 6.2C3.5 8.4 2 12 2 12s4 7 10 7a9 9 0 0 0 4.5-1.2"
+                />
+              </svg>
+
+            } @else {
+
+              <!-- Eye Icon -->
+              <svg
+                class="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"
+                />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+
+            }
+
+          </button>
+
+        </div>
+
+
+        <!-- Password Validation Messages -->
+        @if (password.invalid && (password.touched || submitted())) {
+
+          <div
+            id="password-error"
+            class="mt-2 flex items-center gap-1.5 text-xs text-red-600"
+            role="alert"
+          >
+
+            <svg
+              class="h-4 w-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path
+                stroke-linecap="round"
+                d="M12 8v4M12 16h.01"
+              />
+            </svg>
+
+            @if (password.hasError('required')) {
+              <span>Password is required.</span>
+            } @else if (password.hasError('minlength')) {
+              <span>
+                Password must contain at least 8 characters.
+              </span>
+            }
+
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- ====================================== -->
+      <!-- REMEMBER ME / FORGOT PASSWORD          -->
+      <!-- ====================================== -->
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+
+        <label class="flex cursor-pointer items-center gap-2">
+
+          <input
+            type="checkbox"
+            formControlName="rememberMe"
+            class="h-4 w-4 cursor-pointer rounded
+                   border-slate-300 accent-blue-600"
+          />
+
+          <span class="text-sm text-slate-600">
+            Remember me
+          </span>
+
+        </label>
+
+        <button
+          type="button"
+          class="cursor-pointer text-sm font-medium
+                 text-blue-600 transition
+                 hover:text-blue-700 hover:underline"
+        >
+          Forgot password?
+        </button>
+
+      </div>
+
+
+      <!-- ====================================== -->
+      <!-- SIGN IN BUTTON                         -->
+      <!-- ====================================== -->
+
+      <button
+        type="submit"
+        class="flex w-full cursor-pointer items-center
+               justify-center gap-2 rounded-lg bg-blue-600
+               px-4 py-3.5 text-sm font-semibold text-white
+               shadow-sm transition duration-200
+               hover:bg-blue-700 active:bg-blue-800
+               focus-visible:outline-2
+               focus-visible:outline-offset-2
+               focus-visible:outline-blue-600"
+      >
+
+        Sign in to admin portal
+
+        <svg
+          class="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M5 12h14m-7-7 7 7-7 7"
+          />
+        </svg>
+
+      </button>
+
+    </form>
+
+
+    <!-- Divider -->
+    <div class="my-7 border-t border-slate-200"></div>
+
+
+    <!-- ========================================== -->
+    <!-- BACK TO ORGANIZATION LOGIN                 -->
+    <!-- ========================================== -->
+
+    <div class="flex justify-center">
+
+      <button
+        type="button"
+        (click)="backToOrganizationLogin()"
+        class="group flex cursor-pointer items-center gap-2
+               text-sm font-medium text-slate-500
+               transition hover:text-blue-600"
+      >
+
+        <svg
+          class="h-4 w-4 transition-transform
+                 group-hover:-translate-x-1"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M19 12H5m7 7-7-7 7-7"
+          />
+        </svg>
+
+        Back to organization login
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- ========================================== -->
+  <!-- SECURITY NOTICE AND FOOTER                 -->
+  <!-- ========================================== -->
+
+  <div class="relative z-10 mt-7 text-center">
+
+    <div
+      class="flex items-center justify-center gap-2
+             text-xs text-slate-500"
+    >
+
+      <svg
+        class="h-4 w-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        viewBox="0 0 24 24"
+      >
+        <rect x="5" y="10" width="14" height="11" rx="2" />
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M8 10V7a4 4 0 0 1 8 0v3"
+        />
+      </svg>
+
+      Restricted to authorized platform administrators.
+
+    </div>
+
+    <p class="mt-4 text-xs text-slate-400">
+      &copy; 2026 Operate360. All rights reserved.
+    </p>
+
+  </div>
+
+</div>

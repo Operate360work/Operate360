@@ -1,7 +1,76 @@
 import { Routes } from '@angular/router';
-import { FormBuilderEngine } from '../platform/form-builder-engine/form-builder-engine';
-import { DynamicFormRenderer } from '../platform/dynamic-form-renderer/dynamic-form-renderer';
+
 export const routes: Routes = [
-    {path:'',component: FormBuilderEngine},
-    {path:'renderer',component:DynamicFormRenderer}
+
+  // ==========================================
+  // DEFAULT ROUTE
+  // ==========================================
+
+  {
+    path: '',
+    redirectTo: 'login',
+    pathMatch: 'full'
+  },
+
+
+  // ==========================================
+  // PUBLIC AUTHENTICATION ROUTES
+  // ==========================================
+
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/multi-tenant-login/multi-tenant-login')
+        .then(m => m.MultiTenantLogin),
+
+    title: 'Sign In | Operate360'
+  },
+
+
+  // ==========================================
+  // PLATFORM ADMINISTRATION ROUTES
+  // ==========================================
+
+  {
+    path: 'admin',
+
+    children: [
+
+      {
+        path: '',
+        redirectTo: 'login',
+        pathMatch: 'full'
+      },
+
+      {
+        path: 'login',
+        loadComponent: () =>
+          import('./features/auth/admin-login/admin-login')
+            .then(m => m.AdminLogin),
+
+        title: 'Admin Login | Operate360'
+      },
+
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboards/multi-tenant-dashboard/multi-tenant-dashboard')
+            .then(m => m.MultiTenantDashboard),
+
+        title: 'Admin Dashboard | Operate360'
+      }
+
+    ]
+  },
+
+
+  // ==========================================
+  // FALLBACK ROUTE
+  // ==========================================
+
+  {
+    path: '**',
+    redirectTo: 'login'
+  }
+
 ];
