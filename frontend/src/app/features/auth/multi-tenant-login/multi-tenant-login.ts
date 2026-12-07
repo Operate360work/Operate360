@@ -1,5 +1,8 @@
-
-import { Component, inject, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal
+} from '@angular/core';
 
 import {
   AbstractControl,
@@ -11,80 +14,83 @@ import {
 
 import { Router } from '@angular/router';
 
+import {
+  AuthService
+} from '../../../core/services/auth.service';
 
-// ==============================================
+
+// ==========================================
 // CUSTOM VALIDATORS
-// ==============================================
+// ==========================================
 
 function passwordMatchValidator(
+
   control: AbstractControl
+
 ): ValidationErrors | null {
 
   const password = control.get('password')?.value;
 
-  const confirmPassword = control.get('confirmPassword')?.value;
+  const confirmPassword =
+    control.get('confirmPassword')?.value;
 
   if (!password || !confirmPassword) {
+
     return null;
+
   }
 
   return password === confirmPassword
+
     ? null
+
     : { passwordMismatch: true };
 
 }
 
 
 function whitespaceValidator(
+
   control: AbstractControl
+
 ): ValidationErrors | null {
 
   const value = control.value;
 
   return typeof value === 'string' && !value.trim()
+
     ? { whitespace: true }
+
     : null;
 
 }
 
 
-// ==============================================
-// TEMPORARY DUMMY ACCOUNT MODEL
-// ==============================================
-
-interface TenantAccount {
-  organizationName: string;
-  workspace: string;
-  fullName: string;
-  email: string;
-  password: string;
-}
-
-
-// ==============================================
+// ==========================================
 // COMPONENT
-// ==============================================
+// ==========================================
 
 @Component({
+
   selector: 'app-multi-tenant-login',
+
   imports: [ReactiveFormsModule],
+
   templateUrl: './multi-tenant-login.html',
+
   styleUrl: './multi-tenant-login.css'
+
 })
 export class MultiTenantLogin {
-
-  // ============================================
-  // DEPENDENCIES
-  // ============================================
 
   private readonly fb = inject(FormBuilder);
 
   private readonly router = inject(Router);
 
+  private readonly auth = inject(AuthService);
 
-  // ============================================
-  // UI STATE
-  // ============================================
+
+  // UI state
 
   readonly showRegistration = signal(false);
 
@@ -99,9 +105,7 @@ export class MultiTenantLogin {
   readonly isRegistering = signal(false);
 
 
-  // ============================================
-  // FORM MESSAGES
-  // ============================================
+  // Messages
 
   readonly loginError = signal('');
 
@@ -110,48 +114,45 @@ export class MultiTenantLogin {
   readonly registrationError = signal('');
 
 
-  // ============================================
-  // DEVELOPMENT ONLY - DUMMY ACCOUNTS
-  // ============================================
-
-  private readonly dummyAccounts: TenantAccount[] = [
-    {
-      organizationName: 'Acme Technologies',
-      workspace: 'acme-tech',
-      fullName: 'Rahul Sharma',
-      email: 'admin@acme.com',
-      password: 'Tenant@123'
-    }
-  ];
-
-
-  // ============================================
-  // LOGIN REACTIVE FORM
-  // ============================================
+  // ==========================================
+  // LOGIN FORM
+  // ==========================================
 
   readonly loginForm = this.fb.nonNullable.group({
 
     workspace: [
+
       '',
+
       [
+
         Validators.required,
-        Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+
+        Validators.pattern(
+          /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+        )
+
       ]
+
     ],
 
     email: [
+
       '',
+
       [
         Validators.required,
         Validators.email
       ]
+
     ],
 
     password: [
+
       '',
-      [
-        Validators.required
-      ]
+
+      [Validators.required]
+
     ],
 
     rememberMe: [false]
@@ -159,74 +160,120 @@ export class MultiTenantLogin {
   });
 
 
-  // ============================================
-  // REGISTRATION REACTIVE FORM
-  // ============================================
+  // ==========================================
+  // REGISTRATION FORM
+  // ==========================================
 
-  readonly registrationForm = this.fb.nonNullable.group({
+  readonly registrationForm =
+    this.fb.nonNullable.group({
 
-    organizationName: [
-      '',
-      [
-        Validators.required,
-        whitespaceValidator
+      organizationName: [
+
+        '',
+
+        [
+
+          Validators.required,
+
+          Validators.maxLength(255),
+
+          whitespaceValidator
+
+        ]
+
+      ],
+
+      workspace: [
+
+        '',
+
+        [
+
+          Validators.required,
+
+          Validators.minLength(3),
+
+          Validators.maxLength(63),
+
+          Validators.pattern(
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+          )
+
+        ]
+
+      ],
+
+      fullName: [
+
+        '',
+
+        [
+
+          Validators.required,
+
+          Validators.maxLength(150),
+
+          whitespaceValidator
+
+        ]
+
+      ],
+
+      email: [
+
+        '',
+
+        [
+
+          Validators.required,
+
+          Validators.email
+
+        ]
+
+      ],
+
+      password: [
+
+        '',
+
+        [
+
+          Validators.required,
+
+          Validators.minLength(8),
+
+          Validators.maxLength(128)
+
+        ]
+
+      ],
+
+      confirmPassword: [
+
+        '',
+
+        [Validators.required]
+
       ]
-    ],
 
-    workspace: [
-      '',
-      [
-        Validators.required,
-        Validators.minLength(3),
-        Validators.maxLength(63),
-        Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-      ]
-    ],
+    }, {
 
-    fullName: [
-      '',
-      [
-        Validators.required,
-        whitespaceValidator
-      ]
-    ],
+      validators: passwordMatchValidator
 
-    email: [
-      '',
-      [
-        Validators.required,
-        Validators.email
-      ]
-    ],
-
-    password: [
-      '',
-      [
-        Validators.required,
-        Validators.minLength(8)
-      ]
-    ],
-
-    confirmPassword: [
-      '',
-      [
-        Validators.required
-      ]
-    ]
-
-  }, {
-    validators: passwordMatchValidator
-  });
+    });
 
 
-  // ============================================
-  // SWITCH BETWEEN LOGIN AND REGISTRATION
-  // ============================================
+  // ==========================================
+  // SWITCH BETWEEN FORMS
+  // ==========================================
 
   openRegistration(): void {
 
     if (this.isLoggingIn()) {
+
       return;
+
     }
 
     this.clearMessages();
@@ -241,7 +288,9 @@ export class MultiTenantLogin {
   openLogin(): void {
 
     if (this.isRegistering()) {
+
       return;
+
     }
 
     this.clearMessages();
@@ -255,9 +304,9 @@ export class MultiTenantLogin {
   }
 
 
-  // ============================================
+  // ==========================================
   // PASSWORD VISIBILITY
-  // ============================================
+  // ==========================================
 
   toggleLoginPassword(): void {
 
@@ -268,7 +317,11 @@ export class MultiTenantLogin {
 
   toggleRegistrationPassword(): void {
 
-    this.showRegistrationPassword.update(value => !value);
+    this.showRegistrationPassword.update(
+
+      value => !value
+
+    );
 
   }
 
@@ -280,29 +333,36 @@ export class MultiTenantLogin {
   }
 
 
-  // ============================================
+  // ==========================================
   // VALIDATION HELPERS
-  // ============================================
+  // ==========================================
 
   isLoginFieldInvalid(
+
     field: keyof typeof this.loginForm.controls
+
   ): boolean {
 
     const control = this.loginForm.controls[field];
 
     return control.invalid &&
+
       (control.touched || control.dirty);
 
   }
 
 
   isRegistrationFieldInvalid(
+
     field: keyof typeof this.registrationForm.controls
+
   ): boolean {
 
-    const control = this.registrationForm.controls[field];
+    const control =
+      this.registrationForm.controls[field];
 
     return control.invalid &&
+
       (control.touched || control.dirty);
 
   }
@@ -311,34 +371,46 @@ export class MultiTenantLogin {
   hasPasswordMismatch(): boolean {
 
     const confirmPassword =
+
       this.registrationForm.controls.confirmPassword;
 
-    return this.registrationForm.hasError('passwordMismatch') &&
-      (confirmPassword.touched || confirmPassword.dirty);
+    return (
+
+      this.registrationForm.hasError('passwordMismatch')
+
+      &&
+
+      (confirmPassword.touched || confirmPassword.dirty)
+
+    );
 
   }
 
 
-  // ============================================
-  // VALIDATION ERROR MESSAGES
-  // ============================================
-
   getLoginError(
+
     field: keyof typeof this.loginForm.controls
+
   ): string {
 
     const control = this.loginForm.controls[field];
 
     if (control.hasError('required')) {
+
       return 'This field is required.';
+
     }
 
     if (control.hasError('email')) {
+
       return 'Enter a valid email address.';
+
     }
 
     if (control.hasError('pattern')) {
+
       return 'Use lowercase letters, numbers and hyphens.';
+
     }
 
     return '';
@@ -347,40 +419,58 @@ export class MultiTenantLogin {
 
 
   getRegistrationError(
+
     field: keyof typeof this.registrationForm.controls
+
   ): string {
 
-    const control = this.registrationForm.controls[field];
+    const control =
+      this.registrationForm.controls[field];
 
     if (
-      control.hasError('required') ||
+
+      control.hasError('required')
+
+      ||
+
       control.hasError('whitespace')
+
     ) {
+
       return 'This field is required.';
+
     }
 
     if (control.hasError('email')) {
+
       return 'Enter a valid email address.';
+
     }
 
     if (control.hasError('pattern')) {
+
       return 'Use lowercase letters, numbers and hyphens.';
+
     }
 
     if (control.hasError('minlength')) {
 
-      if (field === 'password') {
-        return 'Password must contain at least 8 characters.';
-      }
+      const length = control.getError(
+        'minlength'
+      ).requiredLength;
 
-      if (field === 'workspace') {
-        return 'Workspace must contain at least 3 characters.';
-      }
+      return `Minimum ${length} characters required.`;
 
     }
 
     if (control.hasError('maxlength')) {
-      return 'Workspace cannot exceed 63 characters.';
+
+      const length = control.getError(
+        'maxlength'
+      ).requiredLength;
+
+      return `Maximum ${length} characters allowed.`;
+
     }
 
     return '';
@@ -388,14 +478,16 @@ export class MultiTenantLogin {
   }
 
 
-  // ============================================
-  // LOGIN SUBMISSION
-  // ============================================
+  // ==========================================
+  // ORGANIZATION LOGIN
+  // ==========================================
 
   async onLogin(): Promise<void> {
 
     if (this.isLoggingIn()) {
+
       return;
+
     }
 
     this.clearMessages();
@@ -410,38 +502,28 @@ export class MultiTenantLogin {
 
     this.isLoggingIn.set(true);
 
-    const {
-      workspace,
-      email,
-      password
-    } = this.loginForm.getRawValue();
+    const data = this.loginForm.getRawValue();
 
     try {
 
-      // Simulate an API request.
-      await this.simulateRequest();
+      await this.auth.organizationLogin({
 
-      const account = this.dummyAccounts.find(user =>
-        user.workspace === workspace.trim() &&
-        user.email.toLowerCase() === email.trim().toLowerCase() &&
-        user.password === password
-      );
+        workspace: data.workspace.trim(),
 
-      if (!account) {
+        email: data.email.trim().toLowerCase(),
 
-        this.loginError.set(
-          'Invalid workspace, email address or password.'
-        );
+        password: data.password,
 
-        return;
+        rememberMe: data.rememberMe
 
-      }
+      });
 
       this.loginSuccess.set('Login successful.');
 
-      // Temporary tenant dashboard redirection.
       const navigated = await this.router.navigate([
+
         '/workspace/dashboard'
+
       ]);
 
       if (!navigated) {
@@ -449,23 +531,33 @@ export class MultiTenantLogin {
         this.loginSuccess.set('');
 
         this.loginError.set(
-          'Login verified, but dashboard navigation was unsuccessful.'
+
+          'Unable to open organization dashboard.'
+
         );
 
-      } else {
-
-        this.loginForm.reset();
-
-        this.showLoginPassword.set(false);
+        return;
 
       }
 
-    } catch {
+      this.loginForm.reset();
+
+      this.showLoginPassword.set(false);
+
+    } catch (error) {
 
       this.loginSuccess.set('');
 
       this.loginError.set(
-        'Unable to complete login. Please try again.'
+
+        this.auth.getErrorMessage(
+
+          error,
+
+          'Unable to complete organization login.'
+
+        )
+
       );
 
     } finally {
@@ -477,14 +569,16 @@ export class MultiTenantLogin {
   }
 
 
-  // ============================================
+  // ==========================================
   // ORGANIZATION REGISTRATION
-  // ============================================
+  // ==========================================
 
   async onRegister(): Promise<void> {
 
     if (this.isRegistering()) {
+
       return;
+
     }
 
     this.registrationError.set('');
@@ -499,67 +593,64 @@ export class MultiTenantLogin {
 
     this.isRegistering.set(true);
 
-    const {
-      organizationName,
-      workspace,
-      fullName,
-      email,
-      password
-    } = this.registrationForm.getRawValue();
+    const data = this.registrationForm.getRawValue();
 
     try {
 
-      // Simulate an API request.
-      await this.simulateRequest();
+      await this.auth.registerOrganization({
 
-      const workspaceExists = this.dummyAccounts.some(
-        account => account.workspace === workspace.trim()
-      );
+        organizationName: data.organizationName.trim(),
 
-      if (workspaceExists) {
+        workspace: data.workspace.trim(),
 
-        this.registrationError.set(
-          'This workspace name is already registered.'
-        );
+        fullName: data.fullName.trim(),
 
-        return;
+        email: data.email.trim().toLowerCase(),
 
-      }
+        password: data.password,
 
-      // Temporary in-memory registration.
-      this.dummyAccounts.push({
-        organizationName: organizationName.trim(),
-        workspace: workspace.trim(),
-        fullName: fullName.trim(),
-        email: email.trim().toLowerCase(),
-        password
+        confirmPassword: data.confirmPassword
+
       });
 
-      // Reset registration form.
       this.registrationForm.reset();
 
       this.showRegistrationPassword.set(false);
 
       this.showConfirmPassword.set(false);
 
-      // Prefill login credentials except password.
       this.loginForm.reset({
-        workspace: workspace.trim(),
-        email: email.trim().toLowerCase(),
+
+        workspace: data.workspace.trim(),
+
+        email: data.email.trim().toLowerCase(),
+
         password: '',
+
         rememberMe: false
+
       });
 
       this.showRegistration.set(false);
 
       this.loginSuccess.set(
+
         'Organization created successfully. Please sign in.'
+
       );
 
-    } catch {
+    } catch (error) {
 
       this.registrationError.set(
-        'Unable to create organization. Please try again.'
+
+        this.auth.getErrorMessage(
+
+          error,
+
+          'Unable to create organization.'
+
+        )
+
       );
 
     } finally {
@@ -571,59 +662,43 @@ export class MultiTenantLogin {
   }
 
 
-  // ============================================
-  // ADMIN LOGIN NAVIGATION
-  // ============================================
+  // ==========================================
+  // ADMINISTRATOR LOGIN NAVIGATION
+  // ==========================================
 
   async openAdminLogin(): Promise<void> {
 
     if (this.isLoggingIn()) {
+
       return;
-    }
-
-    try {
-
-      const navigated = await this.router.navigate([
-        '/admin/login'
-      ]);
-
-      if (!navigated) {
-
-        this.loginError.set(
-          'Administrator login route is not available.'
-        );
-
-      }
-
-    } catch {
-
-      this.loginError.set(
-        'Administrator login route is not available.'
-      );
 
     }
+
+    await this.router.navigate(['/admin/login']);
 
   }
 
 
-  // ============================================
+  // ==========================================
   // FORGOT PASSWORD
-  // ============================================
+  // ==========================================
 
   forgotPassword(): void {
 
     this.clearMessages();
 
     this.loginError.set(
-      'Password reset is not available in development mode.'
+
+      'Contact your administrator to reset your password.'
+
     );
 
   }
 
 
-  // ============================================
+  // ==========================================
   // COMMON HELPERS
-  // ============================================
+  // ==========================================
 
   private clearMessages(): void {
 
@@ -632,17 +707,6 @@ export class MultiTenantLogin {
     this.loginSuccess.set('');
 
     this.registrationError.set('');
-
-  }
-
-
-  private simulateRequest(): Promise<void> {
-
-    return new Promise(resolve => {
-
-      setTimeout(resolve, 700);
-
-    });
 
   }
 
