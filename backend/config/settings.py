@@ -106,8 +106,17 @@ DATABASES = {
         "HOST": os.getenv("DB_HOST", "localhost"),
 
         "PORT": os.getenv("DB_PORT", "5432"),
+        
+        "CONN_MAX_AGE": 0,
+        "DISABLE_SERVER_SIDE_CURSORS": True,
 
-        "CONN_MAX_AGE": 60,
+        "OPTIONS": {
+            "sslmode": os.getenv("DB_SSLMODE", "require"),
+            "channel_binding": os.getenv(
+                "DB_CHANNEL_BINDING", "require"
+            ),
+            "connect_timeout": 10,
+        },
     }
 }
 
