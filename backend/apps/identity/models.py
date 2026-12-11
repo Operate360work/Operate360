@@ -1,7 +1,6 @@
 import uuid
 
 from django.db import models
-
 from django.db.models.functions import Lower
 
 from django.contrib.auth.models import (
@@ -113,7 +112,6 @@ class Organization(BaseModel):
 
         SUSPENDED = "Suspended", "Suspended"
 
-
     name = models.CharField(
         max_length=255,
     )
@@ -186,20 +184,15 @@ class OrganizationMembership(BaseModel):
 
         EMPLOYEE = "Employee", "Employee"
 
-
     organization = models.ForeignKey(
         Organization,
-
         on_delete=models.CASCADE,
-
         related_name="memberships",
     )
 
     user = models.ForeignKey(
         User,
-
         on_delete=models.CASCADE,
-
         related_name="memberships",
     )
 
@@ -226,9 +219,7 @@ class OrganizationMembership(BaseModel):
 
             models.UniqueConstraint(
                 fields=["organization"],
-
                 condition=models.Q(role="Owner"),
-
                 name="ubos_single_org_owner",
             ),
 

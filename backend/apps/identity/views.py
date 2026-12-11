@@ -1,32 +1,26 @@
+from typing import Any, TypedDict, cast
+
 from django.contrib.auth import authenticate, logout
-
 from django.db import IntegrityError
-
 from django.utils.decorators import method_decorator
-
 from django.views.decorators.csrf import (
     csrf_protect,
     ensure_csrf_cookie,
 )
-
 from django.views.decorators.cache import never_cache
-
 from django.shortcuts import get_object_or_404
 
 from rest_framework import status
-
 from rest_framework.views import APIView
-
 from rest_framework.response import Response
-
 from rest_framework.permissions import (
     AllowAny,
     IsAuthenticated,
 )
-
 from rest_framework.throttling import ScopedRateThrottle
 
 from .models import (
+    User,
     Organization,
     OrganizationMembership,
 )
@@ -51,21 +45,28 @@ from .permissions import (
 
 
 # ==========================================
+# VALIDATED DATA TYPE DEFINITIONS
+# ==========================================
+
+class AdminLoginData(TypedDict):
+    email: str
+    password: str
+    rememberMe: bool
+
+
+class OrganizationLoginData(AdminLoginData):
+    workspace: str
+
+
+# ==========================================
 # CSRF TOKEN INITIALIZATION
 # ==========================================
 
-@method_decorator(
-    ensure_csrf_cookie,
-    name="dispatch",
-)
-@method_decorator(
-    never_cache,
-    name="dispatch",
-)
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+@method_decorator(never_cache, name="dispatch")
 class CsrfTokenView(APIView):
 
     permission_classes = [AllowAny]
-
     authentication_classes = []
 
     def get(self, request):
@@ -84,11 +85,9 @@ class CsrfTokenView(APIView):
 class AdminLoginView(APIView):
 
     permission_classes = [AllowAny]
-
     authentication_classes = []
 
     throttle_classes = [ScopedRateThrottle]
-
     throttle_scope = "login"
 
     def post(self, request):
@@ -97,52 +96,45 @@ class AdminLoginView(APIView):
             data=request.data
         )
 
-        serializer.is_valid(
-            raise_exception=True
+        serializer.is_valid(raise_exception=True)
+
+        data = cast(
+            AdminLoginData,
+            serializer.validated_data,
         )
 
-        data = serializer.validated_data
-
-        user = authenticate(
-
-            request=request,
-
-            email=data["email"],
-
-            password=data["password"],
+        user = cast(
+            User | None,
+            authenticate(
+                request=request,
+                email=data["email"],
+                password=data["password"],
+            ),
         )
 
         if (
-            user is None
+            not isinstance(user, User)
             or not user.is_platform_admin
             or not user.is_active
         ):
-
             return Response(
-
                 {
                     "detail": (
                         "Invalid administrator email "
                         "or password."
                     )
                 },
-
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
         AuthenticationService.create_session(
-
             request=request,
-
             user=user,
-
             scope="platform",
-
             remember_me=data["rememberMe"],
         )
 
         return Response(
-
             AuthenticationService.session_response(
                 user=user,
                 scope="platform",
@@ -158,11 +150,9 @@ class AdminLoginView(APIView):
 class OrganizationRegisterView(APIView):
 
     permission_classes = [AllowAny]
-
     authentication_classes = []
 
     throttle_classes = [ScopedRateThrottle]
-
     throttle_scope = "registration"
 
     def post(self, request):
@@ -171,47 +161,41 @@ class OrganizationRegisterView(APIView):
             data=request.data
         )
 
-        serializer.is_valid(
-            raise_exception=True
+        serializer.is_valid(raise_exception=True)
+
+        data = cast(
+            dict[str, Any],
+            serializer.validated_data,
         )
 
         try:
-
             organization = (
                 OrganizationService.create_organization(
-                    serializer.validated_data
+                    data
                 )
             )
 
         except IntegrityError:
 
             return Response(
-
                 {
                     "detail": (
                         "Workspace or email already exists."
                     )
                 },
-
                 status=status.HTTP_409_CONFLICT,
             )
 
         return Response(
-
             {
                 "detail": (
                     "Organization created successfully."
                 ),
-
                 "id": str(organization.id),
-
                 "name": organization.name,
-
                 "workspace": organization.workspace,
-
                 "status": organization.status,
             },
-
             status=status.HTTP_201_CREATED,
         )
 
@@ -225,11 +209,9 @@ class OrganizationRegisterView(APIView):
 class OrganizationLoginView(APIView):
 
     permission_classes = [AllowAny]
-
     authentication_classes = []
 
     throttle_classes = [ScopedRateThrottle]
-
     throttle_scope = "login"
 
     def post(self, request):
@@ -238,62 +220,51 @@ class OrganizationLoginView(APIView):
             data=request.data
         )
 
-        serializer.is_valid(
-            raise_exception=True
+        serializer.is_valid(raise_exception=True)
+
+        data = cast(
+            OrganizationLoginData,
+            serializer.validated_data,
         )
 
-        data = serializer.validated_data
-
-        user = authenticate(
-
-            request=request,
-
-            email=data["email"],
-
-            password=data["password"],
+        user = cast(
+            User | None,
+            authenticate(
+                request=request,
+                email=data["email"],
+                password=data["password"],
+            ),
         )
 
         invalid_response = {
-
             "detail": (
                 "Invalid workspace, email address "
                 "or password."
             )
         }
 
-        if user is None or not user.is_active:
+        if not isinstance(user, User) or not user.is_active:
 
             return Response(
-
                 invalid_response,
-
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
         membership = (
-
             OrganizationMembership.objects
-
             .select_related("organization")
-
             .filter(
-
                 user=user,
-
                 organization__workspace=data["workspace"],
-
                 is_active=True,
             )
-
             .first()
         )
 
         if membership is None:
 
             return Response(
-
                 invalid_response,
-
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -303,38 +274,27 @@ class OrganizationLoginView(APIView):
         ):
 
             return Response(
-
                 {
                     "detail": (
                         "This organization is not active. "
                         "Contact your administrator."
                     )
                 },
-
                 status=status.HTTP_403_FORBIDDEN,
             )
 
         AuthenticationService.create_session(
-
             request=request,
-
             user=user,
-
             scope="organization",
-
             remember_me=data["rememberMe"],
-
             membership=membership,
         )
 
         return Response(
-
             AuthenticationService.session_response(
-
                 user=user,
-
                 scope="organization",
-
                 membership=membership,
             )
         )
@@ -357,21 +317,18 @@ class CurrentSessionView(APIView):
                 "authenticated": False,
             })
 
-        scope = request.session.get(
-            "auth_scope"
-        )
+        user = cast(User, request.user)
+
+        scope = request.session.get("auth_scope")
 
         if (
             scope == "platform"
-            and request.user.is_platform_admin
+            and user.is_platform_admin
         ):
 
             return Response(
-
                 AuthenticationService.session_response(
-
-                    request.user,
-
+                    user=user,
                     scope="platform",
                 )
             )
@@ -384,16 +341,12 @@ class CurrentSessionView(APIView):
                 )
             )
 
-            if membership:
+            if membership is not None:
 
                 return Response(
-
                     AuthenticationService.session_response(
-
-                        request.user,
-
+                        user=user,
                         scope="organization",
-
                         membership=membership,
                     )
                 )
@@ -419,7 +372,6 @@ class LogoutView(APIView):
         logout(request)
 
         return Response({
-
             "detail": "Logged out successfully."
         })
 
@@ -441,14 +393,11 @@ class AdminOrganizationListCreateView(APIView):
         )
 
         serializer = OrganizationSerializer(
-
             organizations,
-
             many=True,
         )
 
         return Response(serializer.data)
-
 
     def post(self, request):
 
@@ -456,43 +405,38 @@ class AdminOrganizationListCreateView(APIView):
             data=request.data
         )
 
-        serializer.is_valid(
-            raise_exception=True
+        serializer.is_valid(raise_exception=True)
+
+        data = cast(
+            dict[str, Any],
+            serializer.validated_data,
         )
 
         try:
-
             organization = (
                 OrganizationService.create_organization(
-                    serializer.validated_data
+                    data
                 )
             )
 
         except IntegrityError:
 
             return Response(
-
                 {
                     "detail": (
                         "Workspace or email already exists."
                     )
                 },
-
                 status=status.HTTP_409_CONFLICT,
             )
 
         organization = (
             OrganizationService.get_organizations()
-
             .get(pk=organization.pk)
         )
 
         return Response(
-
-            OrganizationSerializer(
-                organization
-            ).data,
-
+            OrganizationSerializer(organization).data,
             status=status.HTTP_201_CREATED,
         )
 
@@ -510,55 +454,38 @@ class AdminOrganizationDetailView(APIView):
     def get(self, request, organization_id):
 
         organization = get_object_or_404(
-
             OrganizationService.get_organizations(),
-
             pk=organization_id,
         )
 
         return Response(
-
-            OrganizationSerializer(
-                organization
-            ).data
+            OrganizationSerializer(organization).data
         )
-
 
     def patch(self, request, organization_id):
 
         organization = get_object_or_404(
-
             Organization,
-
             pk=organization_id,
         )
 
         serializer = OrganizationUpdateSerializer(
-
             organization,
-
             data=request.data,
-
             partial=True,
         )
 
-        serializer.is_valid(
-            raise_exception=True
-        )
+        serializer.is_valid(raise_exception=True)
 
         serializer.save()
 
         organization = (
             OrganizationService.get_organizations()
-
             .get(pk=organization_id)
         )
 
         return Response(
-
-            OrganizationSerializer(
-                organization
-            ).data
+            OrganizationSerializer(organization).data
         )
 
 
@@ -578,34 +505,24 @@ class OrganizationDashboardView(APIView):
 
         membership = request.membership
 
+        user = cast(User, request.user)
+
         total_users = (
             organization.memberships
-
             .filter(
                 is_active=True,
                 user__is_active=True,
             )
-
             .count()
         )
 
         return Response({
-
-            "organizationId": str(
-                organization.id
-            ),
-
+            "organizationId": str(organization.id),
             "organizationName": organization.name,
-
             "workspace": organization.workspace,
-
-            "fullName": request.user.full_name,
-
-            "email": request.user.email,
-
+            "fullName": user.full_name,
+            "email": user.email,
             "role": membership.role,
-
             "totalUsers": total_users,
-
             "status": organization.status,
         })
