@@ -1,7 +1,5 @@
 from django.db import transaction
-
 from django.db.models import Count, Prefetch, Q
-
 from django.contrib.auth import login
 
 from .models import (
@@ -24,48 +22,31 @@ class OrganizationService:
     def create_organization(data):
 
         # Create the organization
-
         organization = Organization.objects.create(
-
             name=data["organizationName"],
-
             workspace=data["workspace"],
-
             status=Organization.Status.ACTIVE,
         )
 
         # Create the organization owner
-
-        owner = User.objects.create_user(
-
+        owner = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue]
             email=data["email"],
-
             full_name=data["fullName"],
-
             password=data["password"],
-
             is_platform_admin=False,
-
             is_staff=False,
-
             is_superuser=False,
         )
 
         # Assign owner membership
-
         OrganizationMembership.objects.create(
-
             organization=organization,
-
             user=owner,
-
             role=OrganizationMembership.Role.OWNER,
-
             is_active=True,
         )
 
         return organization
-
 
     @staticmethod
     def get_organizations():
@@ -80,26 +61,20 @@ class OrganizationService:
 
         return (
             Organization.objects
-
             .annotate(
                 active_user_count=Count(
                     "memberships",
-
                     filter=Q(
                         memberships__is_active=True,
                         memberships__user__is_active=True,
                     ),
-
                     distinct=True,
                 )
             )
-
             .prefetch_related(
                 Prefetch(
                     "memberships",
-
                     queryset=owner_queryset,
-
                     to_attr="owner_memberships",
                 )
             )
@@ -131,7 +106,6 @@ class AuthenticationService:
         request.session["auth_scope"] = scope
 
         if membership is not None:
-
             request.session["organization_id"] = str(
                 membership.organization_id
             )
@@ -141,7 +115,6 @@ class AuthenticationService:
             if remember_me
             else 0
         )
-
 
     @staticmethod
     def get_membership(request):
@@ -155,29 +128,19 @@ class AuthenticationService:
 
         return (
             OrganizationMembership.objects
-
             .select_related(
                 "organization",
                 "user",
             )
-
             .filter(
                 organization_id=organization_id,
-
                 user=request.user,
-
                 user__is_active=True,
-
                 is_active=True,
-
-                organization__status=(
-                    Organization.Status.ACTIVE
-                ),
+                organization__status=Organization.Status.ACTIVE,
             )
-
             .first()
         )
-
 
     @staticmethod
     def session_response(
@@ -187,35 +150,19 @@ class AuthenticationService:
     ):
 
         response = {
-
             "authenticated": True,
-
             "scope": scope,
-
             "user": UserSerializer(user).data,
-
             "organization": None,
         }
 
         if membership is not None:
-
             response["organization"] = {
-
-                "id": str(
-                    membership.organization.id
-                ),
-
+                "id": str(membership.organization.id),
                 "name": membership.organization.name,
-
-                "workspace": (
-                    membership.organization.workspace
-                ),
-
+                "workspace": membership.organization.workspace,
                 "role": membership.role,
-
-                "status": (
-                    membership.organization.status
-                ),
+                "status": membership.organization.status,
             }
 
         return response

@@ -219,9 +219,9 @@ class OrganizationSerializer(
     )
 
     registeredDate = serializers.DateTimeField(
-        source="created_at",
-        format="%d %b %Y",
-        read_only=True,
+    source="created_at",
+    format="%d %b %Y",  # pyright: ignore[reportArgumentType]
+    read_only=True,
     )
 
     class Meta:
