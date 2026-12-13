@@ -1,3 +1,4 @@
+
 import {
   Component,
   computed,
@@ -26,6 +27,7 @@ import {
   OrganizationStatus
 } from '../../../core/services/auth.service';
 
+
 // ==========================================
 // COMPONENT
 // ==========================================
@@ -50,10 +52,14 @@ export class MultiTenantDashboard implements OnInit {
 
   private readonly fb = inject(FormBuilder);
 
-  // Keep all your remaining existing code unchanged.
 
+  // ==========================================
+  // LOADING AND ERROR STATES
+  // ==========================================
 
-  readonly isLoading = signal(false);
+  readonly isLoading = signal(true);
+
+  readonly organizationsLoadFailed = signal(false);
 
   readonly isSaving = signal(false);
 
@@ -69,97 +75,79 @@ export class MultiTenantDashboard implements OnInit {
   readonly showEditOrganization = signal(false);
 
 
+  // ==========================================
+  // CREATE ORGANIZATION FORM
+  // ==========================================
+
   readonly organizationForm =
     this.fb.nonNullable.group({
 
       organizationName: [
-
         '',
-
         [
           Validators.required,
           Validators.maxLength(255)
         ]
-
       ],
 
       workspace: [
-
         '',
-
         [
-
           Validators.required,
-
           Validators.minLength(3),
-
           Validators.maxLength(63),
-
           Validators.pattern(
             /^[a-z0-9]+(?:-[a-z0-9]+)*$/
           )
-
         ]
-
       ],
 
       fullName: [
-
         '',
-
         [
           Validators.required,
           Validators.maxLength(150)
         ]
-
       ],
 
       email: [
-
         '',
-
         [
           Validators.required,
           Validators.email
         ]
-
       ],
 
       password: [
-
         '',
-
         [
           Validators.required,
           Validators.minLength(8),
           Validators.maxLength(128)
         ]
-
       ],
 
       confirmPassword: [
-
         '',
-
         [Validators.required]
-
       ]
 
     });
 
 
+  // ==========================================
+  // EDIT ORGANIZATION FORM
+  // ==========================================
+
   readonly editForm =
     this.fb.nonNullable.group({
 
       name: [
-
         '',
-
         [
           Validators.required,
           Validators.maxLength(255)
         ]
-
       ],
 
       status: [
@@ -175,119 +163,143 @@ export class MultiTenantDashboard implements OnInit {
   // ==========================================
 
   readonly menuItems: NavigationItem[] = [
+
     {
       id: 'dashboard',
       label: 'Dashboard',
       icon: 'dashboard',
       route: '/admin/dashboard'
     },
+
     {
       id: 'organizations',
       label: 'Organizations',
       icon: 'building',
       children: [
+
         {
           id: 'all-organizations',
           label: 'All organizations',
           icon: 'list',
           route: '/admin/organizations'
         },
+
         {
           id: 'add-organization',
           label: 'Add organization',
           icon: 'add',
           route: '/admin/organizations/create'
         },
+
         {
           id: 'organization-status',
           label: 'Organization status',
           icon: 'folder',
           children: [
+
             {
               id: 'active-organizations',
               label: 'Active',
               icon: 'building',
               route: '/admin/organizations/active'
             },
+
             {
               id: 'pending-organizations',
               label: 'Pending',
               icon: 'clock',
               route: '/admin/organizations/pending'
             },
+
             {
               id: 'suspended-organizations',
               label: 'Suspended',
               icon: 'building',
               route: '/admin/organizations/suspended'
             }
+
           ]
         }
+
       ]
     },
+
     {
       id: 'users',
       label: 'Users',
       icon: 'users',
       children: [
+
         {
           id: 'all-users',
           label: 'All users',
           icon: 'list',
           route: '/admin/users'
         },
+
         {
           id: 'roles-permissions',
           label: 'Roles & permissions',
           icon: 'settings',
           children: [
+
             {
               id: 'roles',
               label: 'Roles',
               icon: 'users',
               route: '/admin/users/roles'
             },
+
             {
               id: 'permissions',
               label: 'Permissions',
               icon: 'clipboard',
               route: '/admin/users/permissions'
             }
+
           ]
         }
+
       ]
     },
+
     {
       id: 'subscriptions',
       label: 'Subscriptions',
       icon: 'credit-card',
       children: [
+
         {
           id: 'subscription-plans',
           label: 'Plans',
           icon: 'list',
           route: '/admin/subscriptions/plans'
         },
+
         {
           id: 'active-subscriptions',
           label: 'Active subscriptions',
           icon: 'credit-card',
           route: '/admin/subscriptions/active'
         }
+
       ]
     },
+
     {
       id: 'audit-logs',
       label: 'Audit logs',
       icon: 'clipboard',
       route: '/admin/audit-logs'
     },
+
     {
       id: 'settings',
       label: 'Settings',
       icon: 'settings',
       route: '/admin/settings'
     }
+
   ];
 
 
@@ -305,90 +317,6 @@ export class MultiTenantDashboard implements OnInit {
 
   };
 
-  async ngOnInit(): Promise<void> {
-
-    try {
-
-      const session = await this.auth.getSession();
-
-      if (session.user) {
-
-        const name = session.user.fullName;
-
-        this.sidebarProfile = {
-
-          name,
-
-          role: 'Platform Administrator',
-
-          initials: name
-
-            .split(/\s+/)
-
-            .filter(Boolean)
-
-            .slice(0, 2)
-
-            .map(value => value.charAt(0))
-
-            .join('')
-
-            .toUpperCase()
-
-        };
-
-      }
-
-      await this.loadOrganizations();
-
-    } catch (error) {
-
-      this.dashboardError.set(
-
-        this.auth.getErrorMessage(error)
-
-      );
-
-    }
-
-  }
-
-
-  async loadOrganizations(): Promise<void> {
-
-    this.isLoading.set(true);
-
-    this.dashboardError.set('');
-
-    try {
-
-      const organizations =
-        await this.auth.getOrganizations();
-
-      this.organizations.set(organizations);
-
-    } catch (error) {
-
-      this.dashboardError.set(
-
-        this.auth.getErrorMessage(
-
-          error,
-
-          'Unable to load organizations.'
-
-        )
-
-      );
-
-    } finally {
-
-      this.isLoading.set(false);
-
-    }
-
-  }
-
 
   // ==========================================
   // SEARCH AND FILTER STATE
@@ -400,7 +328,7 @@ export class MultiTenantDashboard implements OnInit {
 
 
   // ==========================================
-  // DUMMY ORGANIZATION DATA
+  // ORGANIZATION DATA
   // ==========================================
 
   readonly organizations = signal<Organization[]>([]);
@@ -463,21 +391,125 @@ export class MultiTenantDashboard implements OnInit {
 
 
   // ==========================================
+  // COMPONENT INITIALIZATION
+  // ==========================================
+
+  async ngOnInit(): Promise<void> {
+
+    this.isLoading.set(true);
+
+    this.organizationsLoadFailed.set(false);
+
+    this.dashboardError.set('');
+
+    try {
+
+      const session = await this.auth.getSession();
+
+      if (session.user) {
+
+        const name = session.user.fullName;
+
+        this.sidebarProfile = {
+
+          name,
+
+          role: 'Platform Administrator',
+
+          initials: name
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(value => value.charAt(0))
+            .join('')
+            .toUpperCase()
+
+        };
+
+      }
+
+      await this.loadOrganizations();
+
+    } catch (error) {
+
+      this.organizationsLoadFailed.set(true);
+
+      this.dashboardError.set(
+        this.auth.getErrorMessage(error)
+      );
+
+    } finally {
+
+      this.isLoading.set(false);
+
+    }
+
+  }
+
+
+  // ==========================================
+  // LOAD ORGANIZATIONS
+  // ==========================================
+
+  async loadOrganizations(): Promise<void> {
+
+    this.isLoading.set(true);
+
+    this.organizationsLoadFailed.set(false);
+
+    this.dashboardError.set('');
+
+    try {
+
+      const organizations =
+        await this.auth.getOrganizations();
+
+      this.organizations.set(organizations);
+
+    } catch (error) {
+
+      this.organizationsLoadFailed.set(true);
+
+      this.dashboardError.set(
+
+        this.auth.getErrorMessage(
+          error,
+          'Unable to load organizations.'
+        )
+
+      );
+
+    } finally {
+
+      this.isLoading.set(false);
+
+    }
+
+  }
+
+
+  // ==========================================
   // SIDEBAR ACTIONS
   // ==========================================
 
   toggleSidebar(): void {
+
     this.sidebarCollapsed.update(value => !value);
+
   }
 
 
   toggleMobileSidebar(): void {
+
     this.mobileSidebarOpen.update(value => !value);
+
   }
 
 
   closeMobileSidebar(): void {
+
     this.mobileSidebarOpen.set(false);
+
   }
 
 
@@ -537,7 +569,7 @@ export class MultiTenantDashboard implements OnInit {
   }
 
 
-  /// ==========================================
+  // ==========================================
   // OPEN CREATE ORGANIZATION FORM
   // ==========================================
 
@@ -588,9 +620,7 @@ export class MultiTenantDashboard implements OnInit {
       this.organizationForm.markAllAsTouched();
 
       this.organizationError.set(
-
         'Please complete all fields correctly.'
-
       );
 
       return;
@@ -602,9 +632,7 @@ export class MultiTenantDashboard implements OnInit {
     if (data.password !== data.confirmPassword) {
 
       this.organizationError.set(
-
         'Passwords do not match.'
-
       );
 
       return;
@@ -642,11 +670,8 @@ export class MultiTenantDashboard implements OnInit {
       this.organizationError.set(
 
         this.auth.getErrorMessage(
-
           error,
-
           'Unable to create organization.'
-
         )
 
       );
@@ -673,9 +698,7 @@ export class MultiTenantDashboard implements OnInit {
     try {
 
       const result = await this.auth.getOrganization(
-
         organization.id
-
       );
 
       this.selectedOrganization.set(result);
@@ -687,9 +710,7 @@ export class MultiTenantDashboard implements OnInit {
     } catch (error) {
 
       this.dashboardError.set(
-
         this.auth.getErrorMessage(error)
-
       );
 
     }
@@ -710,9 +731,7 @@ export class MultiTenantDashboard implements OnInit {
     try {
 
       const result = await this.auth.getOrganization(
-
         organization.id
-
       );
 
       this.selectedOrganization.set(result);
@@ -732,9 +751,7 @@ export class MultiTenantDashboard implements OnInit {
     } catch (error) {
 
       this.dashboardError.set(
-
         this.auth.getErrorMessage(error)
-
       );
 
     }
@@ -751,13 +768,9 @@ export class MultiTenantDashboard implements OnInit {
     const organization = this.selectedOrganization();
 
     if (
-
       !organization ||
-
       this.editForm.invalid ||
-
       this.isSaving()
-
     ) {
 
       return;
@@ -787,9 +800,7 @@ export class MultiTenantDashboard implements OnInit {
     } catch (error) {
 
       this.organizationError.set(
-
         this.auth.getErrorMessage(error)
-
       );
 
     } finally {
@@ -800,6 +811,10 @@ export class MultiTenantDashboard implements OnInit {
 
   }
 
+
+  // ==========================================
+  // CLOSE ORGANIZATION DETAILS
+  // ==========================================
 
   closeOrganizationDetails(): void {
 
@@ -835,11 +850,8 @@ export class MultiTenantDashboard implements OnInit {
       this.dashboardError.set(
 
         this.auth.getErrorMessage(
-
           error,
-
           'Unable to log out.'
-
         )
 
       );

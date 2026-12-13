@@ -3,6 +3,18 @@
 
 
   <!-- ============================================== -->
+  <!-- PAGINATION STATE                               -->
+  <!-- ============================================== -->
+
+  <input
+    #organizationPage
+    type="number"
+    value="1"
+    hidden
+  />
+
+
+  <!-- ============================================== -->
   <!-- REUSABLE SIDE NAVIGATION BAR                   -->
   <!-- ============================================== -->
 
@@ -18,7 +30,7 @@
     [collapsed]="sidebarCollapsed()"
     [mobileOpen]="mobileSidebarOpen()"
 
-    (menuSelected)="onMenuSelected($event)"
+    (menuSelected)="onMenuSelected($event); organizationPage.valueAsNumber = 1"
     (mobileClosed)="closeMobileSidebar()"
     (logoutClicked)="logout()"
   />
@@ -62,6 +74,7 @@
             stroke-width="1.8"
             viewBox="0 0 24 24"
           >
+
             <rect
               x="3"
               y="4"
@@ -94,10 +107,12 @@
             stroke-width="1.8"
             viewBox="0 0 24 24"
           >
+
             <path
               stroke-linecap="round"
               d="M4 6h16M4 12h16M4 18h16"
             />
+
           </svg>
 
         </button>
@@ -429,7 +444,34 @@
         >
 
 
-          <!-- Table Section Heading -->
+          <!-- ====================================== -->
+          <!-- PAGINATION CONFIGURATION               -->
+          <!-- ====================================== -->
+
+          @let pageSize = 5;
+
+          @let resultCount = filteredOrganizations().length;
+
+          @let totalPages = resultCount === 0
+            ? 1
+            : (resultCount - 1 - ((resultCount - 1) % pageSize))
+              / pageSize + 1;
+
+          @let currentPage = organizationPage.valueAsNumber > totalPages
+            ? totalPages
+            : organizationPage.valueAsNumber;
+
+          @let startIndex = (currentPage - 1) * pageSize;
+
+          @let endIndex = startIndex + pageSize > resultCount
+            ? resultCount
+            : startIndex + pageSize;
+
+
+          <!-- ====================================== -->
+          <!-- TABLE SECTION HEADING                  -->
+          <!-- ====================================== -->
+
           <div
             class="flex flex-wrap items-center justify-between
                    gap-4 border-b border-slate-200 p-5"
@@ -523,7 +565,10 @@
                 aria-label="Search organizations"
                 placeholder="Search organizations..."
                 [value]="searchQuery()"
-                (input)="searchQuery.set(searchInput.value)"
+
+                (input)="searchQuery.set(searchInput.value);
+                         organizationPage.valueAsNumber = 1"
+
                 class="w-full rounded-lg border border-slate-300
                        bg-white py-2.5 pl-10 pr-4 text-sm
                        text-slate-800 outline-none transition
@@ -540,7 +585,10 @@
               #statusSelect
               aria-label="Filter by organization status"
               [value]="statusFilter()"
-              (change)="statusFilter.set(statusSelect.value)"
+
+              (change)="statusFilter.set(statusSelect.value);
+                        organizationPage.valueAsNumber = 1"
+
               class="cursor-pointer rounded-lg border border-slate-300
                      bg-white px-4 py-2.5 text-sm text-slate-700
                      outline-none focus:border-blue-500
@@ -563,7 +611,10 @@
 
               <button
                 type="button"
-                (click)="resetFilters()"
+
+                (click)="resetFilters();
+                         organizationPage.valueAsNumber = 1"
+
                 class="cursor-pointer px-2 py-2 text-sm font-medium
                        text-blue-600 hover:underline"
               >
@@ -629,233 +680,446 @@
               <!-- TABLE BODY                         -->
               <!-- ================================== -->
 
-              <tbody class="divide-y divide-slate-100">
-
-                @for (
-                  organization of filteredOrganizations();
-                  track organization.id
-                ) {
-
-                  <tr class="transition-colors hover:bg-slate-50">
+              <tbody
+                class="divide-y divide-slate-100"
+                [attr.aria-busy]="isLoading()"
+              >
 
 
-                    <!-- Organization Name -->
-                    <td class="px-5 py-4">
+                <!-- ================================== -->
+                <!-- STATE 1: SKELETON LOADER           -->
+                <!-- ================================== -->
 
-                      <div class="flex items-center gap-3">
+                @if (isLoading()) {
+
+                  @for (row of [1, 2, 3, 4, 5]; track row) {
+
+                    <tr
+                      class="animate-pulse motion-reduce:animate-none"
+                      aria-hidden="true"
+                    >
+
+
+                      <!-- Organization Name Skeleton -->
+                      <td class="px-5 py-4">
+
+                        <div class="flex items-center gap-3">
+
+                          <div
+                            class="h-10 w-10 shrink-0 rounded-lg
+                                   bg-slate-200"
+                          ></div>
+
+                          <div class="space-y-2">
+
+                            <div
+                              class="h-3.5 w-32 rounded
+                                     bg-slate-200"
+                            ></div>
+
+                            <div
+                              class="h-2.5 w-24 rounded
+                                     bg-slate-100"
+                            ></div>
+
+                          </div>
+
+                        </div>
+
+                      </td>
+
+
+                      <!-- Organization ID Skeleton -->
+                      <td class="px-5 py-4">
 
                         <div
-                          class="flex h-10 w-10 shrink-0 items-center
-                                 justify-center rounded-lg bg-blue-50
-                                 text-sm font-semibold text-blue-600"
-                        >
-                          {{ organization.name.charAt(0) }}
+                          class="h-3 w-24 rounded
+                                 bg-slate-200"
+                        ></div>
+
+                      </td>
+
+
+                      <!-- Organization Owner Skeleton -->
+                      <td class="px-5 py-4">
+
+                        <div class="space-y-2">
+
+                          <div
+                            class="h-3.5 w-28 rounded
+                                   bg-slate-200"
+                          ></div>
+
+                          <div
+                            class="h-2.5 w-36 rounded
+                                   bg-slate-100"
+                          ></div>
+
                         </div>
 
-                        <div>
+                      </td>
 
-                          <p class="text-sm font-semibold text-slate-800">
-                            {{ organization.name }}
-                          </p>
 
-                          <p class="mt-1 text-xs text-slate-500">
-                            {{ organization.workspace }}
-                          </p>
+                      <!-- Number of Users Skeleton -->
+                      <td class="px-5 py-4">
+
+                        <div
+                          class="h-3.5 w-8 rounded
+                                 bg-slate-200"
+                        ></div>
+
+                      </td>
+
+
+                      <!-- Registered Date Skeleton -->
+                      <td class="px-5 py-4">
+
+                        <div
+                          class="h-3.5 w-24 rounded
+                                 bg-slate-200"
+                        ></div>
+
+                      </td>
+
+
+                      <!-- Organization Status Skeleton -->
+                      <td class="px-5 py-4">
+
+                        <div
+                          class="h-6 w-20 rounded-full
+                                 bg-slate-200"
+                        ></div>
+
+                      </td>
+
+
+                      <!-- Organization Actions Skeleton -->
+                      <td class="px-5 py-4">
+
+                        <div
+                          class="flex items-center
+                                 justify-end gap-2"
+                        >
+
+                          <div
+                            class="h-9 w-9 rounded-lg
+                                   bg-slate-100"
+                          ></div>
+
+                          <div
+                            class="h-9 w-9 rounded-lg
+                                   bg-slate-100"
+                          ></div>
 
                         </div>
 
-                      </div>
+                      </td>
 
-                    </td>
+                    </tr>
 
+                  }
 
-                    <!-- Organization ID -->
-                    <td
-                      class="whitespace-nowrap px-5 py-4
-                             font-mono text-xs text-slate-600"
-                    >
-                      {{ organization.id }}
-                    </td>
+                } @else if (organizationsLoadFailed()) {
 
 
-                    <!-- Organization Owner -->
-                    <td class="px-5 py-4">
+                  <!-- ================================== -->
+                  <!-- STATE 2: API ERROR                 -->
+                  <!-- ================================== -->
 
-                      <p class="text-sm font-medium text-slate-700">
-                        {{ organization.owner }}
-                      </p>
-
-                      <p class="mt-1 text-xs text-slate-500">
-                        {{ organization.email }}
-                      </p>
-
-                    </td>
-
-
-                    <!-- Number of Users -->
-                    <td class="px-5 py-4 text-sm text-slate-700">
-                      {{ organization.users }}
-                    </td>
-
-
-                    <!-- Registered Date -->
-                    <td
-                      class="whitespace-nowrap px-5 py-4
-                             text-sm text-slate-600"
-                    >
-                      {{ organization.registeredDate }}
-                    </td>
-
-
-                    <!-- Organization Status -->
-                    <td class="px-5 py-4">
-
-                      <span
-                        class="inline-flex items-center gap-1.5
-                               rounded-full px-2.5 py-1
-                               text-xs font-medium"
-
-                        [class]="organization.status === 'Active'
-                          ? 'bg-green-50 text-green-700'
-                          : organization.status === 'Pending'
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'bg-red-50 text-red-700'"
-                      >
-
-                        <span
-                          class="h-1.5 w-1.5 rounded-full bg-current"
-                        ></span>
-
-                        {{ organization.status }}
-
-                      </span>
-
-                    </td>
-
-
-                    <!-- Organization Actions -->
-                    <td class="px-5 py-4">
-
-                      <div class="flex items-center justify-end gap-2">
-
-
-                        <!-- View Organization -->
-                        <button
-                          type="button"
-                          (click)="viewOrganization(organization)"
-                          [attr.aria-label]="'View ' + organization.name"
-                          title="View organization"
-                          class="cursor-pointer rounded-lg p-2
-                                 text-slate-400 transition
-                                 hover:bg-blue-50 hover:text-blue-600"
-                        >
-
-                          <svg
-                            class="h-5 w-5"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                            viewBox="0 0 24 24"
-                          >
-
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"
-                            />
-
-                            <circle cx="12" cy="12" r="3" />
-
-                          </svg>
-
-                        </button>
-
-
-                        <!-- Edit Organization -->
-                        <button
-                          type="button"
-                          (click)="editOrganization(organization)"
-                          [attr.aria-label]="'Edit ' + organization.name"
-                          title="Edit organization"
-                          class="cursor-pointer rounded-lg p-2
-                                 text-slate-400 transition
-                                 hover:bg-blue-50 hover:text-blue-600"
-                        >
-
-                          <svg
-                            class="h-5 w-5"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                            viewBox="0 0 24 24"
-                          >
-
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15l-1 5Z"
-                            />
-
-                          </svg>
-
-                        </button>
-
-                      </div>
-
-                    </td>
-
-                  </tr>
-
-                } @empty {
-
-
-                  <!-- Empty Search Results -->
                   <tr>
 
                     <td colspan="7" class="px-5 py-16 text-center">
 
                       <div
-                        class="mx-auto mb-4 flex h-14 w-14 items-center
-                               justify-center rounded-full bg-slate-100"
+                        class="mx-auto mb-4 flex h-14 w-14
+                               items-center justify-center
+                               rounded-full bg-red-50"
                       >
 
                         <svg
-                          class="h-7 w-7 text-slate-400"
+                          class="h-7 w-7 text-red-500"
                           fill="none"
                           stroke="currentColor"
                           stroke-width="1.5"
                           viewBox="0 0 24 24"
                         >
 
-                          <circle cx="10.5" cy="10.5" r="6.5" />
+                          <circle cx="12" cy="12" r="9" />
 
-                          <path d="m16 16 4 4" />
+                          <path
+                            stroke-linecap="round"
+                            d="M12 8v4M12 16h.01"
+                          />
 
                         </svg>
 
                       </div>
 
                       <h3 class="font-semibold text-slate-800">
-                        No organizations found
+                        Unable to load organizations
                       </h3>
 
                       <p class="mt-2 text-sm text-slate-500">
-                        Try changing your search or status filter.
+                        Something went wrong while loading
+                        organizations. Please try again.
                       </p>
 
                       <button
                         type="button"
-                        (click)="resetFilters()"
+                        (click)="loadOrganizations()"
                         class="mt-4 cursor-pointer text-sm
                                font-medium text-blue-600
                                hover:underline"
                       >
-                        Clear filters
+                        Try again
                       </button>
 
                     </td>
 
                   </tr>
+
+                } @else {
+
+
+                  <!-- ================================== -->
+                  <!-- STATE 3: PAGINATED ORGANIZATIONS   -->
+                  <!-- ================================== -->
+
+                  @for (
+                    organization of filteredOrganizations().slice(startIndex, endIndex);
+                    track organization.id
+                  ) {
+
+                    <tr class="transition-colors hover:bg-slate-50">
+
+
+                      <!-- Organization Name -->
+                      <td class="px-5 py-4">
+
+                        <div class="flex items-center gap-3">
+
+                          <div
+                            class="flex h-10 w-10 shrink-0
+                                   items-center justify-center
+                                   rounded-lg bg-blue-50
+                                   text-sm font-semibold text-blue-600"
+                          >
+                            {{ organization.name.charAt(0) }}
+                          </div>
+
+                          <div>
+
+                            <p class="text-sm font-semibold text-slate-800">
+                              {{ organization.name }}
+                            </p>
+
+                            <p class="mt-1 text-xs text-slate-500">
+                              {{ organization.workspace }}
+                            </p>
+
+                          </div>
+
+                        </div>
+
+                      </td>
+
+
+                      <!-- Organization ID -->
+                      <td
+                        class="whitespace-nowrap px-5 py-4
+                               font-mono text-xs text-slate-600"
+                      >
+                        {{ organization.id }}
+                      </td>
+
+
+                      <!-- Organization Owner -->
+                      <td class="px-5 py-4">
+
+                        <p class="text-sm font-medium text-slate-700">
+                          {{ organization.owner }}
+                        </p>
+
+                        <p class="mt-1 text-xs text-slate-500">
+                          {{ organization.email }}
+                        </p>
+
+                      </td>
+
+
+                      <!-- Number of Users -->
+                      <td class="px-5 py-4 text-sm text-slate-700">
+                        {{ organization.users }}
+                      </td>
+
+
+                      <!-- Registered Date -->
+                      <td
+                        class="whitespace-nowrap px-5 py-4
+                               text-sm text-slate-600"
+                      >
+                        {{ organization.registeredDate }}
+                      </td>
+
+
+                      <!-- Organization Status -->
+                      <td class="px-5 py-4">
+
+                        <span
+                          class="inline-flex items-center gap-1.5
+                                 rounded-full px-2.5 py-1
+                                 text-xs font-medium"
+
+                          [class]="organization.status === 'Active'
+                            ? 'bg-green-50 text-green-700'
+                            : organization.status === 'Pending'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-red-50 text-red-700'"
+                        >
+
+                          <span
+                            class="h-1.5 w-1.5 rounded-full bg-current"
+                          ></span>
+
+                          {{ organization.status }}
+
+                        </span>
+
+                      </td>
+
+
+                      <!-- Organization Actions -->
+                      <td class="px-5 py-4">
+
+                        <div class="flex items-center justify-end gap-2">
+
+
+                          <!-- View Organization -->
+                          <button
+                            type="button"
+                            (click)="viewOrganization(organization)"
+                            [attr.aria-label]="'View ' + organization.name"
+                            title="View organization"
+                            class="cursor-pointer rounded-lg p-2
+                                   text-slate-400 transition
+                                   hover:bg-blue-50 hover:text-blue-600"
+                          >
+
+                            <svg
+                              class="h-5 w-5"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.7"
+                              viewBox="0 0 24 24"
+                            >
+
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"
+                              />
+
+                              <circle cx="12" cy="12" r="3" />
+
+                            </svg>
+
+                          </button>
+
+
+                          <!-- Edit Organization -->
+                          <button
+                            type="button"
+                            (click)="editOrganization(organization)"
+                            [attr.aria-label]="'Edit ' + organization.name"
+                            title="Edit organization"
+                            class="cursor-pointer rounded-lg p-2
+                                   text-slate-400 transition
+                                   hover:bg-blue-50 hover:text-blue-600"
+                          >
+
+                            <svg
+                              class="h-5 w-5"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.7"
+                              viewBox="0 0 24 24"
+                            >
+
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15l-1 5Z"
+                              />
+
+                            </svg>
+
+                          </button>
+
+                        </div>
+
+                      </td>
+
+                    </tr>
+
+                  } @empty {
+
+
+                    <!-- ============================== -->
+                    <!-- STATE 4: EMPTY RESULTS         -->
+                    <!-- ============================== -->
+
+                    <tr>
+
+                      <td colspan="7" class="px-5 py-16 text-center">
+
+                        <div
+                          class="mx-auto mb-4 flex h-14 w-14
+                                 items-center justify-center
+                                 rounded-full bg-slate-100"
+                        >
+
+                          <svg
+                            class="h-7 w-7 text-slate-400"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            viewBox="0 0 24 24"
+                          >
+
+                            <circle cx="10.5" cy="10.5" r="6.5" />
+
+                            <path d="m16 16 4 4" />
+
+                          </svg>
+
+                        </div>
+
+                        <h3 class="font-semibold text-slate-800">
+                          No organizations found
+                        </h3>
+
+                        <p class="mt-2 text-sm text-slate-500">
+                          Try changing your search or status filter.
+                        </p>
+
+                        <button
+                          type="button"
+
+                          (click)="resetFilters();
+                                   organizationPage.valueAsNumber = 1"
+
+                          class="mt-4 cursor-pointer text-sm
+                                 font-medium text-blue-600
+                                 hover:underline"
+                        >
+                          Clear filters
+                        </button>
+
+                      </td>
+
+                    </tr>
+
+                  }
 
                 }
 
@@ -867,35 +1131,287 @@
 
 
           <!-- ====================================== -->
-          <!-- TABLE FOOTER                           -->
+          <!-- TABLE FOOTER AND PAGINATION            -->
           <!-- ====================================== -->
 
           <div
             class="flex flex-wrap items-center justify-between
-                   gap-3 border-t border-slate-200 px-5 py-4"
+                   gap-4 border-t border-slate-200 px-5 py-4"
           >
 
-            <p class="text-sm text-slate-500">
 
-              Showing
+            <!-- ==================================== -->
+            <!-- LOADING FOOTER                       -->
+            <!-- ==================================== -->
 
-              <span class="font-semibold text-slate-800">
-                {{ filteredOrganizations().length }}
+            @if (isLoading()) {
+
+              <div
+                role="status"
+                class="flex items-center gap-2
+                       text-sm text-slate-500"
+              >
+
+                <span
+                  class="h-2 w-2 rounded-full bg-blue-500
+                         animate-pulse motion-reduce:animate-none"
+                  aria-hidden="true"
+                ></span>
+
+                Loading organizations...
+
+              </div>
+
+              <span class="text-xs text-slate-400">
+                Operate360 tenant management
               </span>
 
-              of
+            } @else if (organizationsLoadFailed()) {
 
-              <span class="font-semibold text-slate-800">
-                {{ totalOrganizations() }}
+
+              <!-- ================================== -->
+              <!-- ERROR FOOTER                       -->
+              <!-- ================================== -->
+
+              <p class="text-sm text-slate-500">
+                Organizations could not be loaded.
+              </p>
+
+              <span class="text-xs text-slate-400">
+                Operate360 tenant management
               </span>
 
-              organizations
+            } @else {
 
-            </p>
 
-            <span class="text-xs text-slate-400">
-              Operate360 tenant management
-            </span>
+              <!-- ================================== -->
+              <!-- ORGANIZATION COUNT                 -->
+              <!-- ================================== -->
+
+              <div aria-live="polite">
+
+                <p class="text-sm text-slate-500">
+
+                  Showing
+
+                  <span class="font-semibold text-slate-800">
+
+                    {{ resultCount === 0 ? 0 : startIndex + 1 }}
+
+                  </span>
+
+                  to
+
+                  <span class="font-semibold text-slate-800">
+
+                    {{ endIndex }}
+
+                  </span>
+
+                  of
+
+                  <span class="font-semibold text-slate-800">
+
+                    {{ resultCount }}
+
+                  </span>
+
+                  organizations
+
+                </p>
+
+
+                <!-- Filtered Organization Count -->
+                @if (resultCount !== totalOrganizations()) {
+
+                  <p class="mt-1 text-xs text-slate-400">
+
+                    Filtered from {{ totalOrganizations() }}
+                    total organizations
+
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- ================================== -->
+              <!-- PAGINATION CONTROLS                -->
+              <!-- ================================== -->
+
+              @if (resultCount > pageSize) {
+
+                <nav
+                  aria-label="Organization pagination"
+                  class="flex flex-wrap items-center gap-2"
+                >
+
+
+                  <!-- Page Information -->
+                  <span
+                    class="mr-2 hidden text-xs
+                           text-slate-500 sm:inline"
+                  >
+
+                    Page {{ currentPage }} of {{ totalPages }}
+
+                  </span>
+
+
+                  <!-- ================================ -->
+                  <!-- PREVIOUS PAGE BUTTON             -->
+                  <!-- ================================ -->
+
+                  <button
+                    type="button"
+                    aria-label="Previous page"
+                    title="Previous page"
+
+                    (click)="organizationPage.valueAsNumber = currentPage - 1"
+
+                    [disabled]="currentPage === 1"
+
+                    class="flex h-9 cursor-pointer items-center
+                           justify-center gap-1 rounded-lg border
+                           border-slate-200 bg-white px-3
+                           text-sm font-medium text-slate-600
+                           transition hover:border-blue-200
+                           hover:bg-blue-50 hover:text-blue-600
+                           disabled:cursor-not-allowed
+                           disabled:opacity-40
+                           disabled:hover:border-slate-200
+                           disabled:hover:bg-white
+                           disabled:hover:text-slate-600"
+                  >
+
+                    <svg
+                      class="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      viewBox="0 0 24 24"
+                    >
+
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m15 18-6-6 6-6"
+                      />
+
+                    </svg>
+
+                    <span class="hidden sm:inline">
+                      Previous
+                    </span>
+
+                  </button>
+
+
+                  <!-- ================================ -->
+                  <!-- PAGE NUMBER BUTTONS              -->
+                  <!-- ================================ -->
+
+                  @for (offset of [-2, -1, 0, 1, 2]; track offset) {
+
+                    @let pageNumber = currentPage + offset;
+
+                    @if (
+                      pageNumber >= 1 &&
+                      pageNumber <= totalPages
+                    ) {
+
+                      <button
+                        type="button"
+
+                        (click)="organizationPage.valueAsNumber = pageNumber"
+
+                        [attr.aria-label]="'Go to page ' + pageNumber"
+
+                        [attr.aria-current]="
+                          currentPage === pageNumber
+                            ? 'page'
+                            : null
+                        "
+
+                        class="flex h-9 min-w-9 cursor-pointer
+                               items-center justify-center
+                               rounded-lg border px-2
+                               text-sm font-medium transition"
+
+                        [class]="currentPage === pageNumber
+                          ? 'border-blue-600 bg-blue-600 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600'"
+                      >
+
+                        {{ pageNumber }}
+
+                      </button>
+
+                    }
+
+                  }
+
+
+                  <!-- ================================ -->
+                  <!-- NEXT PAGE BUTTON                 -->
+                  <!-- ================================ -->
+
+                  <button
+                    type="button"
+                    aria-label="Next page"
+                    title="Next page"
+
+                    (click)="organizationPage.valueAsNumber = currentPage + 1"
+
+                    [disabled]="currentPage === totalPages"
+
+                    class="flex h-9 cursor-pointer items-center
+                           justify-center gap-1 rounded-lg border
+                           border-slate-200 bg-white px-3
+                           text-sm font-medium text-slate-600
+                           transition hover:border-blue-200
+                           hover:bg-blue-50 hover:text-blue-600
+                           disabled:cursor-not-allowed
+                           disabled:opacity-40
+                           disabled:hover:border-slate-200
+                           disabled:hover:bg-white
+                           disabled:hover:text-slate-600"
+                  >
+
+                    <span class="hidden sm:inline">
+                      Next
+                    </span>
+
+                    <svg
+                      class="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      viewBox="0 0 24 24"
+                    >
+
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m9 18 6-6-6-6"
+                      />
+
+                    </svg>
+
+                  </button>
+
+                </nav>
+
+              } @else {
+
+                <span class="text-xs text-slate-400">
+                  Operate360 tenant management
+                </span>
+
+              }
+
+            }
 
           </div>
 
@@ -937,7 +1453,7 @@
 @if (dashboardError()) {
 
   <div
-    class="fixed bottom-5 right-5 z-[60]
+    class="fixed bottom-5 right-5 z-60
            max-w-md rounded-xl border border-red-200
            bg-red-50 p-4 text-sm text-red-700 shadow-lg"
   >
@@ -1005,6 +1521,8 @@
 
       </div>
 
+
+      <!-- Organization Form Error -->
       @if (organizationError()) {
 
         <div
@@ -1016,6 +1534,8 @@
 
       }
 
+
+      <!-- Create Organization Form -->
       <form
         [formGroup]="organizationForm"
         (ngSubmit)="createOrganization()"
@@ -1027,6 +1547,8 @@
           class="space-y-4"
         >
 
+
+          <!-- Organization Name -->
           <label class="block">
 
             <span class="text-sm font-medium">
@@ -1043,6 +1565,8 @@
 
           </label>
 
+
+          <!-- Workspace -->
           <label class="block">
 
             <span class="text-sm font-medium">
@@ -1059,6 +1583,8 @@
 
           </label>
 
+
+          <!-- Owner Full Name -->
           <label class="block">
 
             <span class="text-sm font-medium">
@@ -1075,6 +1601,8 @@
 
           </label>
 
+
+          <!-- Owner Email -->
           <label class="block">
 
             <span class="text-sm font-medium">
@@ -1091,6 +1619,8 @@
 
           </label>
 
+
+          <!-- Password -->
           <label class="block">
 
             <span class="text-sm font-medium">
@@ -1107,6 +1637,8 @@
 
           </label>
 
+
+          <!-- Confirm Password -->
           <label class="block">
 
             <span class="text-sm font-medium">
@@ -1125,6 +1657,8 @@
 
         </fieldset>
 
+
+        <!-- Form Actions -->
         <div class="flex justify-end gap-3 pt-4">
 
           <button
@@ -1192,6 +1726,8 @@
 
       </h2>
 
+
+      <!-- Organization Error -->
       @if (organizationError()) {
 
         <div
@@ -1203,6 +1739,8 @@
 
       }
 
+
+      <!-- Edit Organization Form -->
       @if (showEditOrganization()) {
 
         <form
@@ -1259,24 +1797,44 @@
 
       } @else {
 
+
+        <!-- View Organization Details -->
         <div class="space-y-3 text-sm text-slate-700">
 
-          <p><strong>ID:</strong> {{ organization.id }}</p>
+          <p>
+            <strong>ID:</strong>
+            {{ organization.id }}
+          </p>
 
-          <p><strong>Name:</strong> {{ organization.name }}</p>
+          <p>
+            <strong>Name:</strong>
+            {{ organization.name }}
+          </p>
 
           <p>
             <strong>Workspace:</strong>
             {{ organization.workspace }}
           </p>
 
-          <p><strong>Owner:</strong> {{ organization.owner }}</p>
+          <p>
+            <strong>Owner:</strong>
+            {{ organization.owner }}
+          </p>
 
-          <p><strong>Email:</strong> {{ organization.email }}</p>
+          <p>
+            <strong>Email:</strong>
+            {{ organization.email }}
+          </p>
 
-          <p><strong>Users:</strong> {{ organization.users }}</p>
+          <p>
+            <strong>Users:</strong>
+            {{ organization.users }}
+          </p>
 
-          <p><strong>Status:</strong> {{ organization.status }}</p>
+          <p>
+            <strong>Status:</strong>
+            {{ organization.status }}
+          </p>
 
           <p>
             <strong>Registered:</strong>
@@ -1287,6 +1845,8 @@
 
       }
 
+
+      <!-- Modal Actions -->
       <div class="mt-6 flex justify-end">
 
         <button
