@@ -22,6 +22,7 @@ class IsPlatformAdministrator(BasePermission):
             and user.is_authenticated
 
             and user.is_active
+            and not user.is_del
 
             and user.is_platform_admin
 

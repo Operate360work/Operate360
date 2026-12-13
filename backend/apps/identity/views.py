@@ -1,7 +1,7 @@
 from typing import Any, TypedDict, cast
 
 from django.contrib.auth import authenticate, logout
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import (
     csrf_protect,
@@ -116,6 +116,7 @@ class AdminLoginView(APIView):
             not isinstance(user, User)
             or not user.is_platform_admin
             or not user.is_active
+            or user.is_del
         ):
             return Response(
                 {
@@ -243,7 +244,7 @@ class OrganizationLoginView(APIView):
             )
         }
 
-        if not isinstance(user, User) or not user.is_active:
+        if not isinstance(user, User) or not user.is_active or user.is_del:
 
             return Response(
                 invalid_response,
@@ -256,6 +257,8 @@ class OrganizationLoginView(APIView):
             .filter(
                 user=user,
                 organization__workspace=data["workspace"],
+                organization__is_del=False,
+                is_del=False,
                 is_active=True,
             )
             .first()
@@ -324,6 +327,8 @@ class CurrentSessionView(APIView):
         if (
             scope == "platform"
             and user.is_platform_admin
+            and user.is_active
+            and not user.is_del
         ):
 
             return Response(
@@ -464,29 +469,31 @@ class AdminOrganizationDetailView(APIView):
 
     def patch(self, request, organization_id):
 
-        organization = get_object_or_404(
-            Organization,
-            pk=organization_id,
-        )
+        try:
+            with transaction.atomic():
+                organization = get_object_or_404(
+                    Organization.objects.select_for_update().filter(is_del=False),
+                    pk=organization_id,
+                )
+                serializer = OrganizationUpdateSerializer(
+                    organization, data=request.data, partial=True,
+                )
+                serializer.is_valid(raise_exception=True)
+                serializer.save()
+                organization = OrganizationService.get_organizations().get(pk=organization_id)
+                return Response(OrganizationSerializer(organization).data)
+        except IntegrityError:
+            return Response({"detail": "Workspace or email already exists."}, status=status.HTTP_409_CONFLICT)
 
-        serializer = OrganizationUpdateSerializer(
-            organization,
-            data=request.data,
-            partial=True,
-        )
-
-        serializer.is_valid(raise_exception=True)
-
-        serializer.save()
-
-        organization = (
-            OrganizationService.get_organizations()
-            .get(pk=organization_id)
-        )
-
-        return Response(
-            OrganizationSerializer(organization).data
-        )
+    def delete(self, request, organization_id):
+        with transaction.atomic():
+            organization = get_object_or_404(
+                Organization.objects.select_for_update().filter(is_del=False),
+                pk=organization_id,
+            )
+            organization.is_del = True
+            organization.save(update_fields=["is_del", "updated_at"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 # ==========================================
@@ -511,7 +518,9 @@ class OrganizationDashboardView(APIView):
             organization.memberships
             .filter(
                 is_active=True,
+                is_del=False,
                 user__is_active=True,
+                user__is_del=False,
             )
             .count()
         )

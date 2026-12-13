@@ -35,8 +35,13 @@ class UBOSUserChangeForm(UserChangeForm):
         fields = "__all__"
 
 
+class NoHardDeleteMixin:
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(User)
-class UBOSUserAdmin(UserAdmin):
+class UBOSUserAdmin(NoHardDeleteMixin, UserAdmin):
 
     add_form = UBOSUserCreationForm
 
@@ -50,6 +55,7 @@ class UBOSUserAdmin(UserAdmin):
         "email",
         "full_name",
         "is_platform_admin",
+        "is_del",
         "is_active",
         "created_at",
     )
@@ -137,17 +143,19 @@ class UBOSUserAdmin(UserAdmin):
 
 
 @admin.register(Organization)
-class OrganizationAdmin(admin.ModelAdmin):
+class OrganizationAdmin(NoHardDeleteMixin, admin.ModelAdmin):
 
     list_display = (
         "name",
         "workspace",
         "status",
+        "is_del",
         "created_at",
     )
 
     list_filter = (
         "status",
+        "is_del",
     )
 
     search_fields = (
@@ -167,17 +175,19 @@ class OrganizationAdmin(admin.ModelAdmin):
 
 
 @admin.register(OrganizationMembership)
-class OrganizationMembershipAdmin(admin.ModelAdmin):
+class OrganizationMembershipAdmin(NoHardDeleteMixin, admin.ModelAdmin):
 
     list_display = (
         "organization",
         "user",
         "role",
+        "is_del",
         "is_active",
     )
 
     list_filter = (
         "role",
+        "is_del",
         "is_active",
     )
 

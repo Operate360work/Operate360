@@ -54,18 +54,21 @@ class OrganizationService:
         owner_queryset = (
             OrganizationMembership.objects
             .filter(
-                role=OrganizationMembership.Role.OWNER
+                role=OrganizationMembership.Role.OWNER,
+                is_del=False, user__is_del=False,
             )
             .select_related("user")
         )
 
         return (
-            Organization.objects
+            Organization.objects.filter(is_del=False)
             .annotate(
                 active_user_count=Count(
                     "memberships",
                     filter=Q(
                         memberships__is_active=True,
+                        memberships__is_del=False,
+                        memberships__user__is_del=False,
                         memberships__user__is_active=True,
                     ),
                     distinct=True,
@@ -136,7 +139,10 @@ class AuthenticationService:
                 organization_id=organization_id,
                 user=request.user,
                 user__is_active=True,
+                user__is_del=False,
                 is_active=True,
+                is_del=False,
+                organization__is_del=False,
                 organization__status=Organization.Status.ACTIVE,
             )
             .first()

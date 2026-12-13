@@ -33,6 +33,8 @@ class BaseModel(models.Model):
         auto_now=True,
     )
 
+    is_del = models.BooleanField(default=False, db_index=True)
+
     class Meta:
         abstract = True
 
