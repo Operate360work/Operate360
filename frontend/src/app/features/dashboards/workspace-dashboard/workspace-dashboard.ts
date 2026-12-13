@@ -7,11 +7,36 @@ import {
 
 import { Router } from '@angular/router';
 
+
+// ==========================================
+// SERVICE IMPORTS
+// ==========================================
+
 import {
-  AuthService,
-  WorkspaceDashboard
+  AuthService
 } from '../../../core/services/auth.service';
 
+import {
+  ApiService
+} from '../../../core/services/api.service';
+
+import {
+  WorkspaceService
+} from '../../../core/services/workspace.service';
+
+
+// ==========================================
+// MODEL IMPORTS
+// ==========================================
+
+import type {
+  WorkspaceDashboard
+} from '../../../core/models/workspace.model';
+
+
+// ==========================================
+// COMPONENT
+// ==========================================
 
 @Component({
 
@@ -176,37 +201,99 @@ import {
 })
 export class WorkspaceDashboardComponent implements OnInit {
 
+
+  // ==========================================
+  // DEPENDENCY INJECTION
+  // ==========================================
+
   private readonly auth = inject(AuthService);
+
+  private readonly api = inject(ApiService);
+
+  private readonly workspaceService =
+    inject(WorkspaceService);
 
   private readonly router = inject(Router);
 
+
+  // ==========================================
+  // WORKSPACE DASHBOARD DATA
+  // ==========================================
+
   readonly dashboard =
     signal<WorkspaceDashboard | null>(null);
+
+
+  // ==========================================
+  // LOADING AND ERROR STATES
+  // ==========================================
 
   readonly loading = signal(true);
 
   readonly error = signal('');
 
 
+  // ==========================================
+  // COMPONENT INITIALIZATION
+  // ==========================================
+
   async ngOnInit(): Promise<void> {
+
+    await this.loadDashboard();
+
+  }
+
+
+  // ==========================================
+  // LOAD WORKSPACE DASHBOARD
+  // ==========================================
+
+  async loadDashboard(): Promise<void> {
+
+    this.loading.set(true);
+
+    this.error.set('');
+
+    this.dashboard.set(null);
+
 
     try {
 
+
+      // Fetch dashboard using WorkspaceService
+
       const data =
 
-        await this.auth.getWorkspaceDashboard();
+        await this.workspaceService.getWorkspaceDashboard();
+
+
+      // Update dashboard state
 
       this.dashboard.set(data);
 
+
     } catch (error) {
+
+
+      // Centralized API error handling
 
       this.error.set(
 
-        this.auth.getErrorMessage(error)
+        this.api.getErrorMessage(
+
+          error,
+
+          'Unable to load workspace dashboard.'
+
+        )
 
       );
 
+
     } finally {
+
+
+      // Restore loading state
 
       this.loading.set(false);
 
@@ -215,19 +302,59 @@ export class WorkspaceDashboardComponent implements OnInit {
   }
 
 
+  // ==========================================
+  // LOGOUT
+  // ==========================================
+
   async logout(): Promise<void> {
+
+    this.error.set('');
+
 
     try {
 
+
+      // Logout using AuthService
+
       await this.auth.logout();
 
-      await this.router.navigate(['/login']);
+
+      // Redirect to organization login
+
+      const navigated = await this.router.navigate([
+
+        '/login'
+
+      ]);
+
+
+      // Handle unsuccessful navigation
+
+      if (!navigated) {
+
+        this.error.set(
+
+          'Unable to open the login page.'
+
+        );
+
+      }
+
 
     } catch (error) {
 
+
+      // Centralized API error handling
+
       this.error.set(
 
-        this.auth.getErrorMessage(error)
+        this.api.getErrorMessage(
+
+          error,
+
+          'Unable to log out.'
+
+        )
 
       );
 

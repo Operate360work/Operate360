@@ -1,141 +1,52 @@
 import { Injectable, inject } from '@angular/core';
 
-import {
-  HttpClient,
-  HttpErrorResponse
-} from '@angular/common/http';
-
-import {
-  firstValueFrom,
-  switchMap
-} from 'rxjs';
+import { ApiService } from './api.service';
 
 
 // ==========================================
-// INTERFACES
+// MODEL IMPORTS
 // ==========================================
 
-export interface AdminLoginRequest {
+import type {
+  AdminLoginRequest,
+  OrganizationLoginRequest,
+  AuthSession
+} from '../models/auth.model';
 
-  email: string;
+import type {
+  Organization,
+  OrganizationCreateRequest,
+  OrganizationUpdateRequest
+} from '../models/organizations.model';
 
-  password: string;
-
-  rememberMe: boolean;
-
-}
-
-
-export interface OrganizationLoginRequest
-  extends AdminLoginRequest {
-
-  workspace: string;
-
-}
+import type {
+  WorkspaceDashboard
+} from '../models/workspace.model';
 
 
-export interface OrganizationCreateRequest {
+// ==========================================
+// TEMPORARY BACKWARD COMPATIBILITY
+// ==========================================
 
-  organizationName: string;
+export type {
+  AdminLoginRequest,
+  OrganizationLoginRequest,
+  AuthUser,
+  AuthOrganization,
+  AuthSession,
+  OrganizationRole
+} from '../models/auth.model';
 
-  workspace: string;
+export type {
+  Organization,
+  OrganizationStatus,
+  OrganizationCreateRequest,
+  OrganizationUpdateRequest
+} from '../models/organizations.model';
 
-  fullName: string;
-
-  email: string;
-
-  password: string;
-
-  confirmPassword: string;
-
-}
-
-
-export type OrganizationStatus =
-  'Active' | 'Pending' | 'Suspended';
-
-
-export interface Organization {
-
-  id: string;
-
-  name: string;
-
-  workspace: string;
-
-  owner: string;
-
-  email: string;
-
-  users: number;
-
-  registeredDate: string;
-
-  status: OrganizationStatus;
-
-}
-
-
-export interface AuthUser {
-
-  id: string;
-
-  email: string;
-
-  fullName: string;
-
-  isPlatformAdmin: boolean;
-
-}
-
-
-export interface AuthOrganization {
-
-  id: string;
-
-  name: string;
-
-  workspace: string;
-
-  role: 'Owner' | 'Admin' | 'Manager' | 'Employee';
-
-  status: OrganizationStatus;
-
-}
-
-
-export interface AuthSession {
-
-  authenticated: boolean;
-
-  scope?: 'platform' | 'organization';
-
-  user?: AuthUser;
-
-  organization?: AuthOrganization | null;
-
-}
-
-
-export interface WorkspaceDashboard {
-
-  organizationId: string;
-
-  organizationName: string;
-
-  workspace: string;
-
-  fullName: string;
-
-  email: string;
-
-  role: string;
-
-  totalUsers: number;
-
-  status: OrganizationStatus;
-
-}
+export type {
+  WorkspaceDashboard
+} from '../models/workspace.model';
 
 
 // ==========================================
@@ -147,339 +58,186 @@ export interface WorkspaceDashboard {
 })
 export class AuthService {
 
-  private readonly http = inject(HttpClient);
-
-  private readonly api = '/api/v1';
+  private readonly api = inject(ApiService);
 
 
-  // Initialize CSRF before modifying server data
+  // ==========================================
+  // PLATFORM ADMINISTRATOR LOGIN
+  // ==========================================
 
-  private csrf() {
+  adminLogin(
+    data: AdminLoginRequest
+  ): Promise<AuthSession> {
 
-    return this.http.get(
-      `${this.api}/auth/csrf/`
+    return this.api.post<AuthSession>(
+      '/auth/admin/login/',
+      data
     );
 
   }
 
 
-  // Platform administrator login
+  // ==========================================
+  // ORGANIZATION LOGIN
+  // ==========================================
 
-  adminLogin(data: AdminLoginRequest) {
+  organizationLogin(
+    data: OrganizationLoginRequest
+  ): Promise<AuthSession> {
 
-    return firstValueFrom(
-
-      this.csrf().pipe(
-
-        switchMap(() =>
-
-          this.http.post<AuthSession>(
-
-            `${this.api}/auth/admin/login/`,
-
-            data
-
-          )
-
-        )
-
-      )
-
+    return this.api.post<AuthSession>(
+      '/auth/organization/login/',
+      data
     );
 
   }
 
 
-  // Organization login
-
-  organizationLogin(data: OrganizationLoginRequest) {
-
-    return firstValueFrom(
-
-      this.csrf().pipe(
-
-        switchMap(() =>
-
-          this.http.post<AuthSession>(
-
-            `${this.api}/auth/organization/login/`,
-
-            data
-
-          )
-
-        )
-
-      )
-
-    );
-
-  }
-
-
-  // Public organization registration
+  // ==========================================
+  // PUBLIC ORGANIZATION REGISTRATION
+  // ==========================================
 
   registerOrganization(
     data: OrganizationCreateRequest
-  ) {
+  ): Promise<unknown> {
 
-    return firstValueFrom(
-
-      this.csrf().pipe(
-
-        switchMap(() =>
-
-          this.http.post(
-
-            `${this.api}/auth/organization/register/`,
-
-            data
-
-          )
-
-        )
-
-      )
-
+    return this.api.post(
+      '/auth/organization/register/',
+      data
     );
 
   }
 
 
-  // Check current session
+  // ==========================================
+  // CHECK CURRENT SESSION
+  // ==========================================
 
-  getSession() {
+  getSession(): Promise<AuthSession> {
 
-    return firstValueFrom(
-
-      this.http.get<AuthSession>(
-
-        `${this.api}/auth/session/`
-
-      )
-
+    return this.api.get<AuthSession>(
+      '/auth/session/'
     );
 
   }
 
 
-  // Logout
+  // ==========================================
+  // LOGOUT
+  // ==========================================
 
-  logout() {
+  logout(): Promise<unknown> {
 
-    return firstValueFrom(
-
-      this.csrf().pipe(
-
-        switchMap(() =>
-
-          this.http.post(
-
-            `${this.api}/auth/logout/`,
-
-            {}
-
-          )
-
-        )
-
-      )
-
+    return this.api.post(
+      '/auth/logout/',
+      {}
     );
 
   }
 
 
-  // List organizations
+  // ==========================================
+  // LIST ORGANIZATIONS
+  // ==========================================
 
-  getOrganizations() {
+  getOrganizations(): Promise<Organization[]> {
 
-    return firstValueFrom(
-
-      this.http.get<Organization[]>(
-
-        `${this.api}/admin/organizations/`
-
-      )
-
+    return this.api.get<Organization[]>(
+      '/admin/organizations/'
     );
 
   }
 
 
-  // Administrator creates organization
+  // ==========================================
+  // CREATE ORGANIZATION
+  // ==========================================
 
   createOrganization(
     data: OrganizationCreateRequest
-  ) {
+  ): Promise<Organization> {
 
-    return firstValueFrom(
-
-      this.csrf().pipe(
-
-        switchMap(() =>
-
-          this.http.post<Organization>(
-
-            `${this.api}/admin/organizations/`,
-
-            data
-
-          )
-
-        )
-
-      )
-
+    return this.api.post<Organization>(
+      '/admin/organizations/',
+      data
     );
 
   }
 
 
-  // Organization details
+  // ==========================================
+  // GET ORGANIZATION DETAILS
+  // ==========================================
 
-  getOrganization(id: string) {
+  getOrganization(
+    id: string
+  ): Promise<Organization> {
 
-    return firstValueFrom(
-
-      this.http.get<Organization>(
-
-        `${this.api}/admin/organizations/${id}/`
-
-      )
-
+    return this.api.get<Organization>(
+      `/admin/organizations/${id}/`
     );
 
   }
 
 
-  // Update organization
+  // ==========================================
+  // UPDATE ORGANIZATION
+  // ==========================================
 
   updateOrganization(
     id: string,
+    data: OrganizationUpdateRequest
+  ): Promise<Organization> {
 
-    data: Partial<Pick<
-      Organization,
-      'name' | 'workspace' | 'owner' | 'email' | 'status'
-    >>
-  ) {
-
-    return firstValueFrom(
-
-      this.csrf().pipe(
-
-        switchMap(() =>
-
-          this.http.patch<Organization>(
-
-            `${this.api}/admin/organizations/${id}/`,
-
-            data
-
-          )
-
-        )
-
-      )
-
+    return this.api.patch<Organization>(
+      `/admin/organizations/${id}/`,
+      data
     );
 
   }
 
 
-  // Soft-delete organization
-  deleteOrganization(id: string): Promise<void> {
-    return firstValueFrom(this.csrf().pipe(
-      switchMap(() => this.http.delete<void>(`${this.api}/admin/organizations/${id}/`))
-    ));
-  }
+  // ==========================================
+  // DELETE ORGANIZATION
+  // ==========================================
 
-  // Tenant dashboard
+  deleteOrganization(
+    id: string
+  ): Promise<void> {
 
-  getWorkspaceDashboard() {
-
-    return firstValueFrom(
-
-      this.http.get<WorkspaceDashboard>(
-
-        `${this.api}/workspace/dashboard/`
-
-      )
-
+    return this.api.delete<void>(
+      `/admin/organizations/${id}/`
     );
 
   }
 
 
-  // API error handling
+  // ==========================================
+  // WORKSPACE DASHBOARD
+  // ==========================================
+
+  getWorkspaceDashboard(): Promise<WorkspaceDashboard> {
+
+    return this.api.get<WorkspaceDashboard>(
+      '/workspace/dashboard/'
+    );
+
+  }
+
+
+  // ==========================================
+  // API ERROR HANDLING
+  // ==========================================
 
   getErrorMessage(
     error: unknown,
-
     fallback = 'Something went wrong. Please try again.'
   ): string {
 
-    if (!(error instanceof HttpErrorResponse)) {
-
-      return fallback;
-
-    }
-
-    if (error.status === 0) {
-
-      return 'Unable to connect to the UBOS server.';
-
-    }
-
-    if (error.status === 429) {
-
-      return 'Too many requests. Please try again later.';
-
-    }
-
-    const body = error.error;
-
-    if (body && typeof body === 'object') {
-
-      if (typeof body.detail === 'string') {
-
-        return body.detail;
-
-      }
-
-      const messages = Object.entries(body)
-
-        .flatMap(([field, value]) => {
-
-          if (Array.isArray(value)) {
-
-            return value.map(
-
-              message => `${field}: ${message}`
-
-            );
-
-          }
-
-          if (typeof value === 'string') {
-
-            return [`${field}: ${value}`];
-
-          }
-
-          return [];
-
-        });
-
-      if (messages.length) {
-
-        return messages.join(' ');
-
-      }
-
-    }
-
-    return fallback;
+    return this.api.getErrorMessage(
+      error,
+      fallback
+    );
 
   }
 

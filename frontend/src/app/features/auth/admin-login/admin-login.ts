@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   inject,
   signal
 } from '@angular/core';
@@ -16,6 +17,56 @@ import {
   AuthService
 } from '../../../core/services/auth.service';
 
+import type {
+  AdminLoginRequest
+} from '../../../core/models/auth.model';
+
+
+// ==========================================
+// LOGIN PORTAL TYPES
+// ==========================================
+
+type LoginPortal =
+  | 'admin'
+  | 'partner';
+
+
+// ==========================================
+// PORTAL CONFIGURATION
+// ==========================================
+
+interface PortalConfiguration {
+
+  id: LoginPortal;
+
+  tabLabel: string;
+
+  title: string;
+
+  description: string;
+
+  badge: string;
+
+  brandingHeading: string;
+
+  brandingHighlight: string;
+
+  brandingDescription: string;
+
+  emailLabel: string;
+
+  emailPlaceholder: string;
+
+  submitLabel: string;
+
+  accessNotice: string;
+
+}
+
+
+// ==========================================
+// COMPONENT
+// ==========================================
 
 @Component({
 
@@ -30,9 +81,10 @@ import {
 })
 export class AdminLogin {
 
-  // ==========================================
+
+  // ========================================
   // DEPENDENCY INJECTION
-  // ==========================================
+  // ========================================
 
   private readonly fb = inject(FormBuilder);
 
@@ -41,9 +93,153 @@ export class AdminLogin {
   private readonly auth = inject(AuthService);
 
 
-  // ==========================================
+  // ========================================
+  // LOGIN PORTAL CONFIGURATION
+  // ========================================
+
+  readonly portals: readonly PortalConfiguration[] = [
+
+
+    // ======================================
+    // PLATFORM ADMINISTRATOR PORTAL
+    // ======================================
+
+    {
+
+      id: 'admin',
+
+      tabLabel: 'Platform Admin',
+
+      title: 'Administrator login',
+
+      description:
+        'Sign in to manage the Operate360 platform.',
+
+      badge:
+        'Platform administration',
+
+      brandingHeading:
+        'Manage your platform',
+
+      brandingHighlight:
+        'with confidence.',
+
+      brandingDescription:
+        'Manage implementation partners, registered customers, ' +
+        'platform licenses, users and system operations ' +
+        'from a centralized administration portal.',
+
+      emailLabel:
+        'Admin email address',
+
+      emailPlaceholder:
+        'admin@operate360.com',
+
+      submitLabel:
+        'Sign in to admin portal',
+
+      accessNotice:
+        'Restricted to authorized Operate360 platform administrators.'
+
+    },
+
+
+    // ======================================
+    // IMPLEMENTATION PARTNER PORTAL
+    // ======================================
+
+    {
+
+      id: 'partner',
+
+      tabLabel: 'Partner Login',
+
+      title: 'Partner login',
+
+      description:
+        'Manage and configure your customer solutions.',
+
+      badge:
+        'Implementation partner',
+
+      brandingHeading:
+        'Build better solutions',
+
+      brandingHighlight:
+        'for your customers.',
+
+      brandingDescription:
+        'Manage customer implementations, configure enterprise ' +
+        'applications and deliver tailored business solutions ' +
+        'using the Operate360 low-code platform.',
+
+      emailLabel:
+        'Organizational email address',
+
+      emailPlaceholder:
+        'consultant@company.com',
+
+      submitLabel:
+        'Sign in to partner portal',
+
+      accessNotice:
+        'For licensed implementation partners and their authorized ' +
+        'consultants. Sign in using your company-provided email address.'
+
+    }
+
+  ];
+
+
+  // ========================================
+  // DASHBOARD ROUTES
+  // ========================================
+
+  private readonly dashboardRoutes: Record<LoginPortal, string> = {
+
+    admin: '/admin/dashboard',
+
+    partner: '/partner/dashboard'
+
+  };
+
+
+  // ========================================
+  // ACTIVE LOGIN PORTAL
+  // ========================================
+
+  readonly activePortal = signal<LoginPortal>('admin');
+
+
+  // ========================================
+  // ACTIVE PORTAL INDEX
+  // ========================================
+
+  readonly activeIndex = computed(() => {
+
+    return this.portals.findIndex(
+
+      portal => portal.id === this.activePortal()
+
+    );
+
+  });
+
+
+  // ========================================
+  // ACTIVE PORTAL DETAILS
+  // ========================================
+
+  readonly activePortalDetails = computed(() => {
+
+    return this.portals[this.activeIndex()]!;
+
+  });
+
+
+  // ========================================
   // UI STATES
-  // ==========================================
+  // ========================================
 
   readonly showPassword = signal(false);
 
@@ -56,54 +252,159 @@ export class AdminLogin {
   readonly loginError = signal('');
 
 
-  // ==========================================
-  // LOGIN FORM
-  // ==========================================
+  // ========================================
+  // LOGIN FORM FACTORY
+  // ========================================
 
-  readonly loginForm = this.fb.nonNullable.group({
+  private createLoginForm() {
 
-    email: [
-      '',
-      [
-        Validators.required,
-        Validators.email
-      ]
-    ],
+    return this.fb.nonNullable.group({
 
-    password: [
-      '',
-      [
-        Validators.required,
-        Validators.minLength(8)
-      ]
-    ],
+      email: [
 
-    rememberMe: [false]
+        '',
+
+        [
+
+          Validators.required,
+
+          Validators.email
+
+        ]
+
+      ],
+
+      password: [
+
+        '',
+
+        [
+
+          Validators.required,
+
+          Validators.minLength(8)
+
+        ]
+
+      ],
+
+      rememberMe: [false]
+
+    });
+
+  }
+
+
+  // ========================================
+  // PLATFORM ADMINISTRATOR LOGIN FORM
+  // ========================================
+
+  readonly loginForm = this.createLoginForm();
+
+
+  // ========================================
+  // IMPLEMENTATION PARTNER LOGIN FORM
+  // ========================================
+
+  readonly partnerLoginForm = this.createLoginForm();
+
+
+  // ========================================
+  // LOGIN FORM MAPPING
+  // ========================================
+
+  readonly loginForms = {
+
+    admin: this.loginForm,
+
+    partner: this.partnerLoginForm
+
+  };
+
+
+  // ========================================
+  // ACTIVE LOGIN FORM
+  // ========================================
+
+  readonly activeLoginForm = computed(() => {
+
+    return this.loginForms[this.activePortal()];
 
   });
 
 
-  // ==========================================
+  // ========================================
   // FORM CONTROL GETTERS
-  // ==========================================
+  // ========================================
 
   get email() {
 
-    return this.loginForm.controls.email;
+    return this.activeLoginForm().controls.email;
 
   }
 
 
   get password() {
 
-    return this.loginForm.controls.password;
+    return this.activeLoginForm().controls.password;
 
   }
 
 
-  // ==========================================
+  // ========================================
+  // SWITCH LOGIN PORTAL
+  // ========================================
+
+  selectPortal(portal: LoginPortal): void {
+
+
+    // Prevent switching during authentication
+
+    if (this.isLoggingIn()) {
+
+      return;
+
+    }
+
+
+    // Prevent unnecessary state resets
+
+    if (this.activePortal() === portal) {
+
+      return;
+
+    }
+
+
+    // Clear credentials from previous portal
+
+    this.loginForms[this.activePortal()].reset();
+
+
+    // Reset selected portal form
+
+    this.loginForms[portal].reset();
+
+
+    // Reset validation and API error states
+
+    this.submitted.set(false);
+
+    this.loginError.set('');
+
+    this.showPassword.set(false);
+
+
+    // Update active portal
+
+    this.activePortal.set(portal);
+
+  }
+
+
+  // ========================================
   // SHOW / HIDE PASSWORD
-  // ==========================================
+  // ========================================
 
   togglePassword(): void {
 
@@ -112,11 +413,16 @@ export class AdminLogin {
   }
 
 
-  // ==========================================
-  // ADMINISTRATOR LOGIN
-  // ==========================================
+  // ========================================
+  // UNIFIED LOGIN SUBMISSION
+  // ========================================
 
-  async onSubmit(): Promise<void> {
+  async onSubmit(
+
+    portal: LoginPortal = this.activePortal()
+
+  ): Promise<void> {
+
 
     // Prevent duplicate login requests
 
@@ -127,39 +433,56 @@ export class AdminLogin {
     }
 
 
-    // Reset previous validation and API error state
+    // Prevent submissions from inactive panels
 
-    this.submitted.set(true);
-
-    this.loginError.set('');
-
-
-    // Validate login form
-
-    if (this.loginForm.invalid) {
-
-      this.loginForm.markAllAsTouched();
+    if (portal !== this.activePortal()) {
 
       return;
 
     }
 
 
-    // Start loading spinner and disable submit button
+    // Retrieve the selected portal form
+
+    const form = this.loginForms[portal];
+
+
+    // Reset previous validation and API errors
+
+    this.submitted.set(true);
+
+    this.loginError.set('');
+
+
+    // ======================================
+    // VALIDATE ACTIVE LOGIN FORM
+    // ======================================
+
+    if (form.invalid) {
+
+      form.markAllAsTouched();
+
+      return;
+
+    }
+
+
+    // Start loading spinner
 
     this.isLoggingIn.set(true);
 
 
     try {
 
-      // Get login form values
 
-      const data = this.loginForm.getRawValue();
+      // ====================================
+      // PREPARE LOGIN REQUEST
+      // ====================================
+
+      const data = form.getRawValue();
 
 
-      // Send administrator login request
-
-      await this.auth.adminLogin({
+      const credentials: AdminLoginRequest = {
 
         email: data.email.trim().toLowerCase(),
 
@@ -167,14 +490,49 @@ export class AdminLogin {
 
         rememberMe: data.rememberMe
 
-      });
+      };
 
 
-      // Navigate to administrator dashboard
+      // ====================================
+      // AUTHENTICATE SELECTED PORTAL
+      // ====================================
+
+      const authenticated = await this.authenticatePortal(
+
+        portal,
+
+        credentials
+
+      );
+
+
+      // Stop if authentication was unsuccessful
+
+      if (!authenticated) {
+
+        return;
+
+      }
+
+
+      // ====================================
+      // RESET SENSITIVE FORM DATA
+      // ====================================
+
+      form.reset();
+
+      this.submitted.set(false);
+
+      this.showPassword.set(false);
+
+
+      // ====================================
+      // NAVIGATE TO AUTHORIZED DASHBOARD
+      // ====================================
 
       const navigated = await this.router.navigate([
 
-        '/admin/dashboard'
+        this.dashboardRoutes[portal]
 
       ]);
 
@@ -185,27 +543,21 @@ export class AdminLogin {
 
         this.loginError.set(
 
-          'Unable to open administrator dashboard.'
+          portal === 'admin'
+            ? 'Unable to open administrator dashboard.'
+            : 'Unable to open partner dashboard.'
 
         );
-
-        return;
 
       }
 
 
-      // Reset login form after successful authentication
-
-      this.loginForm.reset();
-
-      this.submitted.set(false);
-
-      this.showPassword.set(false);
-
-
     } catch (error) {
 
-      // Handle authentication or navigation errors
+
+      // ====================================
+      // CENTRALIZED API ERROR HANDLING
+      // ====================================
 
       this.loginError.set(
 
@@ -213,7 +565,9 @@ export class AdminLogin {
 
           error,
 
-          'Unable to complete administrator login.'
+          portal === 'admin'
+            ? 'Unable to complete administrator login.'
+            : 'Unable to complete partner login.'
 
         )
 
@@ -222,8 +576,10 @@ export class AdminLogin {
 
     } finally {
 
-      // Stop spinner and restore submit button
-      // Executes on both success and failure
+
+      // ====================================
+      // RESTORE UI STATE
+      // ====================================
 
       this.isLoggingIn.set(false);
 
@@ -232,22 +588,164 @@ export class AdminLogin {
   }
 
 
-  // ==========================================
-  // RETURN TO ORGANIZATION LOGIN
-  // ==========================================
+  // ========================================
+  // PORTAL AUTHENTICATION
+  // ========================================
 
-  backToOrganizationLogin(): void {
+  private async authenticatePortal(
 
-    // Prevent navigation during login
+    portal: LoginPortal,
 
-    if (this.isLoggingIn()) {
+    credentials: AdminLoginRequest
 
-      return;
+  ): Promise<boolean> {
+
+
+    switch (portal) {
+
+
+      // ====================================
+      // PLATFORM ADMINISTRATOR LOGIN
+      // ====================================
+
+      case 'admin': {
+
+
+        // Authenticate using AuthService
+
+        const session = await this.auth.adminLogin(
+
+          credentials
+
+        );
+
+
+        // Verify successful authentication
+
+        if (session?.authenticated !== true) {
+
+          this.loginError.set(
+
+            'Unable to authenticate administrator account.'
+
+          );
+
+          return false;
+
+        }
+
+
+        // Verify platform administrator access
+
+        if (
+
+          session.scope !== 'platform' ||
+
+          session.user?.isPlatformAdmin !== true
+
+        ) {
+
+          this.loginError.set(
+
+            'You are not authorized to access the administrator portal.'
+
+          );
+
+          return false;
+
+        }
+
+
+        return true;
+
+      }
+
+
+      // ====================================
+      // IMPLEMENTATION PARTNER LOGIN
+      // ====================================
+      //
+      // Temporary hardcoded authentication.
+      //
+      // Replace this block with partnerLogin()
+      // from AuthService after API integration.
+      //
+      // ====================================
+
+      case 'partner': {
+
+
+        // Validate temporary partner credentials
+
+        const emailMatched =
+
+          credentials.email.trim().toLowerCase() ===
+
+          DUMMY_PARTNER.email.toLowerCase();
+
+
+        const passwordMatched =
+
+          credentials.password === DUMMY_PARTNER.password;
+
+
+        // Handle invalid partner credentials
+
+        if (!emailMatched || !passwordMatched) {
+
+          this.loginError.set(
+
+            'Invalid email or password.'
+
+          );
+
+          return false;
+
+        }
+
+
+        // Authentication successful.
+        //
+        // Dashboard navigation is handled
+        // by the unified onSubmit() method.
+
+        return true;
+
+      }
+
+
+      // ====================================
+      // FALLBACK
+      // ====================================
+
+      default: {
+
+        return false;
+
+      }
 
     }
-
-    this.router.navigate(['/login']);
 
   }
 
 }
+
+
+// ==========================================
+// TEMPORARY PARTNER LOGIN CREDENTIALS
+// DEVELOPMENT AND TESTING ONLY
+//
+// DELETE AFTER PARTNER API INTEGRATION
+// ==========================================
+
+const DUMMY_PARTNER = {
+
+  email: 'rahul.sharma@infosys.com',
+
+  password: 'Infosys@123'
+
+};
+
+// ==========================================
+// END TEMPORARY PARTNER LOGIN CREDENTIALS
+// ==========================================

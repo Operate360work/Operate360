@@ -8,23 +8,24 @@ import {
 
 export const routes: Routes = [
 
-  // Default route
+  // ==========================================
+  // DEFAULT ROUTE
+  // ==========================================
 
   {
-
     path: '',
 
     redirectTo: 'login',
 
     pathMatch: 'full'
-
   },
 
 
-  // Organization login and registration
+  // ==========================================
+  // ORGANIZATION LOGIN AND REGISTRATION
+  // ==========================================
 
   {
-
     path: 'login',
 
     loadComponent: () =>
@@ -34,30 +35,27 @@ export const routes: Routes = [
       ).then(m => m.MultiTenantLogin),
 
     title: 'Sign In | Operate360'
-
   },
 
 
-  // Platform administration
+  // ==========================================
+  // PLATFORM ADMINISTRATION
+  // ==========================================
 
   {
-
     path: 'admin',
 
     children: [
 
       {
-
         path: '',
 
         redirectTo: 'login',
 
         pathMatch: 'full'
-
       },
 
       {
-
         path: 'login',
 
         loadComponent: () =>
@@ -67,11 +65,9 @@ export const routes: Routes = [
           ).then(m => m.AdminLogin),
 
         title: 'Admin Login | Operate360'
-
       },
 
       {
-
         path: 'dashboard',
 
         canActivate: [adminGuard],
@@ -83,34 +79,66 @@ export const routes: Routes = [
           ).then(m => m.MultiTenantDashboard),
 
         title: 'Admin Dashboard | Operate360'
-
       }
 
     ]
-
   },
 
 
-  // Organization workspace
+  // ==========================================
+  // PARTNER PORTAL
+  // TEMPORARY - WITHOUT API AUTHENTICATION
+  // ==========================================
 
   {
-
-    path: 'workspace',
+    path: 'partner',
 
     children: [
 
       {
-
         path: '',
 
         redirectTo: 'dashboard',
 
         pathMatch: 'full'
-
       },
 
       {
+        path: 'dashboard',
 
+        // TODO: Add partnerGuard after API integration
+
+        loadComponent: () =>
+
+          import(
+            './features/dashboards/partners-dashboard/partners-dashboard'
+          ).then(m => m.PartnersDashboard),
+
+        title: 'Partner Dashboard | Operate360'
+      }
+
+    ]
+  },
+
+
+  // ==========================================
+  // ORGANIZATION WORKSPACE
+  // ==========================================
+
+  {
+    path: 'workspace',
+
+    children: [
+
+      {
+        path: '',
+
+        redirectTo: 'dashboard',
+
+        pathMatch: 'full'
+      },
+
+      {
         path: 'dashboard',
 
         canActivate: [organizationGuard],
@@ -122,22 +150,20 @@ export const routes: Routes = [
           ).then(m => m.WorkspaceDashboardComponent),
 
         title: 'Workspace | Operate360'
-
       }
 
     ]
-
   },
 
 
-  // Fallback
+  // ==========================================
+  // FALLBACK ROUTE
+  // ==========================================
 
   {
-
     path: '**',
 
     redirectTo: 'login'
-
   }
 
 ];
