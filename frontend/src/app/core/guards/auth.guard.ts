@@ -85,3 +85,31 @@ export const organizationGuard: CanActivateFn =
     return router.createUrlTree(['/login']);
 
   };
+
+// Restore an existing server session before showing a login page.
+// A remembered Django cookie survives browser restart; no credentials
+// or authentication tokens need to be stored in localStorage.
+export const loginSessionGuard: CanActivateFn = async (route) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const adminLogin = route.data['adminLogin'] === true;
+
+  try {
+    const session = await auth.getSession();
+
+    if (session.authenticated) {
+      if (session.scope === 'platform' && session.user?.isPlatformAdmin) {
+        return router.createUrlTree(['/admin/dashboard']);
+      }
+
+      if (!adminLogin && session.scope === 'organization' &&
+          session.organization?.status === 'Active') {
+        return router.createUrlTree(['/workspace/dashboard']);
+      }
+    }
+  } catch {
+    // Expired or unavailable session: allow normal sign-in.
+  }
+
+  return true;
+};

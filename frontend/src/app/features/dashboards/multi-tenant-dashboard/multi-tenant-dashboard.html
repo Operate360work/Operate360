@@ -1055,6 +1055,14 @@
 
                           </button>
 
+                          <button type="button" (click)="deleteOrganization(organization)"
+                            [disabled]="isSaving()" [attr.aria-label]="'Delete ' + organization.name"
+                            title="Delete organization" class="cursor-pointer rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6" />
+                            </svg>
+                          </button>
+
                         </div>
 
                       </td>
@@ -1490,7 +1498,7 @@
       aria-labelledby="create-organization-title"
       class="max-h-[90vh] w-full max-w-xl
              overflow-y-auto rounded-2xl
-             bg-white p-6 shadow-2xl"
+             bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
     >
 
       <div class="mb-6 flex justify-between">
@@ -1712,7 +1720,7 @@
       aria-modal="true"
       aria-labelledby="organization-details-title"
       class="w-full max-w-lg rounded-2xl
-             bg-white p-6 shadow-2xl"
+             bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
     >
 
       <h2
@@ -1762,6 +1770,21 @@
           </label>
 
           <label class="block">
+            Workspace
+            <input formControlName="workspace" class="mt-1 w-full rounded-lg border border-slate-300 p-2" />
+            <span class="text-xs text-slate-500">Changing this changes the workspace used to sign in.</span>
+          </label>
+          <label class="block">
+            Owner name
+            <input formControlName="owner" class="mt-1 w-full rounded-lg border border-slate-300 p-2" />
+          </label>
+          <label class="block">
+            Owner email
+            <input type="email" formControlName="email" class="mt-1 w-full rounded-lg border border-slate-300 p-2" />
+            <span class="text-xs text-slate-500">Changing this changes the owner's login email.</span>
+          </label>
+          <div class="text-xs text-slate-500">ID: {{ organization.id }} · Users: {{ organization.users }} · Registered: {{ organization.registeredDate }}</div>
+          <label class="block">
 
             Organization status
 
@@ -1781,17 +1804,24 @@
 
           </label>
 
-          <button
-            type="submit"
-            [disabled]="isSaving() || editForm.invalid"
-            class="rounded-lg bg-blue-600
-                   px-4 py-2 text-white
-                   disabled:opacity-50"
-          >
-
-            {{ isSaving() ? 'Saving...' : 'Save changes' }}
-
-          </button>
+          <!-- Edit modal actions: keep both buttons in one row -->
+          <div class="flex flex-nowrap items-center justify-end gap-3 pt-4">
+            <button
+              type="button"
+              (click)="closeOrganizationDetails()"
+              [disabled]="isSaving()"
+              class="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 px-4 py-2 disabled:opacity-50"
+            >
+              Close
+            </button>
+            <button
+              type="submit"
+              [disabled]="isSaving() || editForm.invalid"
+              class="shrink-0 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+            >
+              {{ isSaving() ? 'Saving...' : 'Save changes' }}
+            </button>
+          </div>
 
         </form>
 
@@ -1846,20 +1876,19 @@
       }
 
 
-      <!-- Modal Actions -->
-      <div class="mt-6 flex justify-end">
-
-        <button
-          type="button"
-          (click)="closeOrganizationDetails()"
-          [disabled]="isSaving()"
-          class="rounded-lg border border-slate-300
-                 px-4 py-2"
-        >
-          Close
-        </button>
-
-      </div>
+      <!-- View-only modal actions -->
+      @if (!showEditOrganization()) {
+        <div class="mt-6 flex justify-end">
+          <button
+            type="button"
+            (click)="closeOrganizationDetails()"
+            [disabled]="isSaving()"
+            class="rounded-lg border border-slate-300 px-4 py-2"
+          >
+            Close
+          </button>
+        </div>
+      }
 
     </section>
 

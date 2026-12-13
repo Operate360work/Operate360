@@ -264,15 +264,51 @@ class OrganizationSerializer(
 # ORGANIZATION UPDATE
 # ==========================================
 
-class OrganizationUpdateSerializer(
-    serializers.ModelSerializer
-):
+class OrganizationUpdateSerializer(serializers.ModelSerializer):
+    workspace = serializers.RegexField(
+        regex=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", min_length=3, max_length=63,
+        required=False,
+    )
+    owner = serializers.CharField(max_length=150, required=False)
+    email = serializers.EmailField(max_length=254, required=False)
 
     class Meta:
-
         model = Organization
+        fields = ["name", "workspace", "owner", "email", "status"]
 
-        fields = [
-            "name",
-            "status",
-        ]
+    def validate_workspace(self, value):
+        if value == self.instance.workspace:
+            return value
+        # Reuse registration rules, including reserved names and deleted rows.
+        return OrganizationCreateSerializer().validate_workspace(value)
+
+    def validate(self, attrs):
+        if "owner" not in attrs and "email" not in attrs:
+            return attrs
+        membership = self.instance.memberships.select_related("user").filter(
+            role=OrganizationMembership.Role.OWNER, is_del=False, user__is_del=False
+        ).first()
+        if membership is None:
+            raise serializers.ValidationError({"owner": "No existing owner account."})
+        user = membership.user
+        if "email" in attrs:
+            attrs["email"] = attrs["email"].strip().lower()
+            if User.objects.filter(email__iexact=attrs["email"]).exclude(pk=user.pk).exists():
+                raise serializers.ValidationError({"email": "This email is already registered."})
+        changed = attrs.get("owner", user.full_name) != user.full_name or attrs.get("email", user.email) != user.email
+        if changed and (user.is_platform_admin or user.is_superuser or user.is_staff or user.memberships.exclude(organization=self.instance).exists()):
+            raise serializers.ValidationError({"owner": "Shared or privileged user accounts must be edited separately."})
+        self.owner_user = user
+        return attrs
+
+    def update(self, instance, validated_data):
+        owner = validated_data.pop("owner", None)
+        email = validated_data.pop("email", None)
+        if owner is not None or email is not None:
+            user = self.owner_user
+            if owner is not None:
+                user.full_name = owner
+            if email is not None:
+                user.email = email
+            user.save(update_fields=["full_name", "email", "updated_at"])
+        return super().update(instance, validated_data)

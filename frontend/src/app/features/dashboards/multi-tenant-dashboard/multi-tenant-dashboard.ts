@@ -150,6 +150,9 @@ export class MultiTenantDashboard implements OnInit {
         ]
       ],
 
+      workspace: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(63), Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)]],
+      owner: ['', [Validators.required, Validators.maxLength(150)]],
+      email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
       status: [
         'Active' as OrganizationStatus,
         Validators.required
@@ -741,6 +744,9 @@ export class MultiTenantDashboard implements OnInit {
       this.editForm.reset({
 
         name: result.name,
+        workspace: result.workspace,
+        owner: result.owner,
+        email: result.email,
 
         status: result.status
 
@@ -815,6 +821,21 @@ export class MultiTenantDashboard implements OnInit {
   // ==========================================
   // CLOSE ORGANIZATION DETAILS
   // ==========================================
+
+  async deleteOrganization(organization: Organization): Promise<void> {
+    if (this.isSaving() || !window.confirm(`Delete ${organization.name}? It will be hidden and workspace access will be disabled. The data will be retained.`)) return;
+    this.isSaving.set(true);
+    this.dashboardError.set('');
+    try {
+      await this.auth.deleteOrganization(organization.id);
+      this.organizations.update(items => items.filter(item => item.id !== organization.id));
+      await this.loadOrganizations();
+    } catch (error) {
+      this.dashboardError.set(this.auth.getErrorMessage(error, 'Unable to delete organization.'));
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
 
   closeOrganizationDetails(): void {
 

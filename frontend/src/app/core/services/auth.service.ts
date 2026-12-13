@@ -360,7 +360,7 @@ export class AuthService {
 
     data: Partial<Pick<
       Organization,
-      'name' | 'status'
+      'name' | 'workspace' | 'owner' | 'email' | 'status'
     >>
   ) {
 
@@ -386,6 +386,13 @@ export class AuthService {
 
   }
 
+
+  // Soft-delete organization
+  deleteOrganization(id: string): Promise<void> {
+    return firstValueFrom(this.csrf().pipe(
+      switchMap(() => this.http.delete<void>(`${this.api}/admin/organizations/${id}/`))
+    ));
+  }
 
   // Tenant dashboard
 
