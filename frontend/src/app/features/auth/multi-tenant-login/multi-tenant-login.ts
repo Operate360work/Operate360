@@ -5,10 +5,8 @@ import {
 } from '@angular/core';
 
 import {
-  AbstractControl,
   FormBuilder,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators
 } from '@angular/forms';
 
@@ -18,52 +16,9 @@ import {
   AuthService
 } from '../../../core/services/auth.service';
 
-
-// ==========================================
-// CUSTOM VALIDATORS
-// ==========================================
-
-function passwordMatchValidator(
-
-  control: AbstractControl
-
-): ValidationErrors | null {
-
-  const password = control.get('password')?.value;
-
-  const confirmPassword =
-    control.get('confirmPassword')?.value;
-
-  if (!password || !confirmPassword) {
-
-    return null;
-
-  }
-
-  return password === confirmPassword
-
-    ? null
-
-    : { passwordMismatch: true };
-
-}
-
-
-function whitespaceValidator(
-
-  control: AbstractControl
-
-): ValidationErrors | null {
-
-  const value = control.value;
-
-  return typeof value === 'string' && !value.trim()
-
-    ? { whitespace: true }
-
-    : null;
-
-}
+import type {
+  OrganizationLoginRequest
+} from '../../../core/models/auth.model';
 
 
 // ==========================================
@@ -83,6 +38,11 @@ function whitespaceValidator(
 })
 export class MultiTenantLogin {
 
+
+  // ==========================================
+  // DEPENDENCY INJECTION
+  // ==========================================
+
   private readonly fb = inject(FormBuilder);
 
   private readonly router = inject(Router);
@@ -90,32 +50,26 @@ export class MultiTenantLogin {
   private readonly auth = inject(AuthService);
 
 
-  // UI state
-
-  readonly showRegistration = signal(false);
+  // ==========================================
+  // UI STATES
+  // ==========================================
 
   readonly showLoginPassword = signal(false);
 
-  readonly showRegistrationPassword = signal(false);
-
-  readonly showConfirmPassword = signal(false);
-
   readonly isLoggingIn = signal(false);
 
-  readonly isRegistering = signal(false);
 
-
-  // Messages
+  // ==========================================
+  // LOGIN MESSAGES
+  // ==========================================
 
   readonly loginError = signal('');
 
   readonly loginSuccess = signal('');
 
-  readonly registrationError = signal('');
-
 
   // ==========================================
-  // LOGIN FORM
+  // ORGANIZATION LOGIN FORM
   // ==========================================
 
   readonly loginForm = this.fb.nonNullable.group({
@@ -141,8 +95,11 @@ export class MultiTenantLogin {
       '',
 
       [
+
         Validators.required,
+
         Validators.email
+
       ]
 
     ],
@@ -151,7 +108,11 @@ export class MultiTenantLogin {
 
       '',
 
-      [Validators.required]
+      [
+
+        Validators.required
+
+      ]
 
     ],
 
@@ -161,163 +122,12 @@ export class MultiTenantLogin {
 
 
   // ==========================================
-  // REGISTRATION FORM
-  // ==========================================
-
-  readonly registrationForm =
-    this.fb.nonNullable.group({
-
-      organizationName: [
-
-        '',
-
-        [
-
-          Validators.required,
-
-          Validators.maxLength(255),
-
-          whitespaceValidator
-
-        ]
-
-      ],
-
-      workspace: [
-
-        '',
-
-        [
-
-          Validators.required,
-
-          Validators.minLength(3),
-
-          Validators.maxLength(63),
-
-          Validators.pattern(
-            /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-          )
-
-        ]
-
-      ],
-
-      fullName: [
-
-        '',
-
-        [
-
-          Validators.required,
-
-          Validators.maxLength(150),
-
-          whitespaceValidator
-
-        ]
-
-      ],
-
-      email: [
-
-        '',
-
-        [
-
-          Validators.required,
-
-          Validators.email
-
-        ]
-
-      ],
-
-      password: [
-
-        '',
-
-        [
-
-          Validators.required,
-
-          Validators.minLength(8),
-
-          Validators.maxLength(128)
-
-        ]
-
-      ],
-
-      confirmPassword: [
-
-        '',
-
-        [Validators.required]
-
-      ]
-
-    }, {
-
-      validators: passwordMatchValidator
-
-    });
-
-
-  // ==========================================
-  // SWITCH BETWEEN FORMS
-  // ==========================================
-
-  openRegistration(): void {
-
-    if (this.isLoggingIn()) {
-
-      return;
-
-    }
-
-    this.clearMessages();
-
-    this.showLoginPassword.set(false);
-
-    this.showRegistration.set(true);
-
-  }
-
-
-  openLogin(): void {
-
-    if (this.isRegistering()) {
-
-      return;
-
-    }
-
-    this.clearMessages();
-
-    this.showRegistrationPassword.set(false);
-
-    this.showConfirmPassword.set(false);
-
-    this.showRegistration.set(false);
-
-  }
-
-
-  // ==========================================
   // PASSWORD VISIBILITY
   // ==========================================
 
   toggleLoginPassword(): void {
 
-    this.showLoginPassword.update(value => !value);
-
-  }
-
-
-  toggleRegistrationPassword(): void {
-
-    this.showRegistrationPassword.update(
+    this.showLoginPassword.update(
 
       value => !value
 
@@ -326,15 +136,8 @@ export class MultiTenantLogin {
   }
 
 
-  toggleConfirmPassword(): void {
-
-    this.showConfirmPassword.update(value => !value);
-
-  }
-
-
   // ==========================================
-  // VALIDATION HELPERS
+  // LOGIN FIELD VALIDATION
   // ==========================================
 
   isLoginFieldInvalid(
@@ -352,40 +155,9 @@ export class MultiTenantLogin {
   }
 
 
-  isRegistrationFieldInvalid(
-
-    field: keyof typeof this.registrationForm.controls
-
-  ): boolean {
-
-    const control =
-      this.registrationForm.controls[field];
-
-    return control.invalid &&
-
-      (control.touched || control.dirty);
-
-  }
-
-
-  hasPasswordMismatch(): boolean {
-
-    const confirmPassword =
-
-      this.registrationForm.controls.confirmPassword;
-
-    return (
-
-      this.registrationForm.hasError('passwordMismatch')
-
-      &&
-
-      (confirmPassword.touched || confirmPassword.dirty)
-
-    );
-
-  }
-
+  // ==========================================
+  // LOGIN VALIDATION ERROR MESSAGES
+  // ==========================================
 
   getLoginError(
 
@@ -395,51 +167,17 @@ export class MultiTenantLogin {
 
     const control = this.loginForm.controls[field];
 
+
+    // Required field validation
+
     if (control.hasError('required')) {
 
       return 'This field is required.';
 
     }
 
-    if (control.hasError('email')) {
 
-      return 'Enter a valid email address.';
-
-    }
-
-    if (control.hasError('pattern')) {
-
-      return 'Use lowercase letters, numbers and hyphens.';
-
-    }
-
-    return '';
-
-  }
-
-
-  getRegistrationError(
-
-    field: keyof typeof this.registrationForm.controls
-
-  ): string {
-
-    const control =
-      this.registrationForm.controls[field];
-
-    if (
-
-      control.hasError('required')
-
-      ||
-
-      control.hasError('whitespace')
-
-    ) {
-
-      return 'This field is required.';
-
-    }
+    // Email validation
 
     if (control.hasError('email')) {
 
@@ -447,31 +185,15 @@ export class MultiTenantLogin {
 
     }
 
+
+    // Organization workspace validation
+
     if (control.hasError('pattern')) {
 
       return 'Use lowercase letters, numbers and hyphens.';
 
     }
 
-    if (control.hasError('minlength')) {
-
-      const length = control.getError(
-        'minlength'
-      ).requiredLength;
-
-      return `Minimum ${length} characters required.`;
-
-    }
-
-    if (control.hasError('maxlength')) {
-
-      const length = control.getError(
-        'maxlength'
-      ).requiredLength;
-
-      return `Maximum ${length} characters allowed.`;
-
-    }
 
     return '';
 
@@ -481,8 +203,16 @@ export class MultiTenantLogin {
   // ==========================================
   // ORGANIZATION LOGIN
   // ==========================================
+  //
+  // Allows authorized organization users to
+  // access their configured business workspace.
+  //
+  // ==========================================
 
   async onLogin(): Promise<void> {
+
+
+    // Prevent duplicate login requests
 
     if (this.isLoggingIn()) {
 
@@ -490,7 +220,13 @@ export class MultiTenantLogin {
 
     }
 
+
+    // Clear previous login messages
+
     this.clearMessages();
+
+
+    // Validate login form
 
     if (this.loginForm.invalid) {
 
@@ -500,13 +236,23 @@ export class MultiTenantLogin {
 
     }
 
+
+    // Start loading state
+
     this.isLoggingIn.set(true);
 
-    const data = this.loginForm.getRawValue();
 
     try {
 
-      await this.auth.organizationLogin({
+
+      // ======================================
+      // PREPARE LOGIN REQUEST
+      // ======================================
+
+      const data = this.loginForm.getRawValue();
+
+
+      const credentials: OrganizationLoginRequest = {
 
         workspace: data.workspace.trim(),
 
@@ -516,15 +262,107 @@ export class MultiTenantLogin {
 
         rememberMe: data.rememberMe
 
-      });
+      };
 
-      this.loginSuccess.set('Login successful.');
+
+      // ======================================
+      // AUTHENTICATE ORGANIZATION USER
+      // ======================================
+
+      const session = await this.auth.organizationLogin(
+
+        credentials
+
+      );
+
+
+      // ======================================
+      // VERIFY SUCCESSFUL AUTHENTICATION
+      // ======================================
+
+      if (session?.authenticated !== true) {
+
+        this.loginError.set(
+
+          'Unable to authenticate organization account.'
+
+        );
+
+        return;
+
+      }
+
+
+      // ======================================
+      // VERIFY ORGANIZATION ACCESS
+      // ======================================
+
+      if (
+
+        session.scope !== 'organization' ||
+
+        !session.organization ||
+
+        !session.user
+
+      ) {
+
+        this.loginError.set(
+
+          'You are not authorized to access the organization workspace.'
+
+        );
+
+        return;
+
+      }
+
+
+      // ======================================
+      // VERIFY AUTHENTICATED WORKSPACE
+      // ======================================
+
+      if (
+
+        session.organization.workspace !==
+        credentials.workspace
+
+      ) {
+
+        this.loginError.set(
+
+          'The authenticated workspace does not match the requested workspace.'
+
+        );
+
+        return;
+
+      }
+
+
+      // ======================================
+      // SET SUCCESSFUL LOGIN MESSAGE
+      // ======================================
+
+      this.loginSuccess.set(
+
+        'Login successful.'
+
+      );
+
+
+      // ======================================
+      // NAVIGATE TO ORGANIZATION DASHBOARD
+      // ======================================
 
       const navigated = await this.router.navigate([
 
         '/workspace/dashboard'
 
       ]);
+
+
+      // Handle unsuccessful navigation
 
       if (!navigated) {
 
@@ -540,11 +378,22 @@ export class MultiTenantLogin {
 
       }
 
+
+      // ======================================
+      // RESET SENSITIVE FORM DATA
+      // ======================================
+
       this.loginForm.reset();
 
       this.showLoginPassword.set(false);
 
+
     } catch (error) {
+
+
+      // ======================================
+      // CENTRALIZED API ERROR HANDLING
+      // ======================================
 
       this.loginSuccess.set('');
 
@@ -560,121 +409,17 @@ export class MultiTenantLogin {
 
       );
 
+
     } finally {
+
+
+      // ======================================
+      // RESTORE UI STATE
+      // ======================================
 
       this.isLoggingIn.set(false);
 
     }
-
-  }
-
-
-  // ==========================================
-  // ORGANIZATION REGISTRATION
-  // ==========================================
-
-  async onRegister(): Promise<void> {
-
-    if (this.isRegistering()) {
-
-      return;
-
-    }
-
-    this.registrationError.set('');
-
-    if (this.registrationForm.invalid) {
-
-      this.registrationForm.markAllAsTouched();
-
-      return;
-
-    }
-
-    this.isRegistering.set(true);
-
-    const data = this.registrationForm.getRawValue();
-
-    try {
-
-      await this.auth.registerOrganization({
-
-        organizationName: data.organizationName.trim(),
-
-        workspace: data.workspace.trim(),
-
-        fullName: data.fullName.trim(),
-
-        email: data.email.trim().toLowerCase(),
-
-        password: data.password,
-
-        confirmPassword: data.confirmPassword
-
-      });
-
-      this.registrationForm.reset();
-
-      this.showRegistrationPassword.set(false);
-
-      this.showConfirmPassword.set(false);
-
-      this.loginForm.reset({
-
-        workspace: data.workspace.trim(),
-
-        email: data.email.trim().toLowerCase(),
-
-        password: '',
-
-        rememberMe: false
-
-      });
-
-      this.showRegistration.set(false);
-
-      this.loginSuccess.set(
-
-        'Organization created successfully. Please sign in.'
-
-      );
-
-    } catch (error) {
-
-      this.registrationError.set(
-
-        this.auth.getErrorMessage(
-
-          error,
-
-          'Unable to create organization.'
-
-        )
-
-      );
-
-    } finally {
-
-      this.isRegistering.set(false);
-
-    }
-
-  }
-
-
-  // ==========================================
-  // ADMINISTRATOR LOGIN NAVIGATION
-  // ==========================================
-
-  async openAdminLogin(): Promise<void> {
-
-    if (this.isLoggingIn()) {
-
-      return;
-
-    }
-
-    await this.router.navigate(['/admin/login']);
 
   }
 
@@ -697,7 +442,7 @@ export class MultiTenantLogin {
 
 
   // ==========================================
-  // COMMON HELPERS
+  // COMMON MESSAGE HELPERS
   // ==========================================
 
   private clearMessages(): void {
@@ -705,8 +450,6 @@ export class MultiTenantLogin {
     this.loginError.set('');
 
     this.loginSuccess.set('');
-
-    this.registrationError.set('');
 
   }
 

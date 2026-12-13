@@ -1,4 +1,3 @@
-
 import {
   Component,
   computed,
@@ -21,11 +20,34 @@ import {
   SidebarProfile
 } from '../../../shared/reusable-components/side-navigation-bar/side-navigation-bar';
 
+
+// ==========================================
+// SERVICE IMPORTS
+// ==========================================
+
 import {
-  AuthService,
-  Organization,
-  OrganizationStatus
+  AuthService
 } from '../../../core/services/auth.service';
+
+import {
+  ApiService
+} from '../../../core/services/api.service';
+
+import {
+  OrganizationService
+} from '../../../core/services/organization.service';
+
+
+// ==========================================
+// MODEL IMPORTS
+// ==========================================
+
+import type {
+  Organization,
+  OrganizationStatus,
+  OrganizationCreateRequest,
+  OrganizationUpdateRequest
+} from '../../../core/models/organizations.model';
 
 
 // ==========================================
@@ -33,24 +55,47 @@ import {
 // ==========================================
 
 @Component({
+
   selector: 'app-multi-tenant-dashboard',
-  imports: [SideNavigationBar, ReactiveFormsModule],
+
+  imports: [
+    SideNavigationBar,
+    ReactiveFormsModule
+  ],
+
   templateUrl: './multi-tenant-dashboard.html',
+
   styleUrl: './multi-tenant-dashboard.css'
+
 })
 export class MultiTenantDashboard implements OnInit {
+
+
+  // ==========================================
+  // DEPENDENCY INJECTION
+  // ==========================================
+
+  private readonly auth = inject(AuthService);
+
+  private readonly api = inject(ApiService);
+
+  private readonly organizationService =
+    inject(OrganizationService);
+
+  private readonly router = inject(Router);
+
+  private readonly fb = inject(FormBuilder);
+
+
+  // ==========================================
+  // SIDEBAR STATES
+  // ==========================================
 
   readonly sidebarCollapsed = signal(false);
 
   readonly mobileSidebarOpen = signal(false);
 
   readonly activeMenu = signal('dashboard');
-
-  private readonly auth = inject(AuthService);
-
-  private readonly router = inject(Router);
-
-  private readonly fb = inject(FormBuilder);
 
 
   // ==========================================
@@ -150,9 +195,35 @@ export class MultiTenantDashboard implements OnInit {
         ]
       ],
 
-      workspace: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(63), Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)]],
-      owner: ['', [Validators.required, Validators.maxLength(150)]],
-      email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+      workspace: [
+        '',
+        [
+          Validators.required,
+          Validators.minLength(3),
+          Validators.maxLength(63),
+          Validators.pattern(
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+          )
+        ]
+      ],
+
+      owner: [
+        '',
+        [
+          Validators.required,
+          Validators.maxLength(150)
+        ]
+      ],
+
+      email: [
+        '',
+        [
+          Validators.required,
+          Validators.email,
+          Validators.maxLength(254)
+        ]
+      ],
+
       status: [
         'Active' as OrganizationStatus,
         Validators.required
@@ -178,6 +249,7 @@ export class MultiTenantDashboard implements OnInit {
       id: 'organizations',
       label: 'Organizations',
       icon: 'building',
+
       children: [
 
         {
@@ -198,6 +270,7 @@ export class MultiTenantDashboard implements OnInit {
           id: 'organization-status',
           label: 'Organization status',
           icon: 'folder',
+
           children: [
 
             {
@@ -222,15 +295,18 @@ export class MultiTenantDashboard implements OnInit {
             }
 
           ]
+
         }
 
       ]
+
     },
 
     {
       id: 'users',
       label: 'Users',
       icon: 'users',
+
       children: [
 
         {
@@ -244,6 +320,7 @@ export class MultiTenantDashboard implements OnInit {
           id: 'roles-permissions',
           label: 'Roles & permissions',
           icon: 'settings',
+
           children: [
 
             {
@@ -261,15 +338,18 @@ export class MultiTenantDashboard implements OnInit {
             }
 
           ]
+
         }
 
       ]
+
     },
 
     {
       id: 'subscriptions',
       label: 'Subscriptions',
       icon: 'credit-card',
+
       children: [
 
         {
@@ -287,6 +367,7 @@ export class MultiTenantDashboard implements OnInit {
         }
 
       ]
+
     },
 
     {
@@ -334,7 +415,8 @@ export class MultiTenantDashboard implements OnInit {
   // ORGANIZATION DATA
   // ==========================================
 
-  readonly organizations = signal<Organization[]>([]);
+  readonly organizations =
+    signal<Organization[]>([]);
 
 
   // ==========================================
@@ -342,25 +424,42 @@ export class MultiTenantDashboard implements OnInit {
   // ==========================================
 
   readonly totalOrganizations = computed(
+
     () => this.organizations().length
+
   );
+
 
   readonly activeOrganizations = computed(
+
     () => this.organizations().filter(
+
       org => org.status === 'Active'
+
     ).length
+
   );
+
 
   readonly pendingOrganizations = computed(
+
     () => this.organizations().filter(
+
       org => org.status === 'Pending'
+
     ).length
+
   );
 
+
   readonly suspendedOrganizations = computed(
+
     () => this.organizations().filter(
+
       org => org.status === 'Suspended'
+
     ).length
+
   );
 
 
@@ -370,21 +469,32 @@ export class MultiTenantDashboard implements OnInit {
 
   readonly filteredOrganizations = computed(() => {
 
-    const search = this.searchQuery().trim().toLowerCase();
+    const search =
+      this.searchQuery().trim().toLowerCase();
 
     const status = this.statusFilter();
+
 
     return this.organizations().filter(org => {
 
       const matchesSearch =
+
         org.name.toLowerCase().includes(search) ||
+
         org.workspace.toLowerCase().includes(search) ||
+
         org.owner.toLowerCase().includes(search) ||
+
         org.email.toLowerCase().includes(search) ||
+
         org.id.toLowerCase().includes(search);
 
+
       const matchesStatus =
-        status === 'All' || org.status === status;
+
+        status === 'All' ||
+        org.status === status;
+
 
       return matchesSearch && matchesStatus;
 
@@ -405,13 +515,25 @@ export class MultiTenantDashboard implements OnInit {
 
     this.dashboardError.set('');
 
+
     try {
 
+
+      // ======================================
+      // GET CURRENT ADMINISTRATOR SESSION
+      // ======================================
+
       const session = await this.auth.getSession();
+
+
+      // ======================================
+      // UPDATE SIDEBAR PROFILE
+      // ======================================
 
       if (session.user) {
 
         const name = session.user.fullName;
+
 
         this.sidebarProfile = {
 
@@ -431,15 +553,24 @@ export class MultiTenantDashboard implements OnInit {
 
       }
 
+
+      // ======================================
+      // LOAD ORGANIZATIONS
+      // ======================================
+
       await this.loadOrganizations();
+
 
     } catch (error) {
 
       this.organizationsLoadFailed.set(true);
 
       this.dashboardError.set(
-        this.auth.getErrorMessage(error)
+
+        this.api.getErrorMessage(error)
+
       );
+
 
     } finally {
 
@@ -462,12 +593,19 @@ export class MultiTenantDashboard implements OnInit {
 
     this.dashboardError.set('');
 
+
     try {
 
+
+      // Fetch organizations using OrganizationService
+
       const organizations =
-        await this.auth.getOrganizations();
+
+        await this.organizationService.getOrganizations();
+
 
       this.organizations.set(organizations);
+
 
     } catch (error) {
 
@@ -475,12 +613,16 @@ export class MultiTenantDashboard implements OnInit {
 
       this.dashboardError.set(
 
-        this.auth.getErrorMessage(
+        this.api.getErrorMessage(
+
           error,
+
           'Unable to load organizations.'
+
         )
 
       );
+
 
     } finally {
 
@@ -497,14 +639,22 @@ export class MultiTenantDashboard implements OnInit {
 
   toggleSidebar(): void {
 
-    this.sidebarCollapsed.update(value => !value);
+    this.sidebarCollapsed.update(
+
+      value => !value
+
+    );
 
   }
 
 
   toggleMobileSidebar(): void {
 
-    this.mobileSidebarOpen.update(value => !value);
+    this.mobileSidebarOpen.update(
+
+      value => !value
+
+    );
 
   }
 
@@ -516,9 +666,14 @@ export class MultiTenantDashboard implements OnInit {
   }
 
 
+  // ==========================================
+  // SIDEBAR MENU SELECTION
+  // ==========================================
+
   onMenuSelected(item: NavigationItem): void {
 
     this.activeMenu.set(item.id);
+
 
     switch (item.id) {
 
@@ -530,11 +685,13 @@ export class MultiTenantDashboard implements OnInit {
 
         break;
 
+
       case 'add-organization':
 
         this.addOrganization();
 
         break;
+
 
       case 'active-organizations':
 
@@ -542,11 +699,13 @@ export class MultiTenantDashboard implements OnInit {
 
         break;
 
+
       case 'pending-organizations':
 
         this.statusFilter.set('Pending');
 
         break;
+
 
       case 'suspended-organizations':
 
@@ -587,6 +746,10 @@ export class MultiTenantDashboard implements OnInit {
   }
 
 
+  // ==========================================
+  // CLOSE CREATE ORGANIZATION FORM
+  // ==========================================
+
   closeCreateOrganization(): void {
 
     if (this.isSaving()) {
@@ -594,6 +757,7 @@ export class MultiTenantDashboard implements OnInit {
       return;
 
     }
+
 
     this.showCreateOrganization.set(false);
 
@@ -610,43 +774,65 @@ export class MultiTenantDashboard implements OnInit {
 
   async createOrganization(): Promise<void> {
 
+
+    // Prevent duplicate submissions
+
     if (this.isSaving()) {
 
       return;
 
     }
 
+
     this.organizationError.set('');
+
+
+    // Validate organization form
 
     if (this.organizationForm.invalid) {
 
       this.organizationForm.markAllAsTouched();
 
       this.organizationError.set(
+
         'Please complete all fields correctly.'
+
       );
 
       return;
 
     }
 
+
     const data = this.organizationForm.getRawValue();
+
+
+    // Validate password confirmation
 
     if (data.password !== data.confirmPassword) {
 
       this.organizationError.set(
+
         'Passwords do not match.'
+
       );
 
       return;
 
     }
 
+
     this.isSaving.set(true);
+
 
     try {
 
-      await this.auth.createOrganization({
+
+      // ======================================
+      // PREPARE CREATE ORGANIZATION REQUEST
+      // ======================================
+
+      const payload: OrganizationCreateRequest = {
 
         organizationName: data.organizationName.trim(),
 
@@ -660,24 +846,46 @@ export class MultiTenantDashboard implements OnInit {
 
         confirmPassword: data.confirmPassword
 
-      });
+      };
+
+
+      // ======================================
+      // CREATE ORGANIZATION USING SERVICE
+      // ======================================
+
+      await this.organizationService.createOrganization(
+
+        payload
+
+      );
+
+
+      // Close modal and reset form
 
       this.showCreateOrganization.set(false);
 
       this.organizationForm.reset();
 
+
+      // Refresh organization list
+
       await this.loadOrganizations();
+
 
     } catch (error) {
 
       this.organizationError.set(
 
-        this.auth.getErrorMessage(
+        this.api.getErrorMessage(
+
           error,
+
           'Unable to create organization.'
+
         )
 
       );
+
 
     } finally {
 
@@ -693,16 +901,28 @@ export class MultiTenantDashboard implements OnInit {
   // ==========================================
 
   async viewOrganization(
+
     organization: Organization
+
   ): Promise<void> {
+
 
     this.dashboardError.set('');
 
+
     try {
 
-      const result = await this.auth.getOrganization(
-        organization.id
-      );
+
+      // Fetch organization details
+
+      const result =
+
+        await this.organizationService.getOrganization(
+
+          organization.id
+
+        );
+
 
       this.selectedOrganization.set(result);
 
@@ -710,10 +930,13 @@ export class MultiTenantDashboard implements OnInit {
 
       this.organizationError.set('');
 
+
     } catch (error) {
 
       this.dashboardError.set(
-        this.auth.getErrorMessage(error)
+
+        this.api.getErrorMessage(error)
+
       );
 
     }
@@ -726,38 +949,60 @@ export class MultiTenantDashboard implements OnInit {
   // ==========================================
 
   async editOrganization(
+
     organization: Organization
+
   ): Promise<void> {
+
 
     this.dashboardError.set('');
 
+
     try {
 
-      const result = await this.auth.getOrganization(
-        organization.id
-      );
+
+      // Fetch latest organization details
+
+      const result =
+
+        await this.organizationService.getOrganization(
+
+          organization.id
+
+        );
+
 
       this.selectedOrganization.set(result);
 
       this.organizationError.set('');
 
+
+      // Populate edit form
+
       this.editForm.reset({
 
         name: result.name,
+
         workspace: result.workspace,
+
         owner: result.owner,
+
         email: result.email,
 
         status: result.status
 
       });
 
+
       this.showEditOrganization.set(true);
+
 
     } catch (error) {
 
       this.dashboardError.set(
-        this.auth.getErrorMessage(error)
+
+        this.api.getErrorMessage(error)
+
       );
 
     }
@@ -771,43 +1016,172 @@ export class MultiTenantDashboard implements OnInit {
 
   async updateOrganization(): Promise<void> {
 
+
     const organization = this.selectedOrganization();
 
+
     if (
+
       !organization ||
+
       this.editForm.invalid ||
+
       this.isSaving()
+
     ) {
 
       return;
 
     }
 
+
     this.isSaving.set(true);
 
     this.organizationError.set('');
 
+
     try {
 
-      await this.auth.updateOrganization(
+
+      // ======================================
+      // PREPARE UPDATE ORGANIZATION REQUEST
+      // ======================================
+
+      const payload: OrganizationUpdateRequest =
+
+        this.editForm.getRawValue();
+
+
+      // ======================================
+      // UPDATE ORGANIZATION USING SERVICE
+      // ======================================
+
+      await this.organizationService.updateOrganization(
 
         organization.id,
 
-        this.editForm.getRawValue()
+        payload
 
       );
+
+
+      // Close organization details
 
       this.selectedOrganization.set(null);
 
       this.showEditOrganization.set(false);
 
+
+      // Refresh organization list
+
       await this.loadOrganizations();
+
 
     } catch (error) {
 
       this.organizationError.set(
-        this.auth.getErrorMessage(error)
+
+        this.api.getErrorMessage(error)
+
       );
+
+
+    } finally {
+
+      this.isSaving.set(false);
+
+    }
+
+  }
+
+
+  // ==========================================
+  // DELETE ORGANIZATION
+  // ==========================================
+
+  async deleteOrganization(
+
+    organization: Organization
+
+  ): Promise<void> {
+
+
+    // Prevent duplicate operations
+
+    if (this.isSaving()) {
+
+      return;
+
+    }
+
+
+    // Confirm organization deletion
+
+    const confirmed = window.confirm(
+
+      `Delete ${organization.name}? It will be hidden and workspace access will be disabled. The data will be retained.`
+
+    );
+
+
+    if (!confirmed) {
+
+      return;
+
+    }
+
+
+    this.isSaving.set(true);
+
+    this.dashboardError.set('');
+
+
+    try {
+
+
+      // ======================================
+      // DELETE ORGANIZATION USING SERVICE
+      // ======================================
+
+      await this.organizationService.deleteOrganization(
+
+        organization.id
+
+      );
+
+
+      // Remove organization from local state
+
+      this.organizations.update(
+
+        items => items.filter(
+
+          item => item.id !== organization.id
+
+        )
+
+      );
+
+
+      // Refresh organization list
+
+      await this.loadOrganizations();
+
+
+    } catch (error) {
+
+      this.dashboardError.set(
+
+        this.api.getErrorMessage(
+
+          error,
+
+          'Unable to delete organization.'
+
+        )
+
+      );
+
 
     } finally {
 
@@ -822,28 +1196,15 @@ export class MultiTenantDashboard implements OnInit {
   // CLOSE ORGANIZATION DETAILS
   // ==========================================
 
-  async deleteOrganization(organization: Organization): Promise<void> {
-    if (this.isSaving() || !window.confirm(`Delete ${organization.name}? It will be hidden and workspace access will be disabled. The data will be retained.`)) return;
-    this.isSaving.set(true);
-    this.dashboardError.set('');
-    try {
-      await this.auth.deleteOrganization(organization.id);
-      this.organizations.update(items => items.filter(item => item.id !== organization.id));
-      await this.loadOrganizations();
-    } catch (error) {
-      this.dashboardError.set(this.auth.getErrorMessage(error, 'Unable to delete organization.'));
-    } finally {
-      this.isSaving.set(false);
-    }
-  }
-
   closeOrganizationDetails(): void {
+
 
     if (this.isSaving()) {
 
       return;
 
     }
+
 
     this.selectedOrganization.set(null);
 
@@ -860,19 +1221,34 @@ export class MultiTenantDashboard implements OnInit {
 
   async logout(): Promise<void> {
 
+
     try {
+
+
+      // Logout using AuthService
 
       await this.auth.logout();
 
-      await this.router.navigate(['/admin/login']);
+
+      // Navigate to administrator login
+
+      await this.router.navigate([
+
+        '/admin/login'
+
+      ]);
+
 
     } catch (error) {
 
       this.dashboardError.set(
 
-        this.auth.getErrorMessage(
+        this.api.getErrorMessage(
+
           error,
+
           'Unable to log out.'
+
         )
 
       );
