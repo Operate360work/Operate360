@@ -2,7 +2,9 @@ import { Routes } from '@angular/router';
 
 import {
   adminGuard,
-  organizationGuard
+  organizationGuard,
+  userGuard,
+  loginSessionGuard
 } from './core/guards/auth.guard';
 
 
@@ -27,6 +29,7 @@ export const routes: Routes = [
 
   {
     path: 'login',
+    canActivate: [loginSessionGuard],
 
     loadComponent: () =>
 
@@ -57,6 +60,8 @@ export const routes: Routes = [
 
       {
         path: 'login',
+        canActivate: [loginSessionGuard],
+        data: { adminLogin: true },
 
         loadComponent: () =>
 
@@ -87,7 +92,7 @@ export const routes: Routes = [
 
   // ==========================================
   // PARTNER PORTAL
-  // TEMPORARY - WITHOUT API AUTHENTICATION
+  // AUTHENTICATED PARTNER PORTAL
   // ==========================================
 
   {
@@ -106,7 +111,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
 
-        // TODO: Add partnerGuard after API integration
+        canActivate: [userGuard],
 
         loadComponent: () =>
 
@@ -160,6 +165,18 @@ export const routes: Routes = [
   // FALLBACK ROUTE
   // ==========================================
 
+  {
+    path: 'user/login',
+    canActivate: [loginSessionGuard],
+    data: { userLogin: true },
+    loadComponent: () => import('./features/auth/multi-tenant-login/multi-tenant-login').then(m => m.MultiTenantLogin),
+    title: 'User Login | Operate360'
+  },
+  {
+    path: 'user/dashboard',
+    redirectTo: 'partner/dashboard',
+    pathMatch: 'full'
+  },
   {
     path: '**',
 

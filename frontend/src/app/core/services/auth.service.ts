@@ -97,6 +97,10 @@ export class AuthService {
   // PUBLIC ORGANIZATION REGISTRATION
   // ==========================================
 
+  userLogin(data: OrganizationLoginRequest): Promise<AuthSession> {
+    return this.api.post<AuthSession>('/auth/user/login/', data);
+  }
+
   registerOrganization(
     data: OrganizationCreateRequest
   ): Promise<unknown> {
