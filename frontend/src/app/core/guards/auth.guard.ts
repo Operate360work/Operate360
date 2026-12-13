@@ -68,7 +68,8 @@ export const organizationGuard: CanActivateFn =
 
         session.scope === 'organization' &&
 
-        session.organization?.status === 'Active'
+        session.organization?.status === 'Active' &&
+        ['Owner', 'Admin'].includes(session.organization.role)
 
       ) {
 
@@ -98,13 +99,18 @@ export const loginSessionGuard: CanActivateFn = async (route) => {
     const session = await auth.getSession();
 
     if (session.authenticated) {
-      if (session.scope === 'platform' && session.user?.isPlatformAdmin) {
+      if (adminLogin && session.scope === 'platform' && session.user?.isPlatformAdmin) {
         return router.createUrlTree(['/admin/dashboard']);
       }
 
-      if (!adminLogin && session.scope === 'organization' &&
-          session.organization?.status === 'Active') {
-        return router.createUrlTree(['/workspace/dashboard']);
+      if (session.scope === 'organization' && session.organization?.status === 'Active') {
+        const role = session.organization.role;
+        if (!adminLogin && ['Owner', 'Admin'].includes(role)) {
+          return router.createUrlTree(['/workspace/dashboard']);
+        }
+        if (adminLogin && ['Manager', 'Employee'].includes(role)) {
+          return router.createUrlTree(['/partner/dashboard']);
+        }
       }
     }
   } catch {
@@ -112,4 +118,17 @@ export const loginSessionGuard: CanActivateFn = async (route) => {
   }
 
   return true;
+};
+
+
+export const userGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  try {
+    const session = await auth.getSession();
+    if (session.authenticated && session.scope === 'organization' &&
+        session.organization?.status === 'Active' &&
+        ['Manager', 'Employee'].includes(session.organization.role)) return true;
+  } catch { /* Fail closed. */ }
+  return router.createUrlTree(['/admin/login']);
 };

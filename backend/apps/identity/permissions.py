@@ -89,3 +89,10 @@ class IsOrganizationAdministrator(
             "Owner",
             "Admin",
         ]
+
+class IsBusinessUser(IsOrganizationMember):
+    message = "Manager or employee access is required."
+
+    def has_permission(self, request, view):
+        return (super().has_permission(request, view)
+                and request.membership.role in ("Manager", "Employee"))

@@ -256,7 +256,7 @@ export class AdminLogin {
   // LOGIN FORM FACTORY
   // ========================================
 
-  private createLoginForm() {
+  private createLoginForm(isPartner = false) {
 
     return this.fb.nonNullable.group({
 
@@ -280,14 +280,13 @@ export class AdminLogin {
 
         [
 
-          Validators.required,
-
-          Validators.minLength(8)
+          Validators.required
 
         ]
 
       ],
 
+      workspace: ['', isPartner ? [Validators.required] : []],
       rememberMe: [false]
 
     });
@@ -306,7 +305,7 @@ export class AdminLogin {
   // IMPLEMENTATION PARTNER LOGIN FORM
   // ========================================
 
-  readonly partnerLoginForm = this.createLoginForm();
+  readonly partnerLoginForm = this.createLoginForm(true);
 
 
   // ========================================
@@ -501,7 +500,7 @@ export class AdminLogin {
 
         portal,
 
-        credentials
+        credentials, data.workspace.trim()
 
       );
 
@@ -596,7 +595,8 @@ export class AdminLogin {
 
     portal: LoginPortal,
 
-    credentials: AdminLoginRequest
+    credentials: AdminLoginRequest,
+    workspace: string
 
   ): Promise<boolean> {
 
@@ -665,49 +665,20 @@ export class AdminLogin {
       // IMPLEMENTATION PARTNER LOGIN
       // ====================================
       //
-      // Temporary hardcoded authentication.
-      //
-      // Replace this block with partnerLogin()
-      // from AuthService after API integration.
+      // Authenticate against the existing user login API.
       //
       // ====================================
 
       case 'partner': {
 
 
-        // Validate temporary partner credentials
-
-        const emailMatched =
-
-          credentials.email.trim().toLowerCase() ===
-
-          DUMMY_PARTNER.email.toLowerCase();
-
-
-        const passwordMatched =
-
-          credentials.password === DUMMY_PARTNER.password;
-
-
-        // Handle invalid partner credentials
-
-        if (!emailMatched || !passwordMatched) {
-
-          this.loginError.set(
-
-            'Invalid email or password.'
-
-          );
-
+        const session = await this.auth.userLogin({ ...credentials, workspace });
+        if (!session.authenticated || session.scope !== 'organization' ||
+            session.organization?.workspace !== workspace ||
+            !['Manager', 'Employee'].includes(session.organization.role)) {
+          this.loginError.set('You are not authorized to access the partner portal.');
           return false;
-
         }
-
-
-        // Authentication successful.
-        //
-        // Dashboard navigation is handled
-        // by the unified onSubmit() method.
 
         return true;
 
@@ -731,21 +702,3 @@ export class AdminLogin {
 }
 
 
-// ==========================================
-// TEMPORARY PARTNER LOGIN CREDENTIALS
-// DEVELOPMENT AND TESTING ONLY
-//
-// DELETE AFTER PARTNER API INTEGRATION
-// ==========================================
-
-const DUMMY_PARTNER = {
-
-  email: 'rahul.sharma@infosys.com',
-
-  password: 'Infosys@123'
-
-};
-
-// ==========================================
-// END TEMPORARY PARTNER LOGIN CREDENTIALS
-// ==========================================
