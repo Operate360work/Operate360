@@ -13,13 +13,9 @@ import {
 
 import { Router } from '@angular/router';
 
-import {
-  AuthService
-} from '../../../core/services/auth.service';
+import { AuthService } from '../../../../core/services/auth.service';
 
-import type {
-  AdminLoginRequest
-} from '../../../core/models/auth.model';
+import type { AdminLoginRequest } from '../../../../core/services/auth.service';
 
 
 // ==========================================
@@ -256,7 +252,7 @@ export class AdminLogin {
   // LOGIN FORM FACTORY
   // ========================================
 
-  private createLoginForm(isPartner = false) {
+  private createLoginForm() {
 
     return this.fb.nonNullable.group({
 
@@ -280,13 +276,14 @@ export class AdminLogin {
 
         [
 
-          Validators.required
+          Validators.required,
+
+          Validators.minLength(8)
 
         ]
 
       ],
 
-      workspace: ['', isPartner ? [Validators.required] : []],
       rememberMe: [false]
 
     });
@@ -305,7 +302,7 @@ export class AdminLogin {
   // IMPLEMENTATION PARTNER LOGIN FORM
   // ========================================
 
-  readonly partnerLoginForm = this.createLoginForm(true);
+  readonly partnerLoginForm = this.createLoginForm();
 
 
   // ========================================
@@ -500,7 +497,7 @@ export class AdminLogin {
 
         portal,
 
-        credentials, data.workspace.trim()
+        credentials
 
       );
 
@@ -595,8 +592,7 @@ export class AdminLogin {
 
     portal: LoginPortal,
 
-    credentials: AdminLoginRequest,
-    workspace: string
+    credentials: AdminLoginRequest
 
   ): Promise<boolean> {
 
@@ -665,20 +661,49 @@ export class AdminLogin {
       // IMPLEMENTATION PARTNER LOGIN
       // ====================================
       //
-      // Authenticate against the existing user login API.
+      // Temporary hardcoded authentication.
+      //
+      // Replace this block with partnerLogin()
+      // from AuthService after API integration.
       //
       // ====================================
 
       case 'partner': {
 
 
-        const session = await this.auth.userLogin({ ...credentials, workspace });
-        if (!session.authenticated || session.scope !== 'organization' ||
-            session.organization?.workspace !== workspace ||
-            !['Manager', 'Employee'].includes(session.organization.role)) {
-          this.loginError.set('You are not authorized to access the partner portal.');
+        // Validate temporary partner credentials
+
+        const emailMatched =
+
+          credentials.email.trim().toLowerCase() ===
+
+          DUMMY_PARTNER.email.toLowerCase();
+
+
+        const passwordMatched =
+
+          credentials.password === DUMMY_PARTNER.password;
+
+
+        // Handle invalid partner credentials
+
+        if (!emailMatched || !passwordMatched) {
+
+          this.loginError.set(
+
+            'Invalid email or password.'
+
+          );
+
           return false;
+
         }
+
+
+        // Authentication successful.
+        //
+        // Dashboard navigation is handled
+        // by the unified onSubmit() method.
 
         return true;
 
@@ -702,3 +727,21 @@ export class AdminLogin {
 }
 
 
+// ==========================================
+// TEMPORARY PARTNER LOGIN CREDENTIALS
+// DEVELOPMENT AND TESTING ONLY
+//
+// DELETE AFTER PARTNER API INTEGRATION
+// ==========================================
+
+const DUMMY_PARTNER = {
+
+  email: 'rahul.sharma@infosys.com',
+
+  password: 'Infosys@123'
+
+};
+
+// ==========================================
+// END TEMPORARY PARTNER LOGIN CREDENTIALS
+// ==========================================

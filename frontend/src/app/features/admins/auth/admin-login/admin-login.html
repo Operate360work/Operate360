@@ -623,18 +623,6 @@
               >
 
 
-                @if (portal.id === 'partner') {
-                  <div>
-                    <label for="partner-workspace" class="block text-sm font-medium text-slate-700">Workspace</label>
-                    <input id="partner-workspace" formControlName="workspace" autocomplete="organization"
-                      placeholder="Enter your workspace code"
-                      class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
-                    @if (form.controls.workspace.invalid && (form.controls.workspace.touched || submitted())) {
-                      <p class="text-xs text-red-600">Workspace is required.</p>
-                    }
-                  </div>
-                }
-
                 <!-- =============================== -->
                 <!-- EMAIL FIELD                     -->
                 <!-- =============================== -->

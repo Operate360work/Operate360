@@ -1,0 +1,1873 @@
+
+<aside
+  class="flex w-full min-w-0 flex-col overflow-hidden
+         rounded-xl border border-slate-200
+         bg-white shadow-sm"
+>
+
+  <!-- ================================================== -->
+  <!-- PANEL HEADER                                       -->
+  <!-- ================================================== -->
+
+  <header class="shrink-0 border-b border-slate-200 p-4">
+
+    <div class="flex items-center gap-3">
+
+      <div
+        class="flex h-10 w-10 shrink-0 items-center
+               justify-center rounded-lg
+               bg-blue-50 text-blue-600"
+      >
+
+        <svg
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16M4 12h16M4 18h16" />
+          <circle cx="8" cy="6" r="2" fill="white" />
+          <circle cx="16" cy="12" r="2" fill="white" />
+          <circle cx="10" cy="18" r="2" fill="white" />
+        </svg>
+
+      </div>
+
+      <div class="min-w-0">
+
+        <h2 class="text-sm font-bold text-slate-900">
+          Properties
+        </h2>
+
+        <p class="mt-0.5 text-xs text-slate-500">
+          Configure your form elements.
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- PANEL TABS -->
+
+    <div class="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+
+      <button
+        type="button"
+        class="rounded-md px-3 py-2 text-xs
+               font-semibold transition"
+        [class.bg-white]="activeTab() === 'node'"
+        [class.shadow-sm]="activeTab() === 'node'"
+        [class.text-blue-600]="activeTab() === 'node'"
+        [class.text-slate-500]="activeTab() !== 'node'"
+        [attr.aria-pressed]="activeTab() === 'node'"
+        (click)="activeTab.set('node')"
+      >
+        Element
+      </button>
+
+      <button
+        type="button"
+        class="rounded-md px-3 py-2 text-xs
+               font-semibold transition"
+        [class.bg-white]="activeTab() === 'form'"
+        [class.shadow-sm]="activeTab() === 'form'"
+        [class.text-blue-600]="activeTab() === 'form'"
+        [class.text-slate-500]="activeTab() !== 'form'"
+        [attr.aria-pressed]="activeTab() === 'form'"
+        (click)="activeTab.set('form')"
+      >
+        Form
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- ================================================== -->
+  <!-- SCROLLABLE CONTENT                                 -->
+  <!-- ================================================== -->
+
+  <div
+    class="min-h-0 flex-1 overflow-y-auto
+           overscroll-contain p-4
+           xl:max-h-[calc(100vh-250px)]"
+  >
+
+
+    <!-- LOCAL CONFIGURATION ERRORS -->
+
+    @if (error(); as message) {
+
+      <div
+        role="alert"
+        class="mb-4 flex items-start justify-between
+               gap-2 rounded-lg border border-red-200
+               bg-red-50 p-3 text-xs text-red-700"
+      >
+
+        <p class="min-w-0 break-words leading-relaxed">
+          {{ message }}
+        </p>
+
+        <button
+          type="button"
+          aria-label="Dismiss error"
+          class="shrink-0 rounded px-1 font-bold hover:bg-red-100"
+          (click)="clearError()"
+        >
+          ×
+        </button>
+
+      </div>
+
+    }
+
+
+    <fieldset
+      [disabled]="disabled()"
+      class="min-w-0 space-y-6 border-0 p-0
+             disabled:opacity-60"
+    >
+
+
+      <!-- ============================================== -->
+      <!-- ELEMENT PROPERTIES                             -->
+      <!-- ============================================== -->
+
+      @if (activeTab() === 'node') {
+
+        @if (selectedNode(); as node) {
+
+
+          <!-- SELECTED NODE INFORMATION -->
+
+          <div class="rounded-lg border border-blue-100 bg-blue-50 p-3">
+
+            <p
+              class="text-[10px] font-bold uppercase
+                     tracking-wider text-blue-500"
+            >
+              Selected Element
+            </p>
+
+            <h3 class="mt-1 break-words text-sm font-bold text-blue-900">
+              {{ node.label }}
+            </h3>
+
+            <p class="mt-1 text-xs text-blue-600">
+              {{ getNodeTypeLabel(node) }}
+            </p>
+
+          </div>
+
+
+          <!-- ========================================== -->
+          <!-- GENERAL PROPERTIES                         -->
+          <!-- ========================================== -->
+
+          <section class="space-y-4">
+
+            <h3
+              class="text-[11px] font-bold uppercase
+                     tracking-wider text-slate-400"
+            >
+              General Properties
+            </h3>
+
+
+            <!-- LABEL -->
+
+            <label class="block space-y-1.5">
+
+              <span class="block text-xs font-semibold text-slate-700">
+                Element Label
+              </span>
+
+              <input
+                #nodeLabel
+                type="text"
+                class="w-full rounded-lg border border-slate-300
+                       bg-white px-3 py-2 text-sm text-slate-800
+                       outline-none transition focus:border-blue-500
+                       focus:ring-2 focus:ring-blue-500/10"
+                [value]="node.label"
+                (change)="setLabel(nodeLabel.value)"
+              />
+
+            </label>
+
+
+            <!-- DATA KEY -->
+
+            @if (node.kind !== 'layout') {
+
+              <label class="block space-y-1.5">
+
+                <span class="block text-xs font-semibold text-slate-700">
+                  Data Key
+                </span>
+
+                <input
+                  #nodeKey
+                  type="text"
+                  class="w-full rounded-lg border border-slate-300
+                         bg-slate-50 px-3 py-2 font-mono
+                         text-xs text-slate-700 outline-none
+                         focus:border-blue-500"
+                  [value]="node.key"
+                  (change)="setKey(nodeKey.value)"
+                />
+
+                <span class="block text-[11px] leading-relaxed text-slate-400">
+                  Property name used in submission JSON.
+                </span>
+
+              </label>
+
+            }
+
+
+            <!-- COLUMN SPAN -->
+
+            <label class="block space-y-1.5">
+
+              <span class="block text-xs font-semibold text-slate-700">
+                Column Span
+              </span>
+
+              <select
+                #columnSpan
+                class="w-full rounded-lg border border-slate-300
+                       bg-white px-3 py-2 text-sm text-slate-700
+                       outline-none focus:border-blue-500"
+                [value]="node.layout?.columnSpan ?? 1"
+                (change)="setColumnSpan(columnSpan.value)"
+              >
+
+                @for (column of columnOptions; track column) {
+
+                  <option [value]="column">
+
+                    {{ column }}
+                    {{ column === 1 ? 'column' : 'columns' }}
+
+                  </option>
+
+                }
+
+              </select>
+
+            </label>
+
+
+            <!-- HIDDEN STATE -->
+
+            <label
+              class="flex cursor-pointer items-center
+                     justify-between gap-3 rounded-lg
+                     border border-slate-200 p-3"
+            >
+
+              <span>
+
+                <span class="block text-xs font-semibold text-slate-700">
+                  Hidden
+                </span>
+
+                <span class="mt-1 block text-[11px] text-slate-400">
+                  Hide during form execution.
+                </span>
+
+              </span>
+
+              <input
+                #hiddenInput
+                type="checkbox"
+                class="h-4 w-4 shrink-0 accent-blue-600"
+                [checked]="node.hidden === true"
+                (change)="setHidden(hiddenInput.checked)"
+              />
+
+            </label>
+
+          </section>
+
+
+          <!-- ========================================== -->
+          <!-- INDIVIDUAL FIELD PROPERTIES                -->
+          <!-- ========================================== -->
+
+          @if (node.kind === 'field') {
+
+
+            <!-- FIELD BEHAVIOUR -->
+
+            <section class="space-y-4 border-t border-slate-200 pt-5">
+
+              <h3
+                class="text-[11px] font-bold uppercase
+                       tracking-wider text-slate-400"
+              >
+                Field Behaviour
+              </h3>
+
+
+              <!-- DESCRIPTION -->
+
+              <label class="block space-y-1.5">
+
+                <span class="block text-xs font-semibold text-slate-700">
+                  Description
+                </span>
+
+                <textarea
+                  #description
+                  rows="3"
+                  class="w-full resize-y rounded-lg
+                         border border-slate-300 p-3
+                         text-sm text-slate-700 outline-none
+                         placeholder:text-slate-400
+                         focus:border-blue-500"
+                  placeholder="Enter helper text..."
+                  [value]="node.description ?? ''"
+                  (change)="setDescription(description.value)"
+                ></textarea>
+
+              </label>
+
+
+              <!-- READ ONLY -->
+
+              <label
+                class="flex cursor-pointer items-center
+                       justify-between gap-3 rounded-lg
+                       border border-slate-200 p-3"
+              >
+
+                <span>
+
+                  <span class="block text-xs font-semibold text-slate-700">
+                    Read Only
+                  </span>
+
+                  <span class="mt-1 block text-[11px] text-slate-400">
+                    Prevent manual modification.
+                  </span>
+
+                </span>
+
+                <input
+                  #readOnly
+                  type="checkbox"
+                  class="h-4 w-4 shrink-0 accent-blue-600"
+                  [checked]="node.readOnly === true || node.type === 'calculated'"
+                  [disabled]="disabled() || node.type === 'calculated'"
+                  (change)="setReadOnly(readOnly.checked)"
+                />
+
+              </label>
+
+
+              <!-- DISABLED -->
+
+              <label
+                class="flex cursor-pointer items-center
+                       justify-between gap-3 rounded-lg
+                       border border-slate-200 p-3"
+              >
+
+                <span>
+
+                  <span class="block text-xs font-semibold text-slate-700">
+                    Disabled
+                  </span>
+
+                  <span class="mt-1 block text-[11px] text-slate-400">
+                    Disable the field's form control.
+                  </span>
+
+                </span>
+
+                <input
+                  #disabledInput
+                  type="checkbox"
+                  class="h-4 w-4 shrink-0 accent-blue-600"
+                  [checked]="node.disabled === true"
+                  (change)="setDisabled(disabledInput.checked)"
+                />
+
+              </label>
+
+            </section>
+
+
+            <!-- ======================================== -->
+            <!-- DYNAMIC FIELD CONFIGURATION              -->
+            <!-- ======================================== -->
+
+            @if (configKeys().length > 0) {
+
+              <section class="space-y-4 border-t border-slate-200 pt-5">
+
+                <h3
+                  class="text-[11px] font-bold uppercase
+                         tracking-wider text-slate-400"
+                >
+                  Field Configuration
+                </h3>
+
+
+                @for (key of configKeys(); track key) {
+
+
+                  <!-- BOOLEAN CONFIGURATION -->
+
+                  @if (key === 'multiple') {
+
+                    <label
+                      class="flex cursor-pointer items-center
+                             justify-between gap-3 rounded-lg
+                             border border-slate-200 p-3"
+                    >
+
+                      <span class="text-xs font-semibold text-slate-700">
+                        {{ getPropertyLabel(key) }}
+                      </span>
+
+                      <input
+                        #booleanConfig
+                        type="checkbox"
+                        class="h-4 w-4 shrink-0 accent-blue-600"
+                        [checked]="getConfigValue(node, key) === true"
+                        (change)="setConfig(key, booleanConfig.checked)"
+                      />
+
+                    </label>
+
+                  }
+
+
+                  <!-- FORMULA CONFIGURATION -->
+
+                  @else if (key === 'expression') {
+
+                    <div
+                      class="space-y-3 rounded-lg border
+                             border-violet-200 bg-violet-50 p-3"
+                    >
+
+                      <div class="flex items-center gap-2">
+
+                        <span
+                          class="rounded bg-violet-100 px-2 py-1
+                                 font-mono text-xs font-bold
+                                 text-violet-700"
+                        >
+                          fx
+                        </span>
+
+                        <span class="text-xs font-semibold text-violet-800">
+                          Formula Expression
+                        </span>
+
+                      </div>
+
+                      <p class="text-xs leading-relaxed text-violet-600">
+
+                        {{
+                          getConfigValue(node, key)
+                            ? 'A formula has been configured.'
+                            : 'No formula has been configured.'
+                        }}
+
+                      </p>
+
+                      <button
+                        type="button"
+                        class="w-full rounded-lg border
+                               border-violet-200 bg-white
+                               px-3 py-2 text-xs font-semibold
+                               text-violet-700 transition
+                               hover:bg-violet-100"
+                        (click)="requestLogic('formula')"
+                      >
+                        Configure Formula
+                      </button>
+
+                    </div>
+
+                  }
+
+
+                  <!-- STANDARD CONFIGURATION INPUT -->
+
+                  @else if (key !== 'source') {
+
+                    <label class="block space-y-1.5">
+
+                      <span class="block text-xs font-semibold text-slate-700">
+                        {{ getPropertyLabel(key) }}
+                      </span>
+
+                      <input
+                        #configInput
+                        class="w-full rounded-lg border
+                               border-slate-300 bg-white
+                               px-3 py-2 text-sm text-slate-700
+                               outline-none focus:border-blue-500
+                               focus:ring-2 focus:ring-blue-500/10"
+                        [type]="isNumericConfig(key) ? 'number' : 'text'"
+                        [attr.step]="isNumericConfig(key) ? 'any' : null"
+                        [value]="getConfigText(node, key)"
+                        [placeholder]="getPropertyLabel(key)"
+                        (change)="setConfig(key, configInput.value)"
+                      />
+
+                      @if (key === 'currencyCode') {
+
+                        <span class="block text-[11px] text-slate-400">
+                          Examples: INR, USD, EUR.
+                        </span>
+
+                      }
+
+                    </label>
+
+                  }
+
+                }
+
+              </section>
+
+            }
+
+
+            <!-- ======================================== -->
+            <!-- SELECTION FIELD OPTION SOURCE            -->
+            <!-- ======================================== -->
+
+            @if (getOptionSource(node); as source) {
+
+              <section class="space-y-4 border-t border-slate-200 pt-5">
+
+                <h3
+                  class="text-[11px] font-bold uppercase
+                         tracking-wider text-slate-400"
+                >
+                  Option Source
+                </h3>
+
+                <label class="block space-y-1.5">
+
+                  <span class="block text-xs font-semibold text-slate-700">
+                    Source Type
+                  </span>
+
+                  <select
+                    #sourceKind
+                    class="w-full rounded-lg border
+                           border-slate-300 bg-white
+                           px-3 py-2 text-sm text-slate-700
+                           outline-none focus:border-blue-500"
+                    [value]="source.kind"
+                    (change)="setOptionSourceKind(sourceKind.value)"
+                  >
+                    <option value="static">
+                      Static Options
+                    </option>
+
+                    <option value="registered">
+                      Registered Data Source
+                    </option>
+                  </select>
+
+                </label>
+
+
+                <!-- STATIC OPTIONS -->
+
+                @if (source.kind === 'static') {
+
+                  <div class="space-y-3">
+
+                    @for (
+                      option of source.options;
+                      track $index;
+                      let index = $index
+                    ) {
+
+                      <div
+                        class="space-y-3 rounded-lg border
+                               border-slate-200 bg-slate-50 p-3"
+                      >
+
+                        <div class="flex items-center justify-between">
+
+                          <span
+                            class="text-xs font-semibold text-slate-600"
+                          >
+                            Option {{ index + 1 }}
+                          </span>
+
+                          <button
+                            type="button"
+                            class="rounded p-1 text-xs font-medium
+                                   text-red-500 hover:bg-red-100"
+                            [attr.aria-label]="'Remove option ' + (index + 1)"
+                            (click)="removeOption(index)"
+                          >
+                            Remove
+                          </button>
+
+                        </div>
+
+
+                        <!-- OPTION LABEL -->
+
+                        <label class="block space-y-1">
+
+                          <span class="block text-[11px] text-slate-500">
+                            Display Label
+                          </span>
+
+                          <input
+                            #optionLabel
+                            type="text"
+                            class="w-full rounded-md border
+                                   border-slate-300 bg-white
+                                   px-2.5 py-2 text-xs text-slate-700
+                                   outline-none focus:border-blue-500"
+                            [value]="option.label"
+                            (change)="updateOption(index, 'label', optionLabel.value)"
+                          />
+
+                        </label>
+
+
+                        <!-- OPTION VALUE -->
+
+                        <label class="block space-y-1">
+
+                          <span class="block text-[11px] text-slate-500">
+                            Stored Value
+                          </span>
+
+                          <input
+                            #optionValue
+                            type="text"
+                            class="w-full rounded-md border
+                                   border-slate-300 bg-white
+                                   px-2.5 py-2 font-mono
+                                   text-xs text-slate-700
+                                   outline-none focus:border-blue-500"
+                            [value]="option.value"
+                            (change)="updateOption(index, 'value', optionValue.value)"
+                          />
+
+                        </label>
+
+                      </div>
+
+                    } @empty {
+
+                      <div
+                        class="rounded-lg border border-dashed
+                               border-slate-300 bg-slate-50
+                               p-4 text-center"
+                      >
+
+                        <p class="text-xs text-slate-500">
+                          No options configured.
+                        </p>
+
+                      </div>
+
+                    }
+
+
+                    <button
+                      type="button"
+                      class="w-full rounded-lg border
+                             border-dashed border-blue-300
+                             bg-blue-50 px-3 py-2.5
+                             text-xs font-semibold text-blue-600
+                             transition hover:bg-blue-100"
+                      (click)="addOption()"
+                    >
+                      + Add Option
+                    </button>
+
+                  </div>
+
+                }
+
+
+                <!-- REGISTERED DATA SOURCE -->
+
+                @else {
+
+                  <label class="block space-y-1.5">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      Source ID
+                    </span>
+
+                    <input
+                      #sourceId
+                      type="text"
+                      class="w-full rounded-lg border
+                             border-slate-300 bg-white
+                             px-3 py-2 font-mono text-xs
+                             text-slate-700 outline-none
+                             focus:border-blue-500"
+                      placeholder="department_master"
+                      [value]="source.sourceId"
+                      (change)="setRegisteredSourceId(sourceId.value)"
+                    />
+
+                  </label>
+
+                  <label class="block space-y-1.5">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      Source Parameters (JSON)
+                    </span>
+
+                    <textarea
+                      #parameters
+                      rows="6"
+                      spellcheck="false"
+                      class="w-full resize-y rounded-lg
+                             border border-slate-300
+                             bg-slate-900 p-3 font-mono
+                             text-xs leading-5 text-emerald-300
+                             outline-none focus:border-blue-500"
+                      [value]="getParametersJson(source)"
+                      (change)="setRegisteredParameters(parameters.value)"
+                    ></textarea>
+
+                  </label>
+
+                  <div
+                    class="rounded-lg border border-blue-100
+                           bg-blue-50 p-3"
+                  >
+
+                    <p class="text-xs leading-relaxed text-blue-700">
+                      Registered sources will receive options from
+                      the external data resolver during form execution.
+                      No API calls are made by this panel.
+                    </p>
+
+                  </div>
+
+                }
+
+              </section>
+
+            }
+
+
+            <!-- ======================================== -->
+            <!-- DEFAULT VALUE                            -->
+            <!-- ======================================== -->
+
+            @if (node.type !== 'calculated') {
+
+              <section class="space-y-3 border-t border-slate-200 pt-5">
+
+                <h3
+                  class="text-[11px] font-bold uppercase
+                         tracking-wider text-slate-400"
+                >
+                  Default Value
+                </h3>
+
+                <label class="block space-y-1.5">
+
+                  <span class="block text-xs font-semibold text-slate-700">
+                    Initial Value (JSON)
+                  </span>
+
+                  <textarea
+                    #defaultValue
+                    rows="3"
+                    spellcheck="false"
+                    class="w-full resize-y rounded-lg
+                           border border-slate-300
+                           bg-slate-50 p-3 font-mono
+                           text-xs leading-5 text-slate-700
+                           outline-none focus:border-blue-500"
+                    placeholder="No explicit default"
+                    [value]="getDefaultValueJson(node)"
+                    (change)="setDefaultValue(defaultValue.value)"
+                  ></textarea>
+
+                </label>
+
+                <p class="break-words text-[11px] leading-relaxed text-slate-500">
+
+                  Example:
+                  <code class="text-blue-600">
+
+                    {{ getDefaultValueExample(node) }}
+
+                  </code>
+
+                </p>
+
+                <p class="text-[11px] leading-relaxed text-slate-400">
+                  Leave empty to use the field registry's default value.
+                </p>
+
+              </section>
+
+            }
+
+
+            <!-- ======================================== -->
+            <!-- DYNAMIC VALIDATIONS                      -->
+            <!-- ======================================== -->
+
+            <section class="space-y-4 border-t border-slate-200 pt-5">
+
+              <div class="flex items-center justify-between gap-2">
+
+                <h3
+                  class="text-[11px] font-bold uppercase
+                         tracking-wider text-slate-400"
+                >
+                  Validations
+                </h3>
+
+                <span
+                  class="rounded-md bg-slate-100 px-2 py-1
+                         text-[10px] font-medium text-slate-500"
+                >
+                  {{ validationKeys().length }} supported
+                </span>
+
+              </div>
+
+
+              @for (key of validationKeys(); track key) {
+
+                <div
+                  class="space-y-3 rounded-lg border
+                         border-slate-200 p-3"
+                >
+
+
+                  <!-- BOOLEAN VALIDATIONS -->
+
+                  @if (isBooleanValidation(key)) {
+
+                    <label
+                      class="flex cursor-pointer items-center
+                             justify-between gap-3"
+                    >
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        {{ getPropertyLabel(key) }}
+
+                      </span>
+
+                      <input
+                        #booleanValidation
+                        type="checkbox"
+                        class="h-4 w-4 shrink-0 accent-blue-600"
+                        [checked]="getValidationValue(node, key) === true"
+                        (change)="setValidation(key, booleanValidation.checked)"
+                      />
+
+                    </label>
+
+                  }
+
+
+                  <!-- NUMERIC, DATE, TEXT AND OTHER VALIDATIONS -->
+
+                  @else {
+
+                    <label class="block space-y-1.5">
+
+                      <span class="block text-xs font-semibold text-slate-700">
+
+                        {{ getPropertyLabel(key) }}
+
+                      </span>
+
+                      <input
+                        #validationInput
+                        class="w-full rounded-md border
+                               border-slate-300 bg-white
+                               px-2.5 py-2 text-xs text-slate-700
+                               outline-none focus:border-blue-500"
+                        [type]="getValidationInputType(key)"
+                        [attr.step]="
+                          getValidationInputType(key) === 'number'
+                            ? 'any'
+                            : null
+                        "
+                        [value]="getValidationText(node, key)"
+                        [placeholder]="
+                          key === 'allowedMimeTypes'
+                            ? 'image/png, image/jpeg'
+                            : 'Not configured'
+                        "
+                        (change)="setValidation(key, validationInput.value)"
+                      />
+
+                    </label>
+
+                  }
+
+
+                  <!-- CUSTOM VALIDATION MESSAGE -->
+
+                  @if (isValidationConfigured(node, key)) {
+
+                    <label class="block space-y-1.5">
+
+                      <span class="block text-[11px] font-medium text-slate-500">
+                        Custom Error Message
+                      </span>
+
+                      <input
+                        #validationMessage
+                        type="text"
+                        class="w-full rounded-md border
+                               border-slate-200 bg-slate-50
+                               px-2.5 py-2 text-xs text-slate-700
+                               outline-none focus:border-blue-500"
+                        placeholder="Use default message"
+                        [value]="getValidationMessage(node, key)"
+                        (change)="setValidationMessage(key, validationMessage.value)"
+                      />
+
+                    </label>
+
+                  }
+
+                </div>
+
+              } @empty {
+
+                <div
+                  class="rounded-lg border border-dashed
+                         border-slate-200 bg-slate-50 p-4"
+                >
+
+                  <p class="text-xs leading-relaxed text-slate-500">
+                    No field-specific validations are available.
+                  </p>
+
+                </div>
+
+              }
+
+            </section>
+
+          }
+
+
+          <!-- ========================================== -->
+          <!-- REUSABLE GROUP PROPERTIES                  -->
+          <!-- ========================================== -->
+
+          @else if (node.kind === 'group') {
+
+            <section class="space-y-4 border-t border-slate-200 pt-5">
+
+              <h3
+                class="text-[11px] font-bold uppercase
+                       tracking-wider text-slate-400"
+              >
+                Group Template
+              </h3>
+
+              <label class="block space-y-1.5">
+
+                <span class="block text-xs font-semibold text-slate-700">
+                  Template Name
+                </span>
+
+                <input
+                  #templateName
+                  type="text"
+                  class="w-full rounded-lg border border-slate-300
+                         bg-white px-3 py-2 text-sm text-slate-700
+                         outline-none focus:border-blue-500"
+                  [value]="getTemplateName(node)"
+                  (change)="renameTemplate(node, templateName.value)"
+                />
+
+              </label>
+
+              <div class="rounded-lg border border-blue-100 bg-blue-50 p-3">
+
+                <p class="text-[10px] font-semibold uppercase text-blue-500">
+                  Template ID
+                </p>
+
+                <p class="mt-1 break-all font-mono text-[10px] text-blue-700">
+                  {{ node.templateId }}
+                </p>
+
+                <p class="mt-2 text-xs leading-relaxed text-blue-700">
+                  Template changes apply to every group
+                  instance generated from this definition.
+                </p>
+
+              </div>
+
+            </section>
+
+
+            <!-- ======================================== -->
+            <!-- GROUP GENERATION MODE                    -->
+            <!-- ======================================== -->
+
+            <section class="space-y-3 border-t border-slate-200 pt-5">
+
+              <h3
+                class="text-[11px] font-bold uppercase
+                       tracking-wider text-slate-400"
+              >
+                Generation Mode
+              </h3>
+
+
+              @for (mode of generationModes; track mode.value) {
+
+                <button
+                  type="button"
+                  class="flex w-full items-start gap-3
+                         rounded-lg border p-3 text-left
+                         transition hover:border-blue-300"
+                  [class.border-blue-400]="node.generation.kind === mode.value"
+                  [class.bg-blue-50]="node.generation.kind === mode.value"
+                  [class.border-slate-200]="node.generation.kind !== mode.value"
+                  [attr.aria-pressed]="node.generation.kind === mode.value"
+                  (click)="setGroupMode(mode.value)"
+                >
+
+                  <span
+                    class="mt-0.5 flex h-4 w-4 shrink-0
+                           items-center justify-center
+                           rounded-full border"
+                    [class.border-blue-500]="node.generation.kind === mode.value"
+                    [class.border-slate-300]="node.generation.kind !== mode.value"
+                  >
+
+                    @if (node.generation.kind === mode.value) {
+
+                      <span class="h-2 w-2 rounded-full bg-blue-600"></span>
+
+                    }
+
+                  </span>
+
+                  <span class="min-w-0 flex-1">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      {{ mode.label }}
+                    </span>
+
+                    <span class="mt-1 block text-[11px] leading-relaxed text-slate-500">
+                      {{ mode.description }}
+                    </span>
+
+                  </span>
+
+                </button>
+
+              }
+
+            </section>
+
+
+            <!-- ======================================== -->
+            <!-- COUNT DRIVEN CONFIGURATION               -->
+            <!-- ======================================== -->
+
+            @if (node.generation.kind === 'count') {
+
+              <section class="space-y-3 border-t border-slate-200 pt-5">
+
+                <h3
+                  class="text-[11px] font-bold uppercase
+                         tracking-wider text-slate-400"
+                >
+                  Count Field
+                </h3>
+
+                <label class="block space-y-1.5">
+
+                  <span class="block text-xs font-semibold text-slate-700">
+                    Generate Instances From
+                  </span>
+
+                  <select
+                    #countField
+                    class="w-full rounded-lg border border-slate-300
+                           bg-white px-3 py-2 text-xs text-slate-700
+                           outline-none focus:border-blue-500"
+                    [value]="getCountFieldKey(node)"
+                    (change)="setCountField(countField.value)"
+                  >
+
+                    <option value="" disabled>
+                      Select a numeric field
+                    </option>
+
+                    @for (option of countFieldOptions(); track option.key) {
+
+                      <option [value]="option.key">
+                        {{ option.label }}
+                      </option>
+
+                    }
+
+                  </select>
+
+                </label>
+
+                <p class="text-[11px] leading-relaxed text-slate-500">
+                  The engine uses the selected numeric field
+                  to determine the number of group instances.
+                </p>
+
+              </section>
+
+            }
+
+
+            <!-- ======================================== -->
+            <!-- INSTANCE LIMITS                          -->
+            <!-- ======================================== -->
+
+            @if (
+              node.generation.kind === 'manual'
+              || node.generation.kind === 'count'
+            ) {
+
+              <section class="space-y-4 border-t border-slate-200 pt-5">
+
+                <h3
+                  class="text-[11px] font-bold uppercase
+                         tracking-wider text-slate-400"
+                >
+                  Instance Limits
+                </h3>
+
+                <div class="grid grid-cols-2 gap-3">
+
+                  <label class="block min-w-0 space-y-1.5">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      Minimum
+                    </span>
+
+                    <input
+                      #minimum
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      class="w-full rounded-lg border
+                             border-slate-300 px-3 py-2
+                             text-sm text-slate-700 outline-none
+                             focus:border-blue-500"
+                      [value]="node.generation.minInstances"
+                      (change)="setGroupLimit('minInstances', minimum.value)"
+                    />
+
+                  </label>
+
+                  <label class="block min-w-0 space-y-1.5">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      Maximum
+                    </span>
+
+                    <input
+                      #maximum
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      class="w-full rounded-lg border
+                             border-slate-300 px-3 py-2
+                             text-sm text-slate-700 outline-none
+                             focus:border-blue-500"
+                      [value]="node.generation.maxInstances"
+                      (change)="setGroupLimit('maxInstances', maximum.value)"
+                    />
+
+                  </label>
+
+                </div>
+
+
+                <!-- MANUAL GENERATION SETTINGS -->
+
+                @if (node.generation.kind === 'manual') {
+
+                  <label class="block space-y-1.5">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      Initial Instances
+                    </span>
+
+                    <input
+                      #initialInstances
+                      type="number"
+                      step="1"
+                      class="w-full rounded-lg border
+                             border-slate-300 px-3 py-2
+                             text-sm text-slate-700 outline-none
+                             focus:border-blue-500"
+                      [attr.min]="node.generation.minInstances"
+                      [attr.max]="node.generation.maxInstances"
+                      [value]="node.generation.initialInstances"
+                      (change)="setGroupLimit('initialInstances', initialInstances.value)"
+                    />
+
+                  </label>
+
+
+                  <label
+                    class="flex cursor-pointer items-center
+                           justify-between gap-3 rounded-lg
+                           border border-slate-200 p-3"
+                  >
+
+                    <span class="text-xs font-semibold text-slate-700">
+                      Allow Adding Instances
+                    </span>
+
+                    <input
+                      #allowAdd
+                      type="checkbox"
+                      class="h-4 w-4 shrink-0 accent-blue-600"
+                      [checked]="node.generation.allowAdd"
+                      (change)="setManualPermission('allowAdd', allowAdd.checked)"
+                    />
+
+                  </label>
+
+
+                  <label
+                    class="flex cursor-pointer items-center
+                           justify-between gap-3 rounded-lg
+                           border border-slate-200 p-3"
+                  >
+
+                    <span class="text-xs font-semibold text-slate-700">
+                      Allow Removing Instances
+                    </span>
+
+                    <input
+                      #allowRemove
+                      type="checkbox"
+                      class="h-4 w-4 shrink-0 accent-blue-600"
+                      [checked]="node.generation.allowRemove"
+                      (change)="setManualPermission('allowRemove', allowRemove.checked)"
+                    />
+
+                  </label>
+
+                }
+
+              </section>
+
+            }
+
+
+            <!-- CONDITIONAL GENERATION -->
+
+            @if (node.generation.kind === 'conditional') {
+
+              <section class="space-y-3 border-t border-slate-200 pt-5">
+
+                <h3
+                  class="text-[11px] font-bold uppercase
+                         tracking-wider text-slate-400"
+                >
+                  Generation Condition
+                </h3>
+
+                <div class="rounded-lg border border-blue-200 bg-blue-50 p-3">
+
+                  <p class="text-xs leading-relaxed text-blue-700">
+                    The group is generated according to
+                    its configured condition.
+                  </p>
+
+                  <button
+                    type="button"
+                    class="mt-3 w-full rounded-lg border
+                           border-blue-200 bg-white px-3 py-2
+                           text-xs font-semibold text-blue-600
+                           hover:bg-blue-100"
+                    (click)="requestLogic('groupCondition')"
+                  >
+                    Edit Generation Condition
+                  </button>
+
+                </div>
+
+              </section>
+
+            }
+
+          }
+
+
+          <!-- ========================================== -->
+          <!-- LAYOUT NODE PROPERTIES                     -->
+          <!-- ========================================== -->
+
+          @else if (node.kind === 'layout') {
+
+            <section class="space-y-4 border-t border-slate-200 pt-5">
+
+              <h3
+                class="text-[11px] font-bold uppercase
+                       tracking-wider text-slate-400"
+              >
+                Layout Configuration
+              </h3>
+
+
+              @switch (node.type) {
+
+
+                @case ('heading') {
+
+                  <label class="block space-y-1.5">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      Heading Content
+                    </span>
+
+                    <input
+                      #heading
+                      type="text"
+                      class="w-full rounded-lg border
+                             border-slate-300 px-3 py-2
+                             text-sm text-slate-700 outline-none
+                             focus:border-blue-500"
+                      [value]="node.content ?? ''"
+                      (change)="setLayoutContent(heading.value)"
+                    />
+
+                  </label>
+
+                }
+
+
+                @case ('paragraph') {
+
+                  <label class="block space-y-1.5">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      Paragraph Content
+                    </span>
+
+                    <textarea
+                      #paragraph
+                      rows="5"
+                      class="w-full resize-y rounded-lg
+                             border border-slate-300 p-3
+                             text-sm text-slate-700 outline-none
+                             focus:border-blue-500"
+                      [value]="node.content ?? ''"
+                      (change)="setLayoutContent(paragraph.value)"
+                    ></textarea>
+
+                  </label>
+
+                }
+
+
+                @case ('columns') {
+
+                  <label class="block space-y-1.5">
+
+                    <span class="block text-xs font-semibold text-slate-700">
+                      Number of Columns
+                    </span>
+
+                    <select
+                      #layoutColumns
+                      class="w-full rounded-lg border
+                             border-slate-300 bg-white
+                             px-3 py-2 text-sm text-slate-700
+                             outline-none focus:border-blue-500"
+                      [value]="node.columns ?? 2"
+                      (change)="setLayoutColumns(layoutColumns.value)"
+                    >
+
+                      @for (column of columnOptions; track column) {
+
+                        <option [value]="column">
+
+                          {{ column }}
+
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </label>
+
+                  <p class="text-xs leading-relaxed text-slate-500">
+                    Child elements will be arranged according
+                    to this column configuration during execution.
+                  </p>
+
+                }
+
+
+                @case ('section') {
+
+                  <div
+                    class="rounded-lg border border-slate-200
+                           bg-slate-50 p-3"
+                  >
+
+                    <p class="text-xs leading-relaxed text-slate-500">
+                      Open this section in FormCanvas to edit
+                      its child elements.
+                    </p>
+
+                    <p class="mt-2 text-xs font-semibold text-slate-700">
+
+                      {{ node.children?.length ?? 0 }} child elements
+
+                    </p>
+
+                  </div>
+
+                }
+
+
+                @case ('divider') {
+
+                  <p class="text-xs leading-relaxed text-slate-500">
+                    A horizontal divider separates form content.
+                    Its visibility and column span can be configured above.
+                  </p>
+
+                }
+
+              }
+
+            </section>
+
+          }
+
+
+          <!-- ========================================== -->
+          <!-- RULE BUILDER ENTRY                         -->
+          <!-- ========================================== -->
+
+          <section class="space-y-3 border-t border-slate-200 pt-5">
+
+            <h3
+              class="text-[11px] font-bold uppercase
+                     tracking-wider text-slate-400"
+            >
+              Dynamic Rules
+            </h3>
+
+            <button
+              type="button"
+              class="flex w-full items-center justify-between
+                     gap-3 rounded-lg border border-blue-200
+                     bg-blue-50 p-3 text-left
+                     transition hover:bg-blue-100"
+              (click)="requestLogic('rules')"
+            >
+
+              <div class="min-w-0">
+
+                <p class="text-xs font-semibold text-blue-700">
+                  Configure Rules
+                </p>
+
+                <p class="mt-1 text-[11px] leading-relaxed text-blue-600">
+                  Visibility, validation and field behaviour.
+                </p>
+
+              </div>
+
+              <svg
+                class="h-4 w-4 shrink-0 text-blue-600"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+
+            </button>
+
+          </section>
+
+        }
+
+
+        <!-- ============================================ -->
+        <!-- NO ELEMENT SELECTED                          -->
+        <!-- ============================================ -->
+
+        @else {
+
+          <div
+            class="flex min-h-64 flex-col items-center
+                   justify-center gap-4 rounded-xl border
+                   border-dashed border-slate-200
+                   bg-slate-50 p-5 text-center"
+          >
+
+            <div
+              class="flex h-14 w-14 items-center
+                     justify-center rounded-xl
+                     bg-white text-slate-400 shadow-sm"
+            >
+
+              <svg
+                class="h-7 w-7"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+                <circle cx="8" cy="6" r="2" fill="white" />
+                <circle cx="16" cy="12" r="2" fill="white" />
+                <circle cx="10" cy="18" r="2" fill="white" />
+              </svg>
+
+            </div>
+
+            <div>
+
+              <h3 class="text-sm font-semibold text-slate-700">
+                No Element Selected
+              </h3>
+
+              <p class="mt-2 text-xs leading-relaxed text-slate-500">
+                Select a field, group or layout element
+                from the canvas to configure its properties.
+              </p>
+
+            </div>
+
+            <button
+              type="button"
+              class="rounded-lg border border-blue-200
+                     bg-white px-3 py-2 text-xs
+                     font-semibold text-blue-600
+                     hover:bg-blue-50"
+              (click)="activeTab.set('form')"
+            >
+              Open Form Settings
+            </button>
+
+          </div>
+
+        }
+
+      }
+
+
+      <!-- ============================================== -->
+      <!-- GLOBAL FORM SETTINGS                           -->
+      <!-- ============================================== -->
+
+      @else {
+
+        <section class="space-y-4">
+
+          <h3
+            class="text-[11px] font-bold uppercase
+                   tracking-wider text-slate-400"
+          >
+            Form Information
+          </h3>
+
+
+          <!-- FORM NAME -->
+
+          <label class="block space-y-1.5">
+
+            <span class="block text-xs font-semibold text-slate-700">
+              Form Name
+            </span>
+
+            <input
+              #formName
+              type="text"
+              class="w-full rounded-lg border border-slate-300
+                     px-3 py-2 text-sm text-slate-700
+                     outline-none focus:border-blue-500"
+              [value]="schema().metadata.name"
+              (change)="updateMetadata('name', formName.value)"
+            />
+
+          </label>
+
+
+          <!-- FORM CODE -->
+
+          <label class="block space-y-1.5">
+
+            <span class="block text-xs font-semibold text-slate-700">
+              Form Code
+            </span>
+
+            <input
+              #formCode
+              type="text"
+              class="w-full rounded-lg border border-slate-300
+                     bg-slate-50 px-3 py-2 font-mono text-xs
+                     text-slate-700 outline-none focus:border-blue-500"
+              [value]="schema().metadata.code"
+              (change)="updateMetadata('code', formCode.value)"
+            />
+
+          </label>
+
+
+          <!-- MODULE CODE -->
+
+          <label class="block space-y-1.5">
+
+            <span class="block text-xs font-semibold text-slate-700">
+              Module Code
+            </span>
+
+            <input
+              #moduleCode
+              type="text"
+              class="w-full rounded-lg border border-slate-300
+                     px-3 py-2 text-sm text-slate-700
+                     outline-none focus:border-blue-500"
+              placeholder="HRMS, PURCHASE, INVENTORY..."
+              [value]="schema().metadata.moduleCode ?? ''"
+              (change)="updateMetadata('moduleCode', moduleCode.value)"
+            />
+
+          </label>
+
+
+          <!-- FORM DESCRIPTION -->
+
+          <label class="block space-y-1.5">
+
+            <span class="block text-xs font-semibold text-slate-700">
+              Description
+            </span>
+
+            <textarea
+              #formDescription
+              rows="4"
+              class="w-full resize-y rounded-lg
+                     border border-slate-300 p-3
+                     text-sm text-slate-700 outline-none
+                     focus:border-blue-500"
+              [value]="schema().metadata.description ?? ''"
+              (change)="updateMetadata('description', formDescription.value)"
+            ></textarea>
+
+          </label>
+
+        </section>
+
+
+        <!-- FORM LAYOUT -->
+
+        <section class="space-y-4 border-t border-slate-200 pt-5">
+
+          <h3
+            class="text-[11px] font-bold uppercase
+                   tracking-wider text-slate-400"
+          >
+            Form Layout
+          </h3>
+
+          <label class="block space-y-1.5">
+
+            <span class="block text-xs font-semibold text-slate-700">
+              Number of Columns
+            </span>
+
+            <select
+              #formColumns
+              class="w-full rounded-lg border border-slate-300
+                     bg-white px-3 py-2 text-sm text-slate-700
+                     outline-none focus:border-blue-500"
+              [value]="schema().settings.columns"
+              (change)="setFormColumns(formColumns.value)"
+            >
+
+              @for (column of columnOptions; track column) {
+
+                <option [value]="column">
+
+                  {{ column }}
+                  {{ column === 1 ? 'column' : 'columns' }}
+
+                </option>
+
+              }
+
+            </select>
+
+          </label>
+
+          <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+
+            <p class="text-xs leading-relaxed text-slate-500">
+              Multi-column forms collapse into a single
+              column on smaller devices.
+            </p>
+
+          </div>
+
+        </section>
+
+
+        <!-- SUBMISSION SETTINGS -->
+
+        <section class="space-y-4 border-t border-slate-200 pt-5">
+
+          <h3
+            class="text-[11px] font-bold uppercase
+                   tracking-wider text-slate-400"
+          >
+            Submission Settings
+          </h3>
+
+
+          <label class="block space-y-1.5">
+
+            <span class="block text-xs font-semibold text-slate-700">
+              Submit Button Label
+            </span>
+
+            <input
+              #submitLabel
+              type="text"
+              class="w-full rounded-lg border border-slate-300
+                     px-3 py-2 text-sm text-slate-700
+                     outline-none focus:border-blue-500"
+              [value]="schema().settings.submitLabel"
+              (change)="setSubmitLabel(submitLabel.value)"
+            />
+
+          </label>
+
+
+          <label class="block space-y-1.5">
+
+            <span class="block text-xs font-semibold text-slate-700">
+              Success Message
+            </span>
+
+            <textarea
+              #successMessage
+              rows="3"
+              class="w-full resize-y rounded-lg
+                     border border-slate-300 p-3
+                     text-sm text-slate-700 outline-none
+                     focus:border-blue-500"
+              placeholder="Form submitted successfully."
+              [value]="schema().settings.successMessage ?? ''"
+              (change)="setSuccessMessage(successMessage.value)"
+            ></textarea>
+
+            <span class="block text-[11px] leading-relaxed text-slate-400">
+              Message available to the parent after a successful save.
+            </span>
+
+          </label>
+
+
+          <!-- HIDDEN VALUE POLICY -->
+
+          <label class="block space-y-1.5">
+
+            <span class="block text-xs font-semibold text-slate-700">
+              Hidden Value Policy
+            </span>
+
+            <select
+              #hiddenPolicy
+              class="w-full rounded-lg border border-slate-300
+                     bg-white px-3 py-2 text-sm text-slate-700
+                     outline-none focus:border-blue-500"
+              [value]="schema().settings.hiddenValuePolicy"
+              (change)="setHiddenValuePolicy(hiddenPolicy.value)"
+            >
+
+              <option value="exclude">
+                Exclude Hidden Values
+              </option>
+
+              <option value="retain">
+                Retain Hidden Values
+              </option>
+
+            </select>
+
+          </label>
+
+          <p class="text-[11px] leading-relaxed text-slate-500">
+            Determines whether conditionally hidden values
+            are included in submission JSON.
+          </p>
+
+        </section>
+
+      }
+
+    </fieldset>
+
+  </div>
+
+
+  <!-- ================================================== -->
+  <!-- PANEL FOOTER                                       -->
+  <!-- ================================================== -->
+
+  <footer class="shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-3">
+
+    <div class="flex items-center gap-2">
+
+      <span class="h-1.5 w-1.5 rounded-full bg-blue-500"></span>
+
+      <span class="text-[11px] text-slate-500">
+        Schema-driven configuration
+      </span>
+
+    </div>
+
+  </footer>
+
+</aside>

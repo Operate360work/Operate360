@@ -312,38 +312,3 @@ class OrganizationUpdateSerializer(serializers.ModelSerializer):
                 user.email = email
             user.save(update_fields=["full_name", "email", "updated_at"])
         return super().update(instance, validated_data)
-
-
-MANAGED_USER_ROLES = (OrganizationMembership.Role.MANAGER, OrganizationMembership.Role.EMPLOYEE)
-
-class AdminUserInputSerializer(serializers.Serializer):
-    full_name = serializers.CharField(max_length=150)
-    email = serializers.EmailField(max_length=254)
-    password = serializers.CharField(write_only=True, trim_whitespace=False,
-        max_length=128, required=False)
-    organization_id = serializers.PrimaryKeyRelatedField(
-        queryset=Organization.objects.filter(is_del=False, status=Organization.Status.ACTIVE))
-    role = serializers.ChoiceField(choices=MANAGED_USER_ROLES)
-    is_active = serializers.BooleanField(default=True)
-
-    def validate(self, attrs):
-        user = self.instance
-        if 'email' in attrs:
-            attrs['email'] = attrs['email'].strip().lower()
-            existing = User.objects.filter(email__iexact=attrs['email'])
-            if user:
-                existing = existing.exclude(pk=user.pk)
-            if existing.exists():
-                raise serializers.ValidationError({'email': 'Email already exists, including deleted accounts.'})
-        if not user and not attrs.get('password'):
-            raise serializers.ValidationError({'password': 'Password is required.'})
-        if 'password' in attrs:
-            candidate = User(email=attrs.get('email', getattr(user, 'email', '')),
-                full_name=attrs.get('full_name', getattr(user, 'full_name', '')))
-            try:
-                validate_password(attrs['password'], candidate)
-            except DjangoValidationError as exc:
-                raise serializers.ValidationError({'password': exc.messages})
-        return attrs
-
-

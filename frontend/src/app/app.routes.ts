@@ -1,10 +1,9 @@
+
 import { Routes } from '@angular/router';
 
 import {
   adminGuard,
-  organizationGuard,
-  userGuard,
-  loginSessionGuard
+  organizationGuard
 } from './core/guards/auth.guard';
 
 
@@ -29,12 +28,11 @@ export const routes: Routes = [
 
   {
     path: 'login',
-    canActivate: [loginSessionGuard],
 
     loadComponent: () =>
 
       import(
-        './features/auth/multi-tenant-login/multi-tenant-login'
+        './features/tenants/auth/multi-tenant-login/multi-tenant-login'
       ).then(m => m.MultiTenantLogin),
 
     title: 'Sign In | Operate360'
@@ -60,13 +58,11 @@ export const routes: Routes = [
 
       {
         path: 'login',
-        canActivate: [loginSessionGuard],
-        data: { adminLogin: true },
 
         loadComponent: () =>
 
           import(
-            './features/auth/admin-login/admin-login'
+            './features/admins/auth/admin-login/admin-login'
           ).then(m => m.AdminLogin),
 
         title: 'Admin Login | Operate360'
@@ -92,7 +88,7 @@ export const routes: Routes = [
 
   // ==========================================
   // PARTNER PORTAL
-  // AUTHENTICATED PARTNER PORTAL
+  // TEMPORARY - WITHOUT API AUTHENTICATION
   // ==========================================
 
   {
@@ -111,7 +107,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
 
-        canActivate: [userGuard],
+        // TODO: Add partnerGuard after API integration
 
         loadComponent: () =>
 
@@ -120,6 +116,46 @@ export const routes: Routes = [
           ).then(m => m.PartnersDashboard),
 
         title: 'Partner Dashboard | Operate360'
+      },
+
+
+      // ======================================
+      // PARTNER ENGINES
+      // ======================================
+
+      {
+        path: 'engines',
+
+        // TODO: Protect engine routes with partnerGuard
+
+        children: [
+
+          {
+            path: '',
+
+            redirectTo: 'form-builder',
+
+            pathMatch: 'full'
+          },
+
+
+          // ==================================
+          // DYNAMIC FORM BUILDER
+          // ==================================
+
+          {
+            path: 'form-builder',
+
+            loadComponent: () =>
+
+              import(
+                './features/partners/engines/form-builder/form-builder'
+              ).then(m => m.FormBuilder),
+
+            title: 'Form Builder | Operate360'
+          }
+
+        ]
       }
 
     ]
@@ -165,18 +201,6 @@ export const routes: Routes = [
   // FALLBACK ROUTE
   // ==========================================
 
-  {
-    path: 'user/login',
-    canActivate: [loginSessionGuard],
-    data: { userLogin: true },
-    loadComponent: () => import('./features/auth/multi-tenant-login/multi-tenant-login').then(m => m.MultiTenantLogin),
-    title: 'User Login | Operate360'
-  },
-  {
-    path: 'user/dashboard',
-    redirectTo: 'partner/dashboard',
-    pathMatch: 'full'
-  },
   {
     path: '**',
 

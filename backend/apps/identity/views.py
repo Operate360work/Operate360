@@ -26,7 +26,6 @@ from .models import (
 )
 
 from .serializers import (
-    AdminUserInputSerializer,
     AdminLoginSerializer,
     OrganizationLoginSerializer,
     OrganizationCreateSerializer,
@@ -35,7 +34,6 @@ from .serializers import (
 )
 
 from .services import (
-    AdminUserService, managed_users, payload,
     OrganizationService,
     AuthenticationService,
 )
@@ -43,8 +41,6 @@ from .services import (
 from .permissions import (
     IsPlatformAdministrator,
     IsOrganizationMember,
-    IsOrganizationAdministrator,
-    IsBusinessUser,
 )
 
 
@@ -213,8 +209,6 @@ class OrganizationRegisterView(APIView):
 @method_decorator(never_cache, name="dispatch")
 class OrganizationLoginView(APIView):
 
-    allowed_roles = (OrganizationMembership.Role.OWNER, OrganizationMembership.Role.ADMIN)
-
     permission_classes = [AllowAny]
     authentication_classes = []
 
@@ -292,10 +286,6 @@ class OrganizationLoginView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        if membership.role not in self.allowed_roles:
-            return Response({"detail": "Use the login portal for your organization role."},
-                            status=status.HTTP_403_FORBIDDEN)
-
         AuthenticationService.create_session(
             request=request,
             user=user,
@@ -316,10 +306,6 @@ class OrganizationLoginView(APIView):
 # ==========================================
 # CURRENT AUTHENTICATED SESSION
 # ==========================================
-
-class UserLoginView(OrganizationLoginView):
-    allowed_roles = (OrganizationMembership.Role.MANAGER, OrganizationMembership.Role.EMPLOYEE)
-
 
 @method_decorator(never_cache, name="dispatch")
 class CurrentSessionView(APIView):
@@ -517,7 +503,7 @@ class AdminOrganizationDetailView(APIView):
 class OrganizationDashboardView(APIView):
 
     permission_classes = [
-        IsOrganizationAdministrator
+        IsOrganizationMember
     ]
 
     def get(self, request):
@@ -549,56 +535,3 @@ class OrganizationDashboardView(APIView):
             "totalUsers": total_users,
             "status": organization.status,
         })
-
-class UserDashboardView(APIView):
-    permission_classes = [IsBusinessUser]
-
-    def get(self, request):
-        membership = request.membership
-        return Response({
-            "organizationName": membership.organization.name,
-            "workspace": membership.organization.workspace,
-            "fullName": request.user.full_name,
-            "email": request.user.email,
-            "role": membership.role,
-            "status": membership.organization.status,
-        })
-
-
-
-class AdminUserListCreateView(APIView):
-    permission_classes = [IsPlatformAdministrator]
-
-    def get(self, request):
-        return Response([payload(user) for user in managed_users()])
-
-    def post(self, request):
-        serializer = AdminUserInputSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-            user = AdminUserService.create(serializer.validated_data)
-        except IntegrityError:
-            return Response({'detail': 'Email or membership already exists.'}, status=409)
-        return Response(payload(user), status=status.HTTP_201_CREATED)
-
-
-class AdminUserDetailView(APIView):
-    permission_classes = [IsPlatformAdministrator]
-
-    def get(self, request, user_id):
-        return Response(payload(get_object_or_404(managed_users(), pk=user_id)))
-
-    def patch(self, request, user_id):
-        try:
-            with transaction.atomic():
-                user = AdminUserService.locked_user(user_id)
-                serializer = AdminUserInputSerializer(user, data=request.data, partial=True)
-                serializer.is_valid(raise_exception=True)
-                user = AdminUserService.update(user, serializer.validated_data)
-                return Response(payload(user))
-        except IntegrityError:
-            return Response({'detail': 'Email or membership already exists.'}, status=409)
-
-    def delete(self, request, user_id):
-        AdminUserService.soft_delete(user_id)
-        return Response(status=status.HTTP_204_NO_CONTENT)

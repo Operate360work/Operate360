@@ -1,0 +1,1521 @@
+
+<section
+  class="flex w-full min-w-0 flex-col overflow-hidden
+         rounded-xl border border-slate-200 bg-white shadow-sm"
+>
+
+  <!-- ================================================== -->
+  <!-- BUILDER HEADER                                     -->
+  <!-- ================================================== -->
+
+  <header class="border-b border-slate-200 p-4 sm:p-5">
+
+    <div class="flex items-start justify-between gap-3">
+
+      <div class="flex min-w-0 items-center gap-3">
+
+        <div
+          class="flex h-11 w-11 shrink-0 items-center
+                 justify-center rounded-xl bg-blue-50 text-blue-600"
+        >
+          <svg
+            class="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="6" cy="5" r="2" />
+            <circle cx="6" cy="19" r="2" />
+            <circle cx="18" cy="6" r="2" />
+            <path d="M6 7v10M18 8c0 6-12 3-12 9" />
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+
+          <h2 class="text-lg font-bold tracking-tight text-slate-900">
+            {{ getTitle() }}
+          </h2>
+
+          <p class="mt-1 text-xs text-slate-500">
+            Configure dynamic form behaviour.
+          </p>
+
+        </div>
+
+      </div>
+
+      <button
+        type="button"
+        aria-label="Close rule builder"
+        class="flex h-9 w-9 shrink-0 items-center
+               justify-center rounded-lg border border-slate-200
+               text-slate-500 transition hover:bg-slate-100"
+        (click)="closeRequested.emit()"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+
+    </div>
+
+
+    <!-- ACTIVE SCOPE -->
+
+    <div
+      class="mt-4 flex flex-wrap items-center gap-2
+             rounded-lg border border-blue-100 bg-blue-50 p-3"
+    >
+
+      <span class="text-xs font-medium text-blue-600">
+        Logic Scope:
+      </span>
+
+      <span class="break-words text-xs font-bold text-blue-800">
+        {{ scopeLabel() }}
+      </span>
+
+      @if (selectedLogicNode(); as node) {
+        <span class="text-blue-300">/</span>
+
+        <span class="break-words text-xs text-blue-700">
+          {{ node.label }}
+        </span>
+      }
+
+    </div>
+
+  </header>
+
+
+  <!-- ================================================== -->
+  <!-- MAIN CONTENT                                       -->
+  <!-- ================================================== -->
+
+  <div class="min-w-0 space-y-5 p-4 sm:p-5">
+
+
+    <!-- ERROR MESSAGE -->
+
+    @if (error(); as message) {
+
+      <div
+        role="alert"
+        class="flex items-start justify-between gap-3
+               rounded-lg border border-red-200
+               bg-red-50 p-3 text-sm text-red-700"
+      >
+
+        <p class="min-w-0 break-words">
+          {{ message }}
+        </p>
+
+        <button
+          type="button"
+          aria-label="Dismiss error"
+          class="shrink-0 font-bold text-red-500"
+          (click)="error.set(null)"
+        >
+          ×
+        </button>
+
+      </div>
+
+    }
+
+
+    <fieldset
+      [disabled]="disabled()"
+      class="min-w-0 space-y-5 border-0 p-0
+             disabled:opacity-60"
+    >
+
+
+      <!-- ============================================== -->
+      <!-- RULE MANAGEMENT MODE                           -->
+      <!-- ============================================== -->
+
+      @if (target() === 'rules') {
+
+
+        <!-- RULE LIST -->
+
+        <div
+          class="flex flex-wrap items-center
+                 justify-between gap-3"
+        >
+
+          <div>
+
+            <h3 class="text-sm font-bold text-slate-800">
+              Configured Rules
+            </h3>
+
+            <p class="mt-1 text-xs text-slate-500">
+              {{ rules().length }} rules in this scope
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            class="rounded-lg bg-blue-600 px-4 py-2.5
+                   text-xs font-semibold text-white
+                   transition hover:bg-blue-700"
+            (click)="createRule()"
+          >
+            + Create Rule
+          </button>
+
+        </div>
+
+
+        @for (rule of rules(); track rule.id) {
+
+          <div
+            class="flex flex-wrap items-center
+                   justify-between gap-3 rounded-lg
+                   border border-slate-200 p-3"
+            [class.border-blue-400]="ruleDraft()?.id === rule.id"
+            [class.bg-blue-50]="ruleDraft()?.id === rule.id"
+          >
+
+            <div class="min-w-0 flex-1">
+
+              <p class="break-words text-sm font-semibold text-slate-800">
+                {{ rule.name }}
+              </p>
+
+              <p class="mt-1 text-xs text-slate-500">
+                Priority {{ rule.priority }}
+                · {{ rule.then.length }} THEN actions
+                · {{ rule.otherwise?.length ?? 0 }} OTHERWISE actions
+              </p>
+
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2">
+
+              <button
+                type="button"
+                class="rounded-md border border-slate-300
+                       bg-white px-3 py-1.5 text-xs
+                       font-medium text-slate-600
+                       hover:bg-slate-50"
+                (click)="editRule(rule)"
+              >
+                Edit
+              </button>
+
+              <button
+                type="button"
+                class="rounded-md border border-red-200
+                       bg-white px-3 py-1.5 text-xs
+                       font-medium text-red-600
+                       hover:bg-red-50"
+                (click)="requestDeleteRule(rule.id)"
+              >
+                Remove
+              </button>
+
+            </div>
+
+          </div>
+
+        } @empty {
+
+          <div
+            class="rounded-xl border border-dashed
+                   border-slate-300 bg-slate-50
+                   px-5 py-8 text-center"
+          >
+
+            <svg
+              class="mx-auto h-9 w-9 text-slate-300"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="6" cy="5" r="2" />
+              <circle cx="6" cy="19" r="2" />
+              <circle cx="18" cy="6" r="2" />
+              <path d="M6 7v10M18 8c0 6-12 3-12 9" />
+            </svg>
+
+            <h3 class="mt-3 text-sm font-semibold text-slate-700">
+              No Rules Configured
+            </h3>
+
+            <p class="mt-1 text-xs leading-relaxed text-slate-500">
+              Create a rule to define how this form responds
+              to user input.
+            </p>
+
+          </div>
+
+        }
+
+
+        <!-- ============================================ -->
+        <!-- ACTIVE RULE EDITOR                           -->
+        <!-- ============================================ -->
+
+        @if (ruleDraft(); as draft) {
+
+          <div class="space-y-6 border-t border-slate-200 pt-5">
+
+
+            <!-- RULE INFORMATION -->
+
+            <section class="space-y-4">
+
+              <h3 class="text-sm font-bold text-slate-800">
+                Rule Information
+              </h3>
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                <label class="block min-w-0 space-y-1.5">
+
+                  <span class="block text-xs font-semibold text-slate-700">
+                    Rule Name
+                  </span>
+
+                  <input
+                    #ruleName
+                    type="text"
+                    class="w-full rounded-lg border border-slate-300
+                           px-3 py-2 text-sm text-slate-700
+                           outline-none focus:border-blue-500
+                           focus:ring-2 focus:ring-blue-500/10"
+                    [value]="draft.name"
+                    (input)="patchRule({ name: ruleName.value })"
+                  />
+
+                </label>
+
+                <label class="block min-w-0 space-y-1.5">
+
+                  <span class="block text-xs font-semibold text-slate-700">
+                    Priority
+                  </span>
+
+                  <input
+                    #priority
+                    type="number"
+                    step="1"
+                    class="w-full rounded-lg border border-slate-300
+                           px-3 py-2 text-sm text-slate-700
+                           outline-none focus:border-blue-500"
+                    [value]="draft.priority"
+                    (input)="patchRule({
+                      priority: priority.valueAsNumber
+                    })"
+                  />
+
+                  <span class="block text-[11px] text-slate-400">
+                    Higher-priority rules execute later.
+                  </span>
+
+                </label>
+
+              </div>
+
+            </section>
+
+
+            <!-- ======================================== -->
+            <!-- WHEN CONDITION                           -->
+            <!-- ======================================== -->
+
+            <section
+              class="space-y-4 rounded-xl
+                     border border-blue-200 bg-blue-50/40 p-4"
+            >
+
+              <div class="flex items-center gap-3">
+
+                <span
+                  class="rounded-md bg-blue-600 px-2.5 py-1.5
+                         text-xs font-bold text-white"
+                >
+                  WHEN
+                </span>
+
+                <p class="text-xs text-slate-500">
+                  Define when this rule should execute.
+                </p>
+
+              </div>
+
+              <ng-container
+                *ngTemplateOutlet="
+                  conditionEditor;
+                  context: {
+                    condition: draft.condition,
+                    nodePath: []
+                  }
+                "
+              ></ng-container>
+
+            </section>
+
+
+            <!-- ======================================== -->
+            <!-- THEN / OTHERWISE ACTIONS                 -->
+            <!-- ======================================== -->
+
+            @for (branch of branches; track branch.key) {
+
+              <section
+                class="space-y-4 rounded-xl
+                       border border-slate-200 bg-slate-50 p-4"
+              >
+
+                <div
+                  class="flex flex-wrap items-center
+                         justify-between gap-3"
+                >
+
+                  <h3 class="text-xs font-bold text-slate-700">
+                    {{ branch.label }}
+                  </h3>
+
+                  <button
+                    type="button"
+                    class="rounded-lg border border-blue-200
+                           bg-white px-3 py-2 text-xs
+                           font-semibold text-blue-600
+                           hover:bg-blue-50"
+                    [disabled]="draft[branch.key].length >= 30"
+                    (click)="addAction(branch.key)"
+                  >
+                    + Add Action
+                  </button>
+
+                </div>
+
+
+                @for (
+                  action of draft[branch.key];
+                  track action.id;
+                  let index = $index
+                ) {
+
+                  <article
+                    class="min-w-0 space-y-3 rounded-lg
+                           border border-slate-200 bg-white p-4"
+                  >
+
+                    <div class="flex items-center justify-between gap-3">
+
+                      <span class="text-xs font-semibold text-slate-600">
+                        Action {{ index + 1 }}
+                      </span>
+
+                      <button
+                        type="button"
+                        class="rounded-md px-2 py-1
+                               text-xs font-medium text-red-600
+                               hover:bg-red-50"
+                        (click)="removeAction(branch.key, index)"
+                      >
+                        Remove
+                      </button>
+
+                    </div>
+
+
+                    <!-- ACTION TYPE -->
+
+                    <label class="block space-y-1.5">
+
+                      <span class="block text-xs font-semibold text-slate-700">
+                        Action Type
+                      </span>
+
+                      <select
+                        #actionKind
+                        class="w-full rounded-lg border border-slate-300
+                               bg-white px-3 py-2 text-sm
+                               text-slate-700 outline-none
+                               focus:border-blue-500"
+                        [value]="action.kind"
+                        (change)="setActionKind(
+                          branch.key,
+                          index,
+                          actionKind.value
+                        )"
+                      >
+
+                        @for (option of actionKinds; track option.value) {
+
+                          <option [value]="option.value">
+                            {{ option.label }}
+                          </option>
+
+                        }
+
+                      </select>
+
+                    </label>
+
+
+                    <!-- TARGET ELEMENT -->
+
+                    @if (action.kind !== 'blockSubmission') {
+
+                      <label class="block space-y-1.5">
+
+                        <span class="block text-xs font-semibold text-slate-700">
+                          Target Element
+                        </span>
+
+                        <select
+                          #actionTarget
+                          class="w-full rounded-lg border border-slate-300
+                                 bg-white px-3 py-2 text-xs
+                                 text-slate-700 outline-none
+                                 focus:border-blue-500"
+                          [value]="action.targetKey"
+                          (change)="setActionTarget(
+                            branch.key,
+                            index,
+                            actionTarget.value
+                          )"
+                        >
+
+                          <option value="" disabled>
+                            Select target
+                          </option>
+
+                          @for (
+                            option of getActionTargets(action);
+                            track option.key
+                          ) {
+
+                            <option [value]="option.key">
+                              {{ option.label }}
+                            </option>
+
+                          }
+
+                        </select>
+
+                      </label>
+
+                    }
+
+
+                    <!-- BOOLEAN ACTIONS -->
+
+                    @if (isBooleanAction(action.kind)) {
+
+                      <label class="block space-y-1.5">
+
+                        <span class="block text-xs font-semibold text-slate-700">
+                          Value
+                        </span>
+
+                        <select
+                          #booleanValue
+                          class="w-full rounded-lg border border-slate-300
+                                 bg-white px-3 py-2 text-sm
+                                 text-slate-700 outline-none
+                                 focus:border-blue-500"
+                          [value]="action.value"
+                          (change)="patchAction(
+                            branch.key,
+                            index,
+                            { value: booleanValue.value }
+                          )"
+                        >
+
+                          @switch (action.kind) {
+
+                            @case ('setVisible') {
+
+                              <option value="true">Show</option>
+                              <option value="false">Hide</option>
+
+                            }
+
+                            @case ('setRequired') {
+
+                              <option value="true">Required</option>
+                              <option value="false">Optional</option>
+
+                            }
+
+                            @case ('setDisabled') {
+
+                              <option value="true">Disable</option>
+                              <option value="false">Enable</option>
+
+                            }
+
+                          }
+
+                        </select>
+
+                      </label>
+
+                    }
+
+
+                    <!-- VALIDATION KEY -->
+
+                    @if (action.kind === 'setValidation') {
+
+                      <label class="block space-y-1.5">
+
+                        <span class="block text-xs font-semibold text-slate-700">
+                          Validation
+                        </span>
+
+                        <select
+                          #validationKey
+                          class="w-full rounded-lg border border-slate-300
+                                 bg-white px-3 py-2 text-xs
+                                 text-slate-700 outline-none
+                                 focus:border-blue-500"
+                          [value]="action.validationKey"
+                          (change)="patchAction(
+                            branch.key,
+                            index,
+                            { validationKey: validationKey.value }
+                          )"
+                        >
+
+                          <option value="" disabled>
+                            Select validation
+                          </option>
+
+                          @for (
+                            key of getValidationKeys(action);
+                            track key
+                          ) {
+
+                            <option [value]="key">
+                              {{ key }}
+                            </option>
+
+                          }
+
+                        </select>
+
+                      </label>
+
+                    }
+
+
+                    <!-- VALUE ASSIGNMENT -->
+
+                    @if (
+                      action.kind === 'setValue'
+                      || action.kind === 'setValidation'
+                    ) {
+
+                      <label class="block space-y-1.5">
+
+                        <span class="block text-xs font-semibold text-slate-700">
+                          Value (JSON)
+                        </span>
+
+                        <textarea
+                          #actionValue
+                          rows="2"
+                          spellcheck="false"
+                          class="w-full resize-y rounded-lg
+                                 border border-slate-300 bg-slate-50
+                                 p-3 font-mono text-xs text-slate-700
+                                 outline-none focus:border-blue-500"
+                          [value]="action.value"
+                          (input)="patchAction(
+                            branch.key,
+                            index,
+                            { value: actionValue.value }
+                          )"
+                        ></textarea>
+
+                      </label>
+
+                      <p class="text-[11px] leading-relaxed text-slate-500">
+                        Examples: "Approved", 100, true, null.
+                        For validation actions, null removes the validation.
+                      </p>
+
+                    }
+
+
+                    <!-- CLEAR VALUE -->
+
+                    @if (action.kind === 'clearValue') {
+
+                      <p
+                        class="rounded-lg bg-slate-50 p-3
+                               text-xs leading-relaxed text-slate-500"
+                      >
+                        The target field will be cleared according
+                        to its field type.
+                      </p>
+
+                    }
+
+
+                    <!-- BLOCK SUBMISSION MESSAGE -->
+
+                    @if (action.kind === 'blockSubmission') {
+
+                      <label class="block space-y-1.5">
+
+                        <span class="block text-xs font-semibold text-slate-700">
+                          Blocking Message
+                        </span>
+
+                        <textarea
+                          #blockingMessage
+                          rows="3"
+                          class="w-full resize-y rounded-lg
+                                 border border-red-200 bg-red-50
+                                 p-3 text-sm text-slate-700
+                                 outline-none focus:border-red-400"
+                          placeholder="Explain why submission is blocked..."
+                          [value]="action.message"
+                          (input)="patchAction(
+                            branch.key,
+                            index,
+                            { message: blockingMessage.value }
+                          )"
+                        ></textarea>
+
+                      </label>
+
+                    }
+
+                  </article>
+
+                } @empty {
+
+                  <p class="rounded-lg border border-dashed
+                            border-slate-300 p-4 text-center
+                            text-xs text-slate-400">
+                    No actions configured.
+                  </p>
+
+                }
+
+              </section>
+
+            }
+
+
+            <!-- RULE EDITOR ACTIONS -->
+
+            <div class="flex flex-wrap justify-end gap-3">
+
+              <button
+                type="button"
+                class="rounded-lg border border-slate-300
+                       px-4 py-2.5 text-sm font-medium
+                       text-slate-600 hover:bg-slate-50"
+                (click)="cancelRule()"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                class="rounded-lg bg-blue-600 px-5 py-2.5
+                       text-sm font-semibold text-white
+                       transition hover:bg-blue-700"
+                (click)="applyRule()"
+              >
+                Apply Rule
+              </button>
+
+            </div>
+
+          </div>
+
+        }
+
+      }
+
+
+      <!-- ============================================== -->
+      <!-- CONDITIONAL GROUP GENERATION                   -->
+      <!-- ============================================== -->
+
+      @else if (target() === 'groupCondition') {
+
+        @if (conditionDraft(); as condition) {
+
+          <div
+            class="rounded-lg border border-blue-100
+                   bg-blue-50 p-4"
+          >
+
+            <h3 class="text-sm font-semibold text-blue-800">
+              Generate Group When
+            </h3>
+
+            <p class="mt-1 text-xs leading-relaxed text-blue-700">
+              The group will generate an instance when the
+              following condition evaluates to true.
+            </p>
+
+          </div>
+
+
+          <ng-container
+            *ngTemplateOutlet="
+              conditionEditor;
+              context: {
+                condition: condition,
+                nodePath: []
+              }
+            "
+          ></ng-container>
+
+
+          <div class="flex flex-wrap justify-end gap-3">
+
+            <button
+              type="button"
+              class="rounded-lg border border-slate-300
+                     px-4 py-2.5 text-sm font-medium
+                     text-slate-600 hover:bg-slate-50"
+              (click)="closeRequested.emit()"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              class="rounded-lg bg-blue-600 px-5 py-2.5
+                     text-sm font-semibold text-white
+                     hover:bg-blue-700"
+              (click)="applyGroupCondition()"
+            >
+              Apply Condition
+            </button>
+
+          </div>
+
+        }
+
+      }
+
+
+      <!-- ============================================== -->
+      <!-- FORMULA CONFIGURATION MODE                     -->
+      <!-- ============================================== -->
+
+      @else if (target() === 'formula') {
+
+        @if (formulaDraft(); as formula) {
+
+          <div
+            class="rounded-lg border border-violet-200
+                   bg-violet-50 p-4"
+          >
+
+            <div class="flex items-center gap-2">
+
+              <span
+                class="rounded-md bg-violet-100
+                       px-2.5 py-1 font-mono
+                       text-sm font-bold text-violet-700"
+              >
+                fx
+              </span>
+
+              <h3 class="text-sm font-semibold text-violet-800">
+                Calculated Expression
+              </h3>
+
+            </div>
+
+            <p class="mt-2 text-xs leading-relaxed text-violet-700">
+              Combine numeric fields, constants and arithmetic
+              operations to calculate a field value.
+            </p>
+
+          </div>
+
+
+          <ng-container
+            *ngTemplateOutlet="
+              formulaEditor;
+              context: {
+                expression: formula,
+                nodePath: []
+              }
+            "
+          ></ng-container>
+
+
+          <div
+            class="flex flex-wrap items-center
+                   justify-between gap-3"
+          >
+
+            <button
+              type="button"
+              class="rounded-lg border border-red-200
+                     px-4 py-2.5 text-sm font-medium
+                     text-red-600 hover:bg-red-50"
+              (click)="clearFormula()"
+            >
+              Clear Formula
+            </button>
+
+            <div class="flex flex-wrap gap-3">
+
+              <button
+                type="button"
+                class="rounded-lg border border-slate-300
+                       px-4 py-2.5 text-sm font-medium
+                       text-slate-600 hover:bg-slate-50"
+                (click)="closeRequested.emit()"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                class="rounded-lg bg-violet-600 px-5 py-2.5
+                       text-sm font-semibold text-white
+                       hover:bg-violet-700"
+                (click)="applyFormula()"
+              >
+                Apply Formula
+              </button>
+
+            </div>
+
+          </div>
+
+        }
+
+      }
+
+    </fieldset>
+
+  </div>
+
+
+  <!-- BUILDER FOOTER -->
+
+  <footer
+    class="flex items-center gap-2 border-t border-slate-200
+           bg-slate-50 px-4 py-3"
+  >
+
+    <span class="h-1.5 w-1.5 rounded-full bg-blue-500"></span>
+
+    <span class="text-[11px] text-slate-500">
+      Schema-driven logic · No custom code execution
+    </span>
+
+  </footer>
+
+</section>
+
+
+<!-- ==================================================== -->
+<!-- RECURSIVE CONDITION EDITOR                           -->
+<!-- ==================================================== -->
+
+<ng-template
+  #conditionEditor
+  let-condition="condition"
+  let-nodePath="nodePath"
+>
+
+  <div
+    class="min-w-0 space-y-4 rounded-xl
+           border border-slate-200 bg-white p-3 sm:p-4"
+  >
+
+
+    <!-- CONDITION TYPE -->
+
+    <label class="block space-y-1.5">
+
+      <span class="block text-xs font-semibold text-slate-700">
+        Condition Type
+      </span>
+
+      <select
+        #conditionKind
+        class="w-full rounded-lg border border-slate-300
+               bg-white px-3 py-2 text-xs text-slate-700
+               outline-none focus:border-blue-500"
+        [value]="condition.kind"
+        (change)="setConditionKind(nodePath, conditionKind.value)"
+      >
+
+        @for (option of conditionKinds; track option.value) {
+
+          <option
+            [value]="option.value"
+            [disabled]="
+              nodePath.length >= 8
+              && (
+                option.value === 'all'
+                || option.value === 'any'
+                || option.value === 'not'
+              )
+            "
+          >
+            {{ option.label }}
+          </option>
+
+        }
+
+      </select>
+
+    </label>
+
+
+    <!-- ================================================ -->
+    <!-- FIELD-BASED CONDITIONS                           -->
+    <!-- ================================================ -->
+
+    @if (
+      condition.kind === 'comparison'
+      || condition.kind === 'empty'
+    ) {
+
+      <label class="block space-y-1.5">
+
+        <span class="block text-xs font-semibold text-slate-700">
+          Source Field
+        </span>
+
+        <select
+          #sourceField
+          class="w-full rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-xs text-slate-700
+                 outline-none focus:border-blue-500"
+          [value]="condition.fieldKey"
+          (change)="patchCondition(
+            nodePath,
+            { fieldKey: sourceField.value }
+          )"
+        >
+
+          <option value="" disabled>
+            Select a source field
+          </option>
+
+          @for (option of fieldOptions(); track option.key) {
+
+            <option [value]="option.key">
+              {{ option.label }}
+            </option>
+
+          }
+
+        </select>
+
+      </label>
+
+    }
+
+
+    <!-- ================================================ -->
+    <!-- COMPARISON CONDITION                             -->
+    <!-- ================================================ -->
+
+    @if (condition.kind === 'comparison') {
+
+      <label class="block space-y-1.5">
+
+        <span class="block text-xs font-semibold text-slate-700">
+          Comparison Operator
+        </span>
+
+        <select
+          #comparison
+          class="w-full rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-xs text-slate-700
+                 outline-none focus:border-blue-500"
+          [value]="condition.operator"
+          (change)="setConditionOperator(
+            nodePath,
+            comparison.value
+          )"
+        >
+
+          @for (operator of comparisonOperators; track operator.value) {
+
+            <option [value]="operator.value">
+              {{ operator.label }}
+            </option>
+
+          }
+
+        </select>
+
+      </label>
+
+
+      <!-- OPERAND TYPE -->
+
+      <label class="block space-y-1.5">
+
+        <span class="block text-xs font-semibold text-slate-700">
+          Compare Against
+        </span>
+
+        <select
+          #operandKind
+          class="w-full rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-xs text-slate-700
+                 outline-none focus:border-blue-500"
+          [value]="condition.operandKind"
+          (change)="patchCondition(
+            nodePath,
+            {
+              operandKind: operandKind.value === 'field'
+                ? 'field'
+                : 'literal'
+            }
+          )"
+        >
+
+          <option value="literal">Fixed Value</option>
+          <option value="field">Another Field</option>
+
+        </select>
+
+      </label>
+
+
+      <!-- LITERAL OPERAND -->
+
+      @if (condition.operandKind === 'literal') {
+
+        <label class="block space-y-1.5">
+
+          <span class="block text-xs font-semibold text-slate-700">
+            Comparison Value (JSON)
+          </span>
+
+          <input
+            #operandValue
+            type="text"
+            spellcheck="false"
+            class="w-full rounded-lg border border-slate-300
+                   bg-slate-50 px-3 py-2 font-mono
+                   text-xs text-slate-700 outline-none
+                   focus:border-blue-500"
+            [value]="condition.operandValue"
+            (input)="patchCondition(
+              nodePath,
+              { operandValue: operandValue.value }
+            )"
+          />
+
+          <span class="block text-[11px] leading-relaxed text-slate-400">
+            Text: "permanent", Number: 100,
+            Boolean: true, Empty: null.
+          </span>
+
+        </label>
+
+      }
+
+
+      <!-- FIELD OPERAND -->
+
+      @else {
+
+        <label class="block space-y-1.5">
+
+          <span class="block text-xs font-semibold text-slate-700">
+            Comparison Field
+          </span>
+
+          <select
+            #operandField
+            class="w-full rounded-lg border border-slate-300
+                   bg-white px-3 py-2 text-xs text-slate-700
+                   outline-none focus:border-blue-500"
+            [value]="condition.operandFieldKey"
+            (change)="patchCondition(
+              nodePath,
+              { operandFieldKey: operandField.value }
+            )"
+          >
+
+            <option value="" disabled>
+              Select comparison field
+            </option>
+
+            @for (option of fieldOptions(); track option.key) {
+
+              <option [value]="option.key">
+                {{ option.label }}
+              </option>
+
+            }
+
+          </select>
+
+        </label>
+
+      }
+
+    }
+
+
+    <!-- ================================================ -->
+    <!-- EMPTY VALUE CONDITION                            -->
+    <!-- ================================================ -->
+
+    @else if (condition.kind === 'empty') {
+
+      <label class="block space-y-1.5">
+
+        <span class="block text-xs font-semibold text-slate-700">
+          Empty Check
+        </span>
+
+        <select
+          #emptyMode
+          class="w-full rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-xs text-slate-700
+                 outline-none focus:border-blue-500"
+          [value]="condition.negate ? 'notEmpty' : 'empty'"
+          (change)="patchCondition(
+            nodePath,
+            { negate: emptyMode.value === 'notEmpty' }
+          )"
+        >
+
+          <option value="empty">Is Empty</option>
+          <option value="notEmpty">Is Not Empty</option>
+
+        </select>
+
+      </label>
+
+    }
+
+
+    <!-- ================================================ -->
+    <!-- AND / OR / NOT CONDITIONS                        -->
+    <!-- ================================================ -->
+
+    @else {
+
+      <div class="space-y-3 border-l-2 border-blue-200 pl-2 sm:pl-3">
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+
+          <span
+            class="rounded-md bg-blue-100 px-2.5 py-1
+                   text-xs font-bold text-blue-700"
+          >
+
+            @switch (condition.kind) {
+              @case ('all') { AND }
+              @case ('any') { OR }
+              @case ('not') { NOT }
+            }
+
+          </span>
+
+          @if (
+            condition.kind !== 'not'
+            && nodePath.length < 8
+          ) {
+
+            <button
+              type="button"
+              class="rounded-md border border-blue-200
+                     px-2.5 py-1.5 text-xs
+                     font-semibold text-blue-600
+                     hover:bg-blue-50"
+              [disabled]="condition.children.length >= 20"
+              (click)="addCondition(nodePath)"
+            >
+              + Condition
+            </button>
+
+          }
+
+        </div>
+
+
+        @for (
+          child of condition.children;
+          track $index;
+          let index = $index
+        ) {
+
+          <div class="min-w-0 space-y-2">
+
+            <div class="flex items-center justify-between gap-2">
+
+              <span class="text-[11px] font-medium text-slate-500">
+                Condition {{ index + 1 }}
+              </span>
+
+              @if (
+                condition.kind !== 'not'
+                && condition.children.length > 1
+              ) {
+
+                <button
+                  type="button"
+                  class="text-xs font-medium text-red-500
+                         hover:text-red-700"
+                  (click)="removeCondition(nodePath, index)"
+                >
+                  Remove
+                </button>
+
+              }
+
+            </div>
+
+
+            <!-- RECURSIVE CHILD CONDITION -->
+
+            <ng-container
+              *ngTemplateOutlet="
+                conditionEditor;
+                context: {
+                  condition: child,
+                  nodePath: nodePath.concat(index)
+                }
+              "
+            ></ng-container>
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+  </div>
+
+</ng-template>
+
+
+<!-- ==================================================== -->
+<!-- RECURSIVE FORMULA EDITOR                             -->
+<!-- ==================================================== -->
+
+<ng-template
+  #formulaEditor
+  let-expression="expression"
+  let-nodePath="nodePath"
+>
+
+  <div
+    class="min-w-0 space-y-4 rounded-xl
+           border border-violet-200 bg-white p-3 sm:p-4"
+  >
+
+
+    <!-- EXPRESSION TYPE -->
+
+    <label class="block space-y-1.5">
+
+      <span class="block text-xs font-semibold text-slate-700">
+        Expression Type
+      </span>
+
+      <select
+        #expressionKind
+        class="w-full rounded-lg border border-slate-300
+               bg-white px-3 py-2 text-xs text-slate-700
+               outline-none focus:border-violet-500"
+        [value]="expression.kind"
+        (change)="setFormulaKind(
+          nodePath,
+          expressionKind.value
+        )"
+      >
+
+        <option value="constant">Numeric Constant</option>
+        <option value="field">Field Reference</option>
+        <option
+          value="binary"
+          [disabled]="nodePath.length >= 8"
+        >
+          Arithmetic Operation
+        </option>
+
+      </select>
+
+    </label>
+
+
+    <!-- NUMERIC CONSTANT -->
+
+    @if (expression.kind === 'constant') {
+
+      <label class="block space-y-1.5">
+
+        <span class="block text-xs font-semibold text-slate-700">
+          Numeric Value
+        </span>
+
+        <input
+          #constantValue
+          type="number"
+          step="any"
+          class="w-full rounded-lg border border-slate-300
+                 px-3 py-2 text-sm text-slate-700
+                 outline-none focus:border-violet-500"
+          [value]="expression.value"
+          (input)="patchFormula(
+            nodePath,
+            { value: constantValue.value }
+          )"
+        />
+
+      </label>
+
+    }
+
+
+    <!-- NUMERIC FIELD REFERENCE -->
+
+    @else if (expression.kind === 'field') {
+
+      <label class="block space-y-1.5">
+
+        <span class="block text-xs font-semibold text-slate-700">
+          Numeric Field
+        </span>
+
+        <select
+          #numericField
+          class="w-full rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-xs text-slate-700
+                 outline-none focus:border-violet-500"
+          [value]="expression.fieldKey"
+          (change)="patchFormula(
+            nodePath,
+            { fieldKey: numericField.value }
+          )"
+        >
+
+          <option value="" disabled>
+            Select numeric field
+          </option>
+
+          @for (option of numericFieldOptions(); track option.key) {
+
+            <option [value]="option.key">
+              {{ option.label }}
+            </option>
+
+          }
+
+        </select>
+
+      </label>
+
+    }
+
+
+    <!-- ARITHMETIC OPERATION -->
+
+    @else {
+
+      <label class="block space-y-1.5">
+
+        <span class="block text-xs font-semibold text-slate-700">
+          Arithmetic Operator
+        </span>
+
+        <select
+          #formulaOperator
+          class="w-full rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-sm text-slate-700
+                 outline-none focus:border-violet-500"
+          [value]="expression.operator"
+          (change)="setFormulaOperator(
+            nodePath,
+            formulaOperator.value
+          )"
+        >
+
+          @for (operator of formulaOperators; track operator.value) {
+
+            <option [value]="operator.value">
+              {{ operator.label }}
+            </option>
+
+          }
+
+        </select>
+
+      </label>
+
+
+      <!-- RECURSIVE OPERANDS -->
+
+      <div class="space-y-4 border-l-2 border-violet-200 pl-2 sm:pl-3">
+
+        @for (
+          operand of expression.children;
+          track $index;
+          let index = $index
+        ) {
+
+          <div class="min-w-0 space-y-2">
+
+            <p class="text-xs font-semibold text-violet-700">
+
+              {{ index === 0 ? 'Left Operand' : 'Right Operand' }}
+
+            </p>
+
+            <ng-container
+              *ngTemplateOutlet="
+                formulaEditor;
+                context: {
+                  expression: operand,
+                  nodePath: nodePath.concat(index)
+                }
+              "
+            ></ng-container>
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+  </div>
+
+</ng-template>

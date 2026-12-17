@@ -1,0 +1,2388 @@
+
+<section
+  class="flex w-full min-w-0 flex-col gap-4"
+>
+
+  <!-- ================================================== -->
+  <!-- CANVAS TOOLBAR                                     -->
+  <!-- ================================================== -->
+
+  <header
+    class="rounded-xl border border-slate-200
+           bg-white p-4 shadow-sm"
+  >
+
+    <div
+      class="flex flex-wrap items-center
+             justify-between gap-3"
+    >
+
+      <!-- CANVAS TITLE -->
+
+      <div class="flex min-w-0 items-center gap-3">
+
+        <div
+          class="flex h-10 w-10 shrink-0 items-center
+                 justify-center rounded-lg
+                 bg-blue-50 text-blue-600"
+        >
+
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+
+            <path d="M7 8h10M7 12h10M7 16h6" />
+
+          </svg>
+
+        </div>
+
+
+        <div class="min-w-0">
+
+          <h2 class="text-sm font-bold text-slate-900">
+
+            Form Canvas
+
+          </h2>
+
+          <p class="mt-0.5 text-xs text-slate-500">
+
+            Drag, arrange and configure your form.
+
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- ============================================== -->
+      <!-- SELECTED NODE ACTIONS                          -->
+      <!-- ============================================== -->
+
+      <div class="flex flex-wrap items-center gap-2">
+
+
+        <!-- MOVE UP -->
+
+        <button
+          type="button"
+          title="Move selected node up"
+          aria-label="Move selected node up"
+          class="flex h-9 w-9 items-center justify-center
+                 rounded-lg border border-slate-200
+                 text-slate-600 transition
+                 hover:bg-slate-100
+                 disabled:cursor-not-allowed
+                 disabled:opacity-40"
+          [disabled]="disabled() || selectedIndex() <= 0"
+          (click)="moveSelectedNode(-1)"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+
+            <path d="M12 19V5m-6 6 6-6 6 6" />
+
+          </svg>
+
+        </button>
+
+
+        <!-- MOVE DOWN -->
+
+        <button
+          type="button"
+          title="Move selected node down"
+          aria-label="Move selected node down"
+          class="flex h-9 w-9 items-center justify-center
+                 rounded-lg border border-slate-200
+                 text-slate-600 transition
+                 hover:bg-slate-100
+                 disabled:cursor-not-allowed
+                 disabled:opacity-40"
+          [disabled]="
+            disabled()
+            || selectedIndex() < 0
+            || selectedIndex() >= nodes().length - 1
+          "
+          (click)="moveSelectedNode(1)"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+
+            <path d="M12 5v14m-6-6 6 6 6-6" />
+
+          </svg>
+
+        </button>
+
+
+        <div class="mx-1 h-6 w-px bg-slate-200"></div>
+
+
+        <!-- DUPLICATE SELECTED NODE -->
+
+        <button
+          type="button"
+          title="Duplicate selected node"
+          aria-label="Duplicate selected node"
+          class="flex h-9 w-9 items-center justify-center
+                 rounded-lg border border-slate-200
+                 text-slate-600 transition
+                 hover:border-blue-300 hover:bg-blue-50
+                 hover:text-blue-600
+                 disabled:cursor-not-allowed
+                 disabled:opacity-40"
+          [disabled]="disabled() || !selectedNode()"
+          (click)="duplicateNode(selectedNodeId() ?? '')"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+
+            <rect x="8" y="8" width="12" height="12" rx="2" />
+
+            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+
+          </svg>
+
+        </button>
+
+
+        <!-- DELETE SELECTED NODE -->
+
+        <button
+          type="button"
+          title="Delete selected node"
+          aria-label="Delete selected node"
+          class="flex h-9 w-9 items-center justify-center
+                 rounded-lg border border-red-200
+                 text-red-600 transition
+                 hover:bg-red-50
+                 disabled:cursor-not-allowed
+                 disabled:opacity-40"
+          [disabled]="disabled() || !selectedNode()"
+          (click)="removeNode(selectedNodeId() ?? '')"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+
+            <path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+
+          </svg>
+
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- BREADCRUMB NAVIGATION                             -->
+    <!-- ================================================= -->
+
+    <nav
+      aria-label="Canvas navigation"
+      class="mt-4 flex flex-wrap items-center gap-2
+             border-t border-slate-100 pt-3"
+    >
+
+      @if (canNavigateBack()) {
+
+        <button
+          type="button"
+          title="Return to parent container"
+          aria-label="Return to parent container"
+          class="mr-1 flex h-7 w-7 items-center
+                 justify-center rounded-md
+                 bg-slate-100 text-slate-600
+                 transition hover:bg-slate-200"
+          (click)="navigateBack()"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+
+            <path d="M19 12H5m7-7-7 7 7 7" />
+
+          </svg>
+
+        </button>
+
+      }
+
+
+      @for (
+        breadcrumb of breadcrumbs();
+        track $index;
+        let index = $index;
+        let last = $last
+      ) {
+
+        @if (index > 0) {
+
+          <svg
+            class="h-3.5 w-3.5 shrink-0 text-slate-300"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+
+            <path d="m9 18 6-6-6-6" />
+
+          </svg>
+
+        }
+
+
+        @if (last) {
+
+          <span
+            aria-current="location"
+            class="max-w-48 truncate rounded-md
+                   bg-blue-50 px-2.5 py-1.5
+                   text-xs font-semibold text-blue-700"
+            [title]="breadcrumb.label"
+          >
+
+            {{ breadcrumb.label }}
+
+          </span>
+
+        }
+
+        @else {
+
+          <button
+            type="button"
+            class="max-w-40 truncate rounded-md
+                   px-2 py-1.5 text-xs font-medium
+                   text-slate-500 transition
+                   hover:bg-slate-100 hover:text-blue-600"
+            [title]="breadcrumb.label"
+            (click)="navigateTo(index)"
+          >
+
+            {{ breadcrumb.label }}
+
+          </button>
+
+        }
+
+      }
+
+    </nav>
+
+  </header>
+
+
+  <!-- ================================================== -->
+  <!-- MAIN CANVAS SURFACE                                -->
+  <!-- ================================================== -->
+
+  <div
+    class="min-h-[550px] min-w-0 overflow-hidden
+           rounded-xl border border-slate-200
+           bg-white shadow-sm"
+  >
+
+
+    <!-- ================================================= -->
+    <!-- ROOT FORM METADATA                                -->
+    <!-- ================================================= -->
+
+    @if (isRoot()) {
+
+      <div
+        class="space-y-5 border-b border-slate-200
+               p-5 sm:p-7"
+      >
+
+
+        <!-- FORM NAME -->
+
+        <div>
+
+          <label
+            [attr.for]="canvasId() + '-form-name'"
+            class="mb-2 block text-xs font-semibold
+                   uppercase tracking-wide text-slate-400"
+          >
+
+            Form Name
+
+          </label>
+
+          <input
+            #formName
+            type="text"
+            class="w-full border-0 border-b-2
+                   border-transparent bg-transparent
+                   pb-2 text-xl font-bold tracking-tight
+                   text-slate-900 outline-none transition
+                   hover:border-slate-200
+                   focus:border-blue-500
+                   disabled:cursor-not-allowed
+                   sm:text-2xl"
+            [id]="canvasId() + '-form-name'"
+            [value]="schema().metadata.name"
+            [disabled]="disabled()"
+            placeholder="Untitled Form"
+            (change)="updateMetadata('name', formName.value)"
+          />
+
+        </div>
+
+
+        <!-- FORM DESCRIPTION -->
+
+        <div>
+
+          <label
+            [attr.for]="canvasId() + '-form-description'"
+            class="mb-2 block text-xs font-semibold
+                   uppercase tracking-wide text-slate-400"
+          >
+
+            Description
+
+          </label>
+
+          <textarea
+            #formDescription
+            rows="2"
+            class="w-full resize-y rounded-lg
+                   border border-slate-200
+                   bg-slate-50 px-3 py-2.5
+                   text-sm leading-relaxed text-slate-700
+                   outline-none transition
+                   placeholder:text-slate-400
+                   focus:border-blue-500 focus:bg-white
+                   focus:ring-2 focus:ring-blue-500/10
+                   disabled:cursor-not-allowed"
+            [id]="canvasId() + '-form-description'"
+            [value]="schema().metadata.description ?? ''"
+            [disabled]="disabled()"
+            placeholder="Describe the purpose of this form..."
+            (change)="updateMetadata(
+              'description',
+              formDescription.value
+            )"
+          ></textarea>
+
+        </div>
+
+      </div>
+
+    }
+
+
+    <!-- ================================================= -->
+    <!-- NESTED CONTAINER INFORMATION                      -->
+    <!-- ================================================= -->
+
+    @else {
+
+      <div
+        class="border-b border-blue-100
+               bg-blue-50/60 p-5 sm:p-7"
+      >
+
+        <div class="flex items-start gap-4">
+
+
+          <!-- CONTAINER ICON -->
+
+          <div
+            class="flex h-12 w-12 shrink-0
+                   items-center justify-center
+                   rounded-xl bg-blue-100
+                   text-blue-600"
+          >
+
+            <svg
+              class="h-6 w-6"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+
+              <path d="M3 9h18M9 9v12" />
+
+            </svg>
+
+          </div>
+
+
+          <div class="min-w-0 flex-1">
+
+            <p
+              class="text-[10px] font-bold uppercase
+                     tracking-wider text-blue-500"
+            >
+
+              @if (activeContainer().kind === 'template') {
+
+                Editing Shared Group Template
+
+              }
+
+              @else {
+
+                Editing Layout Container
+
+              }
+
+            </p>
+
+
+            <h2
+              class="mt-1 break-words text-xl
+                     font-bold tracking-tight text-slate-900"
+            >
+
+              {{ activeView().label }}
+
+            </h2>
+
+
+            <p
+              class="mt-2 text-xs leading-relaxed
+                     text-blue-800"
+            >
+
+              @if (activeContainer().kind === 'template') {
+
+                Fields, validations and rules configured here
+                will be shared by all instances of this template.
+
+              }
+
+              @else {
+
+                Add and arrange the fields that belong
+                inside this layout container.
+
+              }
+
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="mt-4 rounded-lg border border-blue-200
+                 bg-white px-3 py-2 text-xs
+                 font-semibold text-blue-600
+                 transition hover:bg-blue-100"
+          (click)="navigateToRoot()"
+        >
+
+          Return to Root Form
+
+        </button>
+
+      </div>
+
+    }
+
+
+    <!-- ================================================= -->
+    <!-- ACTIVE CANVAS CONTENT                             -->
+    <!-- ================================================= -->
+
+    <div class="p-4 sm:p-6">
+
+
+      <!-- =============================================== -->
+      <!-- DROP ZONE HEADER                                -->
+      <!-- =============================================== -->
+
+      <div
+        class="mb-4 flex flex-wrap items-center
+               justify-between gap-3"
+      >
+
+        <div>
+
+          <h3 class="text-xs font-bold uppercase
+                     tracking-wider text-slate-500">
+
+            @if (isRoot()) {
+
+              Form Elements
+
+            }
+
+            @else {
+
+              Container Elements
+
+            }
+
+          </h3>
+
+          <p class="mt-1 text-xs text-slate-400">
+
+            Arrange elements in their desired order.
+
+          </p>
+
+        </div>
+
+
+        <span
+          class="rounded-md bg-slate-100
+                 px-2.5 py-1.5 text-xs
+                 font-medium text-slate-600"
+        >
+
+          {{ nodes().length }} elements
+
+        </span>
+
+      </div>
+
+
+      <!-- =============================================== -->
+      <!-- CDK DROP LIST                                   -->
+      <!--                                                 -->
+      <!-- The drop-list ID remains constant when navigating -->
+      <!-- into a nested container.                         -->
+      <!-- =============================================== -->
+
+      <div
+        cdkDropList
+        [id]="canvasId()"
+        [cdkDropListData]="nodes()"
+        [cdkDropListDisabled]="disabled()"
+        [cdkDropListEnterPredicate]="allowCanvasEntry"
+        (cdkDropListDropped)="onDrop($event)"
+        class="flex min-h-64 min-w-0 flex-col gap-3
+               rounded-xl border-2 border-dashed
+               border-slate-200 bg-slate-50/60 p-3
+               sm:p-4
+               [&.cdk-drop-list-receiving]:border-blue-400
+               [&.cdk-drop-list-receiving]:bg-blue-50
+               [&>.cdk-drag-placeholder]:opacity-30
+               [&>.cdk-drag-animating]:transition-transform"
+      >
+
+
+        <!-- ============================================= -->
+        <!-- EMPTY CANVAS STATE                            -->
+        <!-- ============================================= -->
+
+        @if (nodes().length === 0) {
+
+          <div
+            class="flex min-h-64 flex-col items-center
+                   justify-center gap-4 px-5 py-10
+                   text-center"
+          >
+
+            <div
+              class="flex h-16 w-16 items-center
+                     justify-center rounded-2xl
+                     border border-blue-100
+                     bg-white text-blue-500 shadow-sm"
+            >
+
+              <svg
+                class="h-8 w-8"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+
+                <path d="M8 8h8M8 12h8M12 15v4m-2-2h4" />
+
+              </svg>
+
+            </div>
+
+
+            <div>
+
+              <h3
+                class="text-base font-semibold
+                       text-slate-800"
+              >
+
+                @if (isRoot()) {
+
+                  Start building your form
+
+                }
+
+                @else {
+
+                  This container is empty
+
+                }
+
+              </h3>
+
+              <p
+                class="mt-2 max-w-xs text-sm
+                       leading-relaxed text-slate-500"
+              >
+
+                Drag fields, reusable groups or layout
+                elements from the Field Palette and drop
+                them here.
+
+              </p>
+
+            </div>
+
+
+            <span
+              class="rounded-full border border-blue-100
+                     bg-blue-50 px-3 py-1.5
+                     text-xs font-medium text-blue-600"
+            >
+
+              Drop elements here
+
+            </span>
+
+          </div>
+
+        }
+
+
+        <!-- ============================================= -->
+        <!-- RENDER EXISTING CANVAS NODES                  -->
+        <!-- ============================================= -->
+
+        @for (
+          node of nodes();
+          track node.id;
+          let index = $index
+        ) {
+
+          <article
+            cdkDrag
+            [cdkDragData]="getDragPayload(node)"
+            [cdkDragDisabled]="disabled()"
+            class="group min-w-0 rounded-xl border-2
+                   bg-white shadow-sm transition-colors"
+            [class.border-blue-500]="
+              selectedNodeId() === node.id
+            "
+            [class.border-slate-200]="
+              selectedNodeId() !== node.id
+            "
+            [class.hover:border-blue-300]="
+              selectedNodeId() !== node.id
+            "
+          >
+
+
+            <!-- ========================================= -->
+            <!-- NODE HEADER                               -->
+            <!-- ========================================= -->
+
+            <div
+              class="flex items-center gap-2
+                     border-b border-slate-100 p-3"
+              [class.bg-blue-50]="
+                selectedNodeId() === node.id
+              "
+            >
+
+
+              <!-- DRAG HANDLE -->
+
+              <span
+                cdkDragHandle
+                [cdkDragHandleDisabled]="disabled()"
+                class="flex h-9 w-6 shrink-0 items-center
+                       justify-center rounded-md
+                       text-slate-300 transition
+                       hover:bg-slate-100 hover:text-slate-500"
+                [class.cursor-grab]="!disabled()"
+                [class.active:cursor-grabbing]="!disabled()"
+                [class.touch-none]="!disabled()"
+                [class.cursor-not-allowed]="disabled()"
+                title="Drag to reorder"
+                aria-hidden="true"
+              >
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+
+                  <circle cx="9" cy="5" r="1.5" />
+                  <circle cx="15" cy="5" r="1.5" />
+
+                  <circle cx="9" cy="12" r="1.5" />
+                  <circle cx="15" cy="12" r="1.5" />
+
+                  <circle cx="9" cy="19" r="1.5" />
+                  <circle cx="15" cy="19" r="1.5" />
+
+                </svg>
+
+              </span>
+
+
+              <!-- SELECT NODE -->
+
+              <button
+                type="button"
+                class="flex min-w-0 flex-1 items-center
+                       gap-2.5 rounded-md text-left
+                       outline-none focus-visible:ring-2
+                       focus-visible:ring-blue-500"
+                [attr.aria-pressed]="
+                  selectedNodeId() === node.id
+                "
+                (click)="selectNode(node.id)"
+              >
+
+                <!-- NODE INDEX -->
+
+                <span
+                  class="flex h-8 w-8 shrink-0
+                         items-center justify-center
+                         rounded-md bg-slate-100
+                         text-xs font-bold text-slate-500"
+                  [class.bg-blue-100]="
+                    selectedNodeId() === node.id
+                  "
+                  [class.text-blue-700]="
+                    selectedNodeId() === node.id
+                  "
+                >
+
+                  {{ index + 1 }}
+
+                </span>
+
+
+                <!-- NODE TITLE AND TYPE -->
+
+                <div class="min-w-0 flex-1">
+
+                  <h3
+                    class="break-words text-sm
+                           font-semibold text-slate-800"
+                  >
+
+                    {{ node.label }}
+
+                    @if (isRequired(node)) {
+
+                      <span class="ml-0.5 text-red-500">*</span>
+
+                    }
+
+                  </h3>
+
+                  <p class="mt-0.5 text-[11px] text-slate-500">
+
+                    {{ getNodeTypeLabel(node) }}
+
+                  </p>
+
+                </div>
+
+              </button>
+
+
+              <!-- NODE ACTIONS -->
+
+              <div class="flex shrink-0 items-center gap-1">
+
+
+                <!-- DUPLICATE -->
+
+                <button
+                  type="button"
+                  title="Duplicate element"
+                  [attr.aria-label]="'Duplicate ' + node.label"
+                  class="flex h-7 w-7 items-center
+                         justify-center rounded-md
+                         text-slate-400 transition
+                         hover:bg-blue-100 hover:text-blue-600
+                         disabled:cursor-not-allowed
+                         disabled:opacity-40"
+                  [disabled]="disabled()"
+                  (click)="duplicateNode(node.id)"
+                >
+
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+
+                    <rect x="8" y="8" width="12" height="12" rx="2" />
+
+                    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+
+                  </svg>
+
+                </button>
+
+
+                <!-- REMOVE -->
+
+                <button
+                  type="button"
+                  title="Remove element"
+                  [attr.aria-label]="'Remove ' + node.label"
+                  class="flex h-7 w-7 items-center
+                         justify-center rounded-md
+                         text-slate-400 transition
+                         hover:bg-red-50 hover:text-red-600
+                         disabled:cursor-not-allowed
+                         disabled:opacity-40"
+                  [disabled]="disabled()"
+                  (click)="removeNode(node.id)"
+                >
+
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+
+                    <path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+
+                  </svg>
+
+                </button>
+
+              </div>
+
+            </div>
+
+
+            <!-- ========================================= -->
+            <!-- NODE REPRESENTATION                       -->
+            <!-- ========================================= -->
+
+            <div class="p-4">
+
+
+              <!-- ======================================= -->
+              <!-- FIELD NODE                              -->
+              <!-- ======================================= -->
+
+              @if (node.kind === 'field') {
+
+                <button
+                  type="button"
+                  class="block w-full min-w-0
+                         rounded-lg text-left outline-none
+                         focus-visible:ring-2
+                         focus-visible:ring-blue-500"
+                  [attr.aria-label]="'Select ' + node.label"
+                  (click)="selectNode(node.id)"
+                >
+
+
+                  <!-- FIELD LABEL -->
+
+                  <div class="mb-2 text-sm font-medium text-slate-700">
+
+                    {{ node.label }}
+
+                    @if (isRequired(node)) {
+
+                      <span class="text-red-500">*</span>
+
+                    }
+
+                  </div>
+
+
+                  <!-- HELPER DESCRIPTION -->
+
+                  @if (node.description) {
+
+                    <p
+                      class="mb-2 break-words text-xs
+                             leading-relaxed text-slate-400"
+                    >
+
+                      {{ node.description }}
+
+                    </p>
+
+                  }
+
+
+                  <!-- =================================== -->
+                  <!-- FIELD TYPE REPRESENTATIONS          -->
+                  <!-- =================================== -->
+
+                  @switch (node.type) {
+
+
+                    <!-- TEXT AREA -->
+
+                    @case ('textarea') {
+
+                      <div
+                        class="min-h-24 rounded-lg border
+                               border-slate-200 bg-slate-50
+                               px-3 py-3 text-sm text-slate-400"
+                      >
+
+                        {{ getPlaceholder(node) }}
+
+                      </div>
+
+                    }
+
+
+                    <!-- DROPDOWN -->
+
+                    @case ('select') {
+
+                      <div
+                        class="flex min-h-11 items-center
+                               justify-between rounded-lg
+                               border border-slate-200
+                               bg-slate-50 px-3
+                               text-sm text-slate-400"
+                      >
+
+                        <span>Select an option</span>
+
+                        <svg
+                          class="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          aria-hidden="true"
+                        >
+
+                          <path d="m6 9 6 6 6-6" />
+
+                        </svg>
+
+                      </div>
+
+                    }
+
+
+                    <!-- MULTI SELECT -->
+
+                    @case ('multiSelect') {
+
+                      <div
+                        class="flex min-h-11 flex-wrap
+                               items-center gap-2 rounded-lg
+                               border border-slate-200
+                               bg-slate-50 p-2"
+                      >
+
+                        @for (
+                          option of getOptionLabels(node);
+                          track $index
+                        ) {
+
+                          <span
+                            class="rounded-md border
+                                   border-slate-200
+                                   bg-white px-2.5 py-1
+                                   text-xs text-slate-500"
+                          >
+
+                            {{ option }}
+
+                          </span>
+
+                        }
+
+                        @empty {
+
+                          <span class="px-1 text-sm text-slate-400">
+
+                            Select multiple options
+
+                          </span>
+
+                        }
+
+                      </div>
+
+                    }
+
+
+                    <!-- RADIO BUTTONS -->
+
+                    @case ('radio') {
+
+                      <div class="space-y-2">
+
+                        @for (
+                          option of getOptionLabels(node);
+                          track $index
+                        ) {
+
+                          <div class="flex items-center gap-2">
+
+                            <span
+                              class="h-4 w-4 rounded-full
+                                     border border-slate-300"
+                            ></span>
+
+                            <span class="text-sm text-slate-500">
+
+                              {{ option }}
+
+                            </span>
+
+                          </div>
+
+                        }
+
+                        @empty {
+
+                          <div class="flex items-center gap-2">
+
+                            <span
+                              class="h-4 w-4 rounded-full
+                                     border border-slate-300"
+                            ></span>
+
+                            <span class="text-sm text-slate-400">
+
+                              Configure radio options
+
+                            </span>
+
+                          </div>
+
+                        }
+
+                      </div>
+
+                    }
+
+
+                    <!-- CHECKBOX -->
+
+                    @case ('checkbox') {
+
+                      <div class="flex items-center gap-3 py-2">
+
+                        <span
+                          class="h-5 w-5 rounded
+                                 border border-slate-300
+                                 bg-white"
+                        ></span>
+
+                        <span class="text-sm text-slate-500">
+
+                          Checkbox selection
+
+                        </span>
+
+                      </div>
+
+                    }
+
+
+                    <!-- TOGGLE -->
+
+                    @case ('toggle') {
+
+                      <div class="flex items-center gap-3 py-2">
+
+                        <span
+                          class="flex h-6 w-11 items-center
+                                 rounded-full bg-slate-300 p-0.5"
+                        >
+
+                          <span
+                            class="h-5 w-5 rounded-full
+                                   bg-white shadow-sm"
+                          ></span>
+
+                        </span>
+
+                        <span class="text-sm text-slate-500">
+
+                          Toggle switch
+
+                        </span>
+
+                      </div>
+
+                    }
+
+
+                    <!-- DATE -->
+
+                    @case ('date') {
+
+                      <div
+                        class="flex min-h-11 items-center
+                               justify-between rounded-lg
+                               border border-slate-200
+                               bg-slate-50 px-3
+                               text-sm text-slate-400"
+                      >
+
+                        <span>Select date</span>
+
+                        <svg
+                          class="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                          aria-hidden="true"
+                        >
+
+                          <rect x="3" y="5" width="18" height="16" rx="2" />
+
+                          <path d="M7 3v4M17 3v4M3 10h18" />
+
+                        </svg>
+
+                      </div>
+
+                    }
+
+
+                    <!-- TIME -->
+
+                    @case ('time') {
+
+                      <div
+                        class="flex min-h-11 items-center
+                               justify-between rounded-lg
+                               border border-slate-200
+                               bg-slate-50 px-3
+                               text-sm text-slate-400"
+                      >
+
+                        <span>Select time</span>
+
+                        <svg
+                          class="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                          aria-hidden="true"
+                        >
+
+                          <circle cx="12" cy="12" r="9" />
+
+                          <path d="M12 7v5l3 2" />
+
+                        </svg>
+
+                      </div>
+
+                    }
+
+
+                    <!-- DATETIME -->
+
+                    @case ('datetime') {
+
+                      <div
+                        class="flex min-h-11 items-center
+                               rounded-lg border
+                               border-slate-200 bg-slate-50
+                               px-3 text-sm text-slate-400"
+                      >
+
+                        Select date and time
+
+                      </div>
+
+                    }
+
+
+                    <!-- DATE RANGE -->
+
+                    @case ('dateRange') {
+
+                      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                        <div
+                          class="flex min-h-11 items-center
+                                 rounded-lg border border-slate-200
+                                 bg-slate-50 px-3
+                                 text-sm text-slate-400"
+                        >
+
+                          Start date
+
+                        </div>
+
+                        <div
+                          class="flex min-h-11 items-center
+                                 rounded-lg border border-slate-200
+                                 bg-slate-50 px-3
+                                 text-sm text-slate-400"
+                        >
+
+                          End date
+
+                        </div>
+
+                      </div>
+
+                    }
+
+
+                    <!-- CURRENCY -->
+
+                    @case ('currency') {
+
+                      <div
+                        class="flex min-h-11 items-stretch
+                               overflow-hidden rounded-lg
+                               border border-slate-200
+                               bg-slate-50"
+                      >
+
+                        <span
+                          class="flex items-center justify-center
+                                 border-r border-slate-200
+                                 bg-slate-100 px-3 text-xs
+                                 font-semibold text-slate-500"
+                        >
+
+                          {{ node.config.currencyCode ?? 'INR' }}
+
+                        </span>
+
+                        <span
+                          class="flex items-center px-3
+                                 text-sm text-slate-400"
+                        >
+
+                          0.00
+
+                        </span>
+
+                      </div>
+
+                    }
+
+
+                    <!-- PERCENTAGE -->
+
+                    @case ('percentage') {
+
+                      <div
+                        class="flex min-h-11 items-center
+                               justify-between rounded-lg
+                               border border-slate-200
+                               bg-slate-50 px-3
+                               text-sm text-slate-400"
+                      >
+
+                        <span>Enter percentage</span>
+
+                        <span>%</span>
+
+                      </div>
+
+                    }
+
+
+                    <!-- SLIDER -->
+
+                    @case ('slider') {
+
+                      <div class="space-y-3 py-3">
+
+                        <div
+                          class="relative h-2 rounded-full
+                                 bg-slate-200"
+                        >
+
+                          <div
+                            class="h-2 w-1/3 rounded-full
+                                   bg-blue-400"
+                          ></div>
+
+                          <span
+                            class="absolute left-1/3 top-1/2
+                                   h-4 w-4 -translate-x-1/2
+                                   -translate-y-1/2 rounded-full
+                                   border-2 border-white
+                                   bg-blue-500 shadow-sm"
+                          ></span>
+
+                        </div>
+
+                        <div
+                          class="flex justify-between
+                                 text-xs text-slate-400"
+                        >
+
+                          <span>{{ node.validation?.min ?? 0 }}</span>
+
+                          <span>{{ node.validation?.max ?? 100 }}</span>
+
+                        </div>
+
+                      </div>
+
+                    }
+
+
+                    <!-- RATING -->
+
+                    @case ('rating') {
+
+                      <div
+                        class="flex min-h-11 items-center
+                               rounded-lg border border-slate-200
+                               bg-slate-50 px-3
+                               text-sm text-slate-400"
+                      >
+
+                        Enter rating
+
+                      </div>
+
+                    }
+
+
+                    <!-- FILE UPLOAD -->
+
+                    @case ('file') {
+
+                      <div
+                        class="flex min-h-24 flex-col
+                               items-center justify-center
+                               gap-2 rounded-lg border
+                               border-dashed border-slate-300
+                               bg-slate-50 p-4"
+                      >
+
+                        <svg
+                          class="h-6 w-6 text-slate-400"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                          aria-hidden="true"
+                        >
+
+                          <path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" />
+
+                        </svg>
+
+                        <span class="text-xs text-slate-500">
+
+                          File upload area
+
+                        </span>
+
+                      </div>
+
+                    }
+
+
+                    <!-- IMAGE UPLOAD -->
+
+                    @case ('image') {
+
+                      <div
+                        class="flex min-h-24 flex-col
+                               items-center justify-center
+                               gap-2 rounded-lg border
+                               border-dashed border-slate-300
+                               bg-slate-50 p-4"
+                      >
+
+                        <svg
+                          class="h-7 w-7 text-slate-400"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                          aria-hidden="true"
+                        >
+
+                          <rect x="3" y="4" width="18" height="16" rx="2" />
+
+                          <path d="m3 17 5-5 4 4 3-3 6 6" />
+
+                          <circle cx="16" cy="8" r="1" />
+
+                        </svg>
+
+                        <span class="text-xs text-slate-500">
+
+                          Image upload area
+
+                        </span>
+
+                      </div>
+
+                    }
+
+
+                    <!-- SIGNATURE -->
+
+                    @case ('signature') {
+
+                      <div
+                        class="flex min-h-24 flex-col
+                               items-center justify-center
+                               gap-2 rounded-lg border
+                               border-dashed border-slate-300
+                               bg-slate-50 p-4"
+                      >
+
+                        <svg
+                          class="h-7 w-7 text-slate-400"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                          stroke-linecap="round"
+                          aria-hidden="true"
+                        >
+
+                          <path d="M3 18c4-10 8-13 9-10s-5 10-2 10 5-6 7-4 0 4 4 2M3 22h18" />
+
+                        </svg>
+
+                        <span class="text-xs text-slate-500">
+
+                          Signature image
+
+                        </span>
+
+                      </div>
+
+                    }
+
+
+                    <!-- CALCULATED FIELD -->
+
+                    @case ('calculated') {
+
+                      <div
+                        class="flex min-h-11 items-center
+                               gap-2 rounded-lg border
+                               border-violet-200
+                               bg-violet-50 px-3"
+                      >
+
+                        <span
+                          class="rounded bg-violet-100
+                                 px-2 py-1 font-mono
+                                 text-xs font-bold text-violet-700"
+                        >
+
+                          fx
+
+                        </span>
+
+                        <span class="text-sm text-violet-600">
+
+                          Calculated result
+
+                        </span>
+
+                      </div>
+
+                    }
+
+
+                    <!-- HIDDEN FIELD -->
+
+                    @case ('hidden') {
+
+                      <div
+                        class="rounded-lg border
+                               border-dashed border-slate-300
+                               bg-slate-100 p-3
+                               text-xs text-slate-500"
+                      >
+
+                        System field — not visible during form execution.
+
+                      </div>
+
+                    }
+
+
+                    <!-- STANDARD INPUTS -->
+                    <!-- Text, Number, Email, Phone, URL -->
+
+                    @default {
+
+                      <div
+                        class="flex min-h-11 items-center
+                               rounded-lg border
+                               border-slate-200 bg-slate-50
+                               px-3 py-2.5 text-sm
+                               text-slate-400"
+                      >
+
+                        {{ getPlaceholder(node) }}
+
+                      </div>
+
+                    }
+
+                  }
+
+                </button>
+
+
+                <!-- ===================================== -->
+                <!-- FIELD DETAILS                         -->
+                <!-- ===================================== -->
+
+                <div
+                  class="mt-3 flex flex-wrap items-center
+                         gap-1.5"
+                >
+
+                  @if (node.hidden) {
+
+                    <span
+                      class="rounded-md bg-slate-100
+                             px-2 py-1 text-[10px]
+                             font-medium text-slate-500"
+                    >
+
+                      Hidden
+
+                    </span>
+
+                  }
+
+
+                  @if (node.readOnly || node.type === 'calculated') {
+
+                    <span
+                      class="rounded-md bg-slate-100
+                             px-2 py-1 text-[10px]
+                             font-medium text-slate-500"
+                    >
+
+                      Read only
+
+                    </span>
+
+                  }
+
+
+                  @if (node.disabled) {
+
+                    <span
+                      class="rounded-md bg-slate-100
+                             px-2 py-1 text-[10px]
+                             font-medium text-slate-500"
+                    >
+
+                      Disabled
+
+                    </span>
+
+                  }
+
+
+                  @if (getValidationCount(node) > 0) {
+
+                    <span
+                      class="rounded-md bg-emerald-50
+                             px-2 py-1 text-[10px]
+                             font-medium text-emerald-700"
+                    >
+
+                      {{ getValidationCount(node) }} validations
+
+                    </span>
+
+                  }
+
+                </div>
+
+
+                <!-- DATA KEY AND COLUMN SPAN -->
+
+                <div
+                  class="mt-3 flex flex-wrap items-center
+                         justify-between gap-2"
+                >
+
+                  <span
+                    class="min-w-0 break-all font-mono
+                           text-[10px] text-slate-400"
+                  >
+
+                    {{ node.key }}
+
+                  </span>
+
+                  <span class="text-[10px] text-slate-400">
+
+                    Span: {{ getColumnSpan(node) }}
+
+                  </span>
+
+                </div>
+
+              }
+
+
+              <!-- ======================================= -->
+              <!-- REUSABLE GROUP NODE                     -->
+              <!-- ======================================= -->
+
+              @else if (node.kind === 'group') {
+
+                <div
+                  class="rounded-xl border border-blue-200
+                         bg-blue-50/60 p-4"
+                >
+
+                  <div class="flex items-start gap-3">
+
+                    <div
+                      class="flex h-10 w-10 shrink-0
+                             items-center justify-center
+                             rounded-lg bg-blue-100
+                             text-blue-600"
+                    >
+
+                      <svg
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        aria-hidden="true"
+                      >
+
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+
+                      </svg>
+
+                    </div>
+
+
+                    <div class="min-w-0 flex-1">
+
+                      <h4
+                        class="break-words text-sm
+                               font-semibold text-blue-900"
+                      >
+
+                        {{ getGroupTemplateName(node) }}
+
+                      </h4>
+
+                      <p class="mt-1 text-xs text-blue-600">
+
+                        Shared group definition
+
+                      </p>
+
+                    </div>
+
+                  </div>
+
+
+                  <!-- GROUP STATISTICS -->
+
+                  <div
+                    class="mt-4 grid grid-cols-2 gap-2"
+                  >
+
+                    <div
+                      class="rounded-lg border
+                             border-blue-100 bg-white p-3"
+                    >
+
+                      <p
+                        class="text-[10px] font-medium
+                               uppercase tracking-wide
+                               text-slate-400"
+                      >
+
+                        Elements
+
+                      </p>
+
+                      <p class="mt-1 text-lg font-bold text-slate-800">
+
+                        {{ getChildCount(node) }}
+
+                      </p>
+
+                    </div>
+
+
+                    <div
+                      class="rounded-lg border
+                             border-blue-100 bg-white p-3"
+                    >
+
+                      <p
+                        class="text-[10px] font-medium
+                               uppercase tracking-wide
+                               text-slate-400"
+                      >
+
+                        Generation
+
+                      </p>
+
+                      <p
+                        class="mt-1 text-sm font-semibold
+                               capitalize text-slate-700"
+                      >
+
+                        {{ node.generation.kind }}
+
+                      </p>
+
+                    </div>
+
+                  </div>
+
+
+                  <!-- MANUAL / COUNT INSTANCE LIMITS -->
+
+                  @if (
+                    node.generation.kind === 'manual'
+                    || node.generation.kind === 'count'
+                  ) {
+
+                    <div
+                      class="mt-3 flex flex-wrap gap-x-4
+                             gap-y-1 text-xs text-blue-700"
+                    >
+
+                      <span>
+
+                        Minimum:
+                        {{ node.generation.minInstances }}
+
+                      </span>
+
+                      <span>
+
+                        Maximum:
+                        {{ node.generation.maxInstances }}
+
+                      </span>
+
+                    </div>
+
+                  }
+
+
+                  <!-- EDIT TEMPLATE -->
+
+                  <button
+                    type="button"
+                    class="mt-4 flex w-full items-center
+                           justify-center gap-2 rounded-lg
+                           border border-blue-200
+                           bg-white px-4 py-2.5
+                           text-xs font-semibold
+                           text-blue-600 transition
+                           hover:bg-blue-100
+                           disabled:cursor-not-allowed
+                           disabled:opacity-50"
+                    [disabled]="!canOpenContainer(node)"
+                    (click)="openContainer(node)"
+                  >
+
+                    <svg
+                      class="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      aria-hidden="true"
+                    >
+
+                      <path d="M3 5h7l2 2h9v13H3z" />
+
+                    </svg>
+
+                    Edit Group Template
+
+                    <svg
+                      class="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      aria-hidden="true"
+                    >
+
+                      <path d="m9 18 6-6-6-6" />
+
+                    </svg>
+
+                  </button>
+
+                </div>
+
+
+                <p
+                  class="mt-3 break-all font-mono
+                         text-[10px] text-slate-400"
+                >
+
+                  {{ node.key }}
+
+                </p>
+
+              }
+
+
+              <!-- ======================================= -->
+              <!-- LAYOUT NODE                             -->
+              <!-- ======================================= -->
+
+              @else if (node.kind === 'layout') {
+
+                @switch (node.type) {
+
+
+                  <!-- HEADING -->
+
+                  @case ('heading') {
+
+                    <button
+                      type="button"
+                      class="block w-full break-words
+                             rounded-md text-left text-xl
+                             font-bold text-slate-800
+                             focus-visible:ring-2
+                             focus-visible:ring-blue-500"
+                      (click)="selectNode(node.id)"
+                    >
+
+                      {{ node.content || node.label }}
+
+                    </button>
+
+                  }
+
+
+                  <!-- PARAGRAPH -->
+
+                  @case ('paragraph') {
+
+                    <button
+                      type="button"
+                      class="block w-full whitespace-pre-wrap
+                             break-words rounded-md
+                             text-left text-sm leading-7
+                             text-slate-500
+                             focus-visible:ring-2
+                             focus-visible:ring-blue-500"
+                      (click)="selectNode(node.id)"
+                    >
+
+                      {{
+                        node.content
+                        || 'Configure paragraph content.'
+                      }}
+
+                    </button>
+
+                  }
+
+
+                  <!-- DIVIDER -->
+
+                  @case ('divider') {
+
+                    <button
+                      type="button"
+                      class="block w-full rounded-md px-2 py-4
+                             focus-visible:ring-2
+                             focus-visible:ring-blue-500"
+                      aria-label="Select divider"
+                      (click)="selectNode(node.id)"
+                    >
+
+                      <span class="block h-px w-full bg-slate-300"></span>
+
+                    </button>
+
+                  }
+
+
+                  <!-- SECTION -->
+
+                  @case ('section') {
+
+                    <div
+                      class="rounded-xl border
+                             border-slate-200 bg-slate-50 p-4"
+                    >
+
+                      <h4 class="text-sm font-semibold text-slate-700">
+
+                        {{ node.label }}
+
+                      </h4>
+
+                      <p class="mt-1 text-xs text-slate-500">
+
+                        {{ getChildCount(node) }} child elements
+
+                      </p>
+
+
+                      <div
+                        class="mt-3 rounded-lg border
+                               border-dashed border-slate-300
+                               bg-white p-5 text-center
+                               text-xs text-slate-400"
+                      >
+
+                        Section content
+
+                      </div>
+
+
+                      <button
+                        type="button"
+                        class="mt-3 w-full rounded-lg
+                               border border-slate-300
+                               bg-white px-3 py-2
+                               text-xs font-semibold
+                               text-slate-700 transition
+                               hover:border-blue-300
+                               hover:bg-blue-50
+                               hover:text-blue-600
+                               disabled:opacity-50"
+                        [disabled]="!canOpenContainer(node)"
+                        (click)="openContainer(node)"
+                      >
+
+                        Edit Section Contents
+
+                      </button>
+
+                    </div>
+
+                  }
+
+
+                  <!-- COLUMN LAYOUT -->
+
+                  @case ('columns') {
+
+                    <div
+                      class="rounded-xl border
+                             border-slate-200 bg-slate-50 p-4"
+                    >
+
+                      <div
+                        class="flex items-center
+                               justify-between gap-3"
+                      >
+
+                        <h4
+                          class="text-sm font-semibold
+                                 text-slate-700"
+                        >
+
+                          Column Layout
+
+                        </h4>
+
+                        <span
+                          class="rounded-md bg-slate-200
+                                 px-2 py-1 text-xs
+                                 font-medium text-slate-600"
+                        >
+
+                          {{ node.columns ?? 2 }} columns
+
+                        </span>
+
+                      </div>
+
+
+                      <!-- LAYOUT REPRESENTATION -->
+
+                      <div class="mt-3 grid grid-cols-2 gap-2">
+
+                        <div
+                          class="flex min-h-20 items-center
+                                 justify-center rounded-lg
+                                 border border-dashed
+                                 border-slate-300 bg-white
+                                 text-xs text-slate-400"
+                        >
+
+                          Column
+
+                        </div>
+
+                        <div
+                          class="flex min-h-20 items-center
+                                 justify-center rounded-lg
+                                 border border-dashed
+                                 border-slate-300 bg-white
+                                 text-xs text-slate-400"
+                        >
+
+                          Column
+
+                        </div>
+
+                      </div>
+
+
+                      <p class="mt-3 text-xs text-slate-500">
+
+                        {{ getChildCount(node) }} child elements
+
+                      </p>
+
+
+                      <button
+                        type="button"
+                        class="mt-3 w-full rounded-lg
+                               border border-slate-300
+                               bg-white px-3 py-2
+                               text-xs font-semibold
+                               text-slate-700 transition
+                               hover:border-blue-300
+                               hover:bg-blue-50
+                               hover:text-blue-600
+                               disabled:opacity-50"
+                        [disabled]="!canOpenContainer(node)"
+                        (click)="openContainer(node)"
+                      >
+
+                        Edit Column Contents
+
+                      </button>
+
+                    </div>
+
+                  }
+
+                }
+
+              }
+
+            </div>
+
+
+            <!-- ========================================= -->
+            <!-- CUSTOM CDK DRAG PREVIEW                   -->
+            <!-- ========================================= -->
+
+            <ng-template cdkDragPreview>
+
+              <div
+                class="flex w-64 items-center
+                       gap-3 rounded-xl border-2
+                       border-blue-400 bg-white
+                       p-4 shadow-2xl"
+              >
+
+                <div
+                  class="flex h-10 w-10 shrink-0
+                         items-center justify-center
+                         rounded-lg bg-blue-100
+                         text-blue-600"
+                >
+
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+
+                    <path d="M7 7h10M7 12h10M7 17h10" />
+
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+
+                  </svg>
+
+                </div>
+
+
+                <div class="min-w-0 flex-1">
+
+                  <p
+                    class="break-words text-sm
+                           font-semibold text-slate-800"
+                  >
+
+                    {{ node.label }}
+
+                  </p>
+
+                  <p class="mt-1 text-xs text-blue-600">
+
+                    {{ getNodeTypeLabel(node) }}
+
+                  </p>
+
+                </div>
+
+              </div>
+
+            </ng-template>
+
+          </article>
+
+        }
+
+      </div>
+
+
+      <!-- =============================================== -->
+      <!-- ADD MORE ELEMENTS INDICATOR                     -->
+      <!-- =============================================== -->
+
+      @if (nodes().length > 0) {
+
+        <div
+          class="mt-4 flex items-center justify-center
+                 gap-2 rounded-lg bg-slate-50
+                 px-4 py-3 text-center"
+        >
+
+          <svg
+            class="h-4 w-4 shrink-0 text-slate-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+
+            <path d="M12 5v14M5 12h14" />
+
+          </svg>
+
+          <p class="text-xs text-slate-500">
+
+            Drag more elements from the Field Palette
+            into the canvas.
+
+          </p>
+
+        </div>
+
+      }
+
+    </div>
+
+  </div>
+
+
+  <!-- ================================================== -->
+  <!-- CANVAS STATUS BAR                                  -->
+  <!-- ================================================== -->
+
+  <footer
+    class="flex flex-wrap items-center justify-between
+           gap-3 rounded-xl border border-slate-200
+           bg-white px-4 py-3 shadow-sm"
+  >
+
+    <div class="flex flex-wrap items-center gap-4">
+
+      <span class="text-xs text-slate-500">
+
+        <strong class="text-slate-700">
+
+          {{ fieldCount() }}
+
+        </strong>
+
+        fields
+
+      </span>
+
+
+      <span class="text-xs text-slate-500">
+
+        <strong class="text-slate-700">
+
+          {{ groupCount() }}
+
+        </strong>
+
+        groups
+
+      </span>
+
+
+      <span class="text-xs text-slate-500">
+
+        <strong class="text-slate-700">
+
+          {{ layoutCount() }}
+
+        </strong>
+
+        layouts
+
+      </span>
+
+    </div>
+
+
+    <div class="flex items-center gap-2">
+
+      @if (selectedNode(); as selected) {
+
+        <span
+          class="max-w-40 truncate text-xs
+                 font-medium text-blue-600"
+        >
+
+          Selected: {{ selected.label }}
+
+        </span>
+
+
+        <button
+          type="button"
+          class="rounded-md px-2 py-1
+                 text-xs text-slate-400
+                 transition hover:bg-slate-100
+                 hover:text-slate-600"
+          (click)="clearSelection()"
+        >
+
+          Clear
+
+        </button>
+
+      }
+
+      @else {
+
+        <span class="text-xs text-slate-400">
+
+          No element selected
+
+        </span>
+
+      }
+
+    </div>
+
+  </footer>
+
+</section>

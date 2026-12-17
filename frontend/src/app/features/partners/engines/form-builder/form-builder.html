@@ -1,0 +1,1116 @@
+
+<div
+  class="flex min-h-screen min-w-0 flex-col bg-slate-100"
+>
+
+  <!-- ================================================== -->
+  <!-- MAIN BUILDER HEADER                                -->
+  <!-- ================================================== -->
+
+  <header class="border-b border-slate-200 bg-white">
+
+    <div
+      class="flex flex-wrap items-center justify-between
+             gap-4 px-4 py-4 sm:px-6"
+    >
+
+      <!-- ============================================== -->
+      <!-- BUILDER BRANDING                               -->
+      <!-- ============================================== -->
+
+      <div class="flex min-w-0 items-center gap-3">
+
+        <div
+          class="flex h-11 w-11 shrink-0 items-center
+                 justify-center rounded-xl
+                 bg-blue-600 text-white shadow-sm"
+        >
+
+          <svg
+            class="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M9 3v18M9 9h12" />
+          </svg>
+
+        </div>
+
+        <div class="min-w-0">
+
+          <h1
+            class="text-xl font-bold tracking-tight text-slate-900"
+          >
+            Form Builder
+          </h1>
+
+          <p class="mt-0.5 text-xs text-slate-500">
+            Operate360 · Dynamic Form Engine
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- ============================================== -->
+      <!-- DESIGN / PREVIEW MODE SWITCH                   -->
+      <!-- ============================================== -->
+
+      <div class="flex rounded-lg bg-slate-100 p-1">
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2
+                 rounded-md px-4 py-2 text-sm
+                 font-medium transition
+                 disabled:cursor-not-allowed
+                 disabled:opacity-50"
+          [class.bg-white]="mode() === 'design'"
+          [class.shadow-sm]="mode() === 'design'"
+          [class.text-blue-600]="mode() === 'design'"
+          [class.text-slate-500]="mode() !== 'design'"
+          [attr.aria-pressed]="mode() === 'design'"
+          [disabled]="importing()"
+          (click)="openDesigner()"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M9 3v18M9 9h12" />
+          </svg>
+
+          Design
+
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2
+                 rounded-md px-4 py-2 text-sm
+                 font-medium transition
+                 disabled:cursor-not-allowed
+                 disabled:opacity-50"
+          [class.bg-white]="mode() === 'preview'"
+          [class.shadow-sm]="mode() === 'preview'"
+          [class.text-blue-600]="mode() === 'preview'"
+          [class.text-slate-500]="mode() !== 'preview'"
+          [attr.aria-pressed]="mode() === 'preview'"
+          [disabled]="importing() || logicEditor() !== null"
+          (click)="openPreview()"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+
+          Preview
+
+        </button>
+
+      </div>
+
+
+      <!-- ============================================== -->
+      <!-- BUILDER TOOLBAR                                -->
+      <!-- ============================================== -->
+
+      <div class="flex flex-wrap items-center gap-2">
+
+        @if (mode() === 'design') {
+
+          <!-- UNDO -->
+
+          <button
+            type="button"
+            title="Undo last change"
+            aria-label="Undo last change"
+            class="flex h-9 w-9 items-center
+                   justify-center rounded-lg
+                   border border-slate-300 bg-white
+                   text-slate-600 transition
+                   hover:bg-slate-100
+                   disabled:cursor-not-allowed
+                   disabled:opacity-40"
+            [disabled]="!canUndo() || editingLocked()"
+            (click)="undo()"
+          >
+
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 14-5-5 5-5" />
+              <path d="M4 9h10a6 6 0 0 1 0 12" />
+            </svg>
+
+          </button>
+
+
+          <!-- REDO -->
+
+          <button
+            type="button"
+            title="Redo last change"
+            aria-label="Redo last change"
+            class="flex h-9 w-9 items-center
+                   justify-center rounded-lg
+                   border border-slate-300 bg-white
+                   text-slate-600 transition
+                   hover:bg-slate-100
+                   disabled:cursor-not-allowed
+                   disabled:opacity-40"
+            [disabled]="!canRedo() || editingLocked()"
+            (click)="redo()"
+          >
+
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m15 14 5-5-5-5" />
+              <path d="M20 9H10a6 6 0 0 0 0 12" />
+            </svg>
+
+          </button>
+
+
+          <div
+            class="mx-1 hidden h-6 w-px bg-slate-200 sm:block"
+          ></div>
+
+
+          <!-- ========================================== -->
+          <!-- OPEN RULE BUILDER                          -->
+          <!-- ========================================== -->
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-2
+                   rounded-lg border border-slate-300
+                   bg-white px-3 py-2 text-sm
+                   font-medium text-slate-700
+                   transition hover:border-blue-300
+                   hover:bg-blue-50 hover:text-blue-600
+                   disabled:cursor-not-allowed
+                   disabled:opacity-50"
+            [disabled]="editingLocked()"
+            (click)="openRuleBuilder()"
+          >
+
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="6" cy="5" r="2" />
+              <circle cx="6" cy="19" r="2" />
+              <circle cx="18" cy="6" r="2" />
+              <path d="M6 7v10M18 8c0 6-12 3-12 9" />
+            </svg>
+
+            Rules
+
+          </button>
+
+
+          <!-- ========================================== -->
+          <!-- IMPORT JSON                                -->
+          <!-- ========================================== -->
+
+          <input
+            #importInput
+            type="file"
+            accept=".json,application/json"
+            class="hidden"
+            [disabled]="editingLocked()"
+            (change)="importSchema($event)"
+          />
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-2
+                   rounded-lg border border-slate-300
+                   bg-white px-3 py-2 text-sm
+                   font-medium text-slate-700
+                   transition hover:bg-slate-100
+                   disabled:cursor-not-allowed
+                   disabled:opacity-50"
+            [disabled]="editingLocked()"
+            (click)="importInput.click()"
+          >
+
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 16V3m-5 5 5-5 5 5" />
+              <path d="M4 16v5h16v-5" />
+            </svg>
+
+            @if (importing()) {
+              Importing...
+            } @else {
+              Import JSON
+            }
+
+          </button>
+
+        }
+
+
+        <!-- ============================================ -->
+        <!-- VALIDATE FORM DEFINITION                     -->
+        <!-- ============================================ -->
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2
+                 rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-sm
+                 font-medium text-slate-700
+                 transition hover:border-emerald-300
+                 hover:bg-emerald-50
+                 hover:text-emerald-700
+                 disabled:cursor-not-allowed
+                 disabled:opacity-50"
+          [disabled]="importing() || logicEditor() !== null"
+          (click)="validateDefinition()"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8 12 3 3 5-6" />
+          </svg>
+
+          Validate
+
+        </button>
+
+
+        <!-- ============================================ -->
+        <!-- EXPORT FORM DEFINITION                       -->
+        <!-- ============================================ -->
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2
+                 rounded-lg bg-blue-600
+                 px-4 py-2 text-sm font-semibold
+                 text-white shadow-sm transition
+                 hover:bg-blue-700
+                 disabled:cursor-not-allowed
+                 disabled:opacity-50"
+          [disabled]="importing() || logicEditor() !== null"
+          (click)="exportSchema()"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5" />
+            <path d="M4 16v5h16v-5" />
+          </svg>
+
+          Export JSON
+
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <!-- ================================================ -->
+    <!-- CURRENT FORM INFORMATION                         -->
+    <!-- ================================================ -->
+
+    <div
+      class="flex flex-wrap items-center
+             justify-between gap-3
+             border-t border-slate-100
+             bg-slate-50 px-4 py-2.5 sm:px-6"
+    >
+
+      <div class="flex min-w-0 items-center gap-2">
+
+        <svg
+          class="h-4 w-4 shrink-0 text-slate-400"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M6 3h8l4 4v14H6zM14 3v5h4" />
+          <path d="M9 13h6M9 17h6" />
+        </svg>
+
+        <span
+          class="min-w-0 truncate text-xs
+                 font-semibold text-slate-700"
+        >
+          {{ schema().metadata.name || 'Untitled Form' }}
+        </span>
+
+        <span class="hidden text-slate-300 sm:inline">
+          /
+        </span>
+
+        <span
+          class="hidden min-w-0 truncate
+                 font-mono text-[11px]
+                 text-slate-400 sm:inline"
+        >
+          {{ schema().metadata.code }}
+        </span>
+
+      </div>
+
+      <div class="flex items-center gap-2">
+
+        <span
+          class="h-2 w-2 rounded-full bg-amber-500"
+        ></span>
+
+        <span class="text-xs font-medium text-slate-500">
+          Local draft
+        </span>
+
+      </div>
+
+    </div>
+
+  </header>
+
+
+  <!-- ================================================== -->
+  <!-- BUILDER NOTIFICATIONS                              -->
+  <!-- ================================================== -->
+
+  @if (message(); as notification) {
+
+    <div class="px-4 pt-4 sm:px-6">
+
+      <div
+        class="flex items-start justify-between gap-3
+               rounded-xl border p-4 text-sm"
+        [class.border-red-200]="notification.type === 'error'"
+        [class.bg-red-50]="notification.type === 'error'"
+        [class.text-red-700]="notification.type === 'error'"
+        [class.border-emerald-200]="notification.type === 'success'"
+        [class.bg-emerald-50]="notification.type === 'success'"
+        [class.text-emerald-700]="notification.type === 'success'"
+        [class.border-blue-200]="notification.type === 'info'"
+        [class.bg-blue-50]="notification.type === 'info'"
+        [class.text-blue-700]="notification.type === 'info'"
+        [attr.role]="
+          notification.type === 'error'
+            ? 'alert'
+            : 'status'
+        "
+      >
+
+        <div class="flex min-w-0 items-start gap-3">
+
+          <div class="mt-0.5 shrink-0">
+
+            @if (notification.type === 'success') {
+
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="m8 12 3 3 5-6" />
+              </svg>
+
+            } @else {
+
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v4m0 4h.01" />
+              </svg>
+
+            }
+
+          </div>
+
+          <p
+            class="min-w-0 whitespace-pre-wrap
+                   break-words leading-relaxed"
+          >
+            {{ notification.text }}
+          </p>
+
+        </div>
+
+
+        <button
+          type="button"
+          aria-label="Dismiss notification"
+          class="flex h-6 w-6 shrink-0 items-center
+                 justify-center rounded-md
+                 transition hover:bg-black/5"
+          (click)="dismissMessage()"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+
+        </button>
+
+      </div>
+
+    </div>
+
+  }
+
+
+  <!-- ================================================== -->
+  <!-- IMPORT PROCESSING STATE                            -->
+  <!-- ================================================== -->
+
+  @if (importing()) {
+
+    <div class="px-4 pt-4 sm:px-6">
+
+      <div
+        role="status"
+        class="flex items-center gap-3
+               rounded-xl border border-blue-200
+               bg-blue-50 p-4 text-sm text-blue-700"
+      >
+
+        <svg
+          class="h-5 w-5 shrink-0 animate-spin"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle
+            class="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            stroke-width="4"
+          />
+
+          <path
+            class="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 0 1 8-8V0
+               C5.4 0 0 5.4 0 12z"
+          />
+        </svg>
+
+        Reading and validating the imported form definition...
+
+      </div>
+
+    </div>
+
+  }
+
+
+  <!-- ================================================== -->
+  <!-- DESIGN MODE                                        -->
+  <!-- ================================================== -->
+
+  @if (mode() === 'design') {
+
+
+    <!-- ================================================ -->
+    <!-- RULE / FORMULA EDITOR WORKSPACE                   -->
+    <!-- ================================================ -->
+
+    @if (logicEditor(); as editor) {
+
+      <main
+        class="mx-auto w-full max-w-5xl flex-1
+               space-y-4 p-4 sm:p-6"
+      >
+
+        <div
+          class="flex flex-wrap items-center
+                 justify-between gap-3"
+        >
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-2
+                   rounded-lg border border-slate-300
+                   bg-white px-4 py-2 text-sm
+                   font-medium text-slate-600
+                   transition hover:border-blue-300
+                   hover:bg-blue-50 hover:text-blue-600"
+            (click)="closeRuleBuilder()"
+          >
+
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5m7-7-7 7 7 7" />
+            </svg>
+
+            Back to Canvas
+
+          </button>
+
+          <p class="text-xs text-slate-500">
+
+            Changes are committed when you click Apply.
+
+          </p>
+
+        </div>
+
+
+        <!-- ============================================ -->
+        <!-- REUSABLE RULE BUILDER                        -->
+        <!-- ============================================ -->
+
+        <app-rule-builder
+
+          [schema]="schema()"
+
+          [path]="canvasPath()"
+
+          [target]="editor.target"
+
+          [nodeId]="editor.nodeId"
+
+          [disabled]="importing()"
+
+          (actionRequested)="handleRuleBuilderAction($event)"
+
+          (closeRequested)="closeRuleBuilder()"
+
+        />
+
+      </main>
+
+    }
+
+
+    <!-- ================================================ -->
+    <!-- MAIN DESIGN WORKSPACE                            -->
+    <!-- ================================================ -->
+
+    @else {
+
+      <main
+        class="grid min-w-0 flex-1 grid-cols-1
+               items-start gap-4 p-4
+               lg:grid-cols-[230px_minmax(0,1fr)]
+               xl:grid-cols-[250px_minmax(0,1fr)_310px]
+               xl:gap-5 xl:p-6"
+      >
+
+
+        <!-- ============================================ -->
+        <!-- LEFT PANEL - REUSABLE FIELD PALETTE          -->
+        <!-- ============================================ -->
+
+        <div class="min-w-0">
+
+          <app-field-palette
+
+            [paletteId]="paletteId"
+
+            [connectedDropLists]="connectedDropLists"
+
+            [disabled]="importing()"
+
+            [showStructure]="true"
+
+            (itemSelected)="handlePaletteSelection($event)"
+
+          />
+
+        </div>
+
+
+        <!-- ============================================ -->
+        <!-- CENTER PANEL - REUSABLE FORM CANVAS          -->
+        <!-- ============================================ -->
+
+        <div class="min-w-0">
+
+          <app-form-canvas
+
+            [schema]="schema()"
+
+            [selectedNodeId]="selectedNodeId()"
+
+            [canvasId]="canvasId"
+
+            [paletteId]="paletteId"
+
+            [path]="canvasPath()"
+
+            [disabled]="importing()"
+
+            (nodeSelected)="handleNodeSelection($event)"
+
+            (actionRequested)="handleCanvasAction($event)"
+
+            (pathChanged)="handleCanvasNavigation($event)"
+
+            (metadataChanged)="handleMetadataChange($event)"
+
+          />
+
+        </div>
+
+
+        <!-- ============================================ -->
+        <!-- RIGHT PANEL - REUSABLE PROPERTIES PANEL      -->
+        <!-- ============================================ -->
+
+        <div
+          class="min-w-0 lg:col-span-2 xl:col-span-1"
+        >
+
+          <app-properties-panel
+
+            [schema]="schema()"
+
+            [selectedNode]="selectedNode()"
+
+            [path]="canvasPath()"
+
+            [disabled]="importing()"
+
+            (actionRequested)="handlePropertiesAction($event)"
+
+          />
+
+        </div>
+
+      </main>
+
+    }
+
+  }
+
+
+  <!-- ================================================== -->
+  <!-- PREVIEW MODE                                       -->
+  <!-- ================================================== -->
+
+  @else {
+
+    <main
+      class="mx-auto w-full min-w-0 max-w-6xl
+             flex-1 space-y-6 p-4 sm:p-6 lg:p-8"
+    >
+
+
+      <!-- ============================================== -->
+      <!-- PREVIEW MODE INFORMATION                       -->
+      <!-- ============================================== -->
+
+      <div
+        class="flex flex-wrap items-center
+               justify-between gap-4 rounded-xl
+               border border-blue-200
+               bg-blue-50 p-4 sm:p-5"
+      >
+
+        <div class="flex min-w-0 items-start gap-3">
+
+          <div
+            class="flex h-10 w-10 shrink-0
+                   items-center justify-center
+                   rounded-lg bg-blue-100
+                   text-blue-600"
+          >
+
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+
+          </div>
+
+          <div class="min-w-0">
+
+            <h2 class="text-sm font-bold text-blue-900">
+              Form Preview
+            </h2>
+
+            <p
+              class="mt-1 max-w-2xl text-xs
+                     leading-relaxed text-blue-700"
+            >
+              Test the actual runtime form, including
+              validations, calculations, dynamic rules
+              and reusable group instances. Preview
+              submissions are not saved to the database.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2
+                 rounded-lg border border-blue-200
+                 bg-white px-4 py-2 text-sm
+                 font-semibold text-blue-700
+                 transition hover:bg-blue-100"
+          (click)="openDesigner()"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5m7-7-7 7 7 7" />
+          </svg>
+
+          Back to Designer
+
+        </button>
+
+      </div>
+
+
+      <!-- ============================================== -->
+      <!-- ACTUAL DYNAMIC FORM RENDERER                   -->
+      <!-- ============================================== -->
+
+      <app-dynamic-form
+
+        [schema]="schema()"
+
+        [showHeader]="true"
+
+        [showActions]="true"
+
+        [allowReset]="true"
+
+        (submitted)="handlePreviewSubmission($event)"
+
+        (resetCompleted)="handlePreviewReset()"
+
+        (attachmentRequested)="handlePreviewAttachment()"
+
+      />
+
+
+      <!-- ============================================== -->
+      <!-- PREVIEW SUBMISSION JSON                        -->
+      <!-- ============================================== -->
+
+      @if (previewData(); as data) {
+
+        <section
+          class="min-w-0 overflow-hidden
+                 rounded-xl border border-slate-200
+                 bg-white shadow-sm"
+        >
+
+          <header
+            class="flex flex-wrap items-center
+                   justify-between gap-3
+                   border-b border-slate-200
+                   px-5 py-4"
+          >
+
+            <div class="flex min-w-0 items-center gap-3">
+
+              <div
+                class="flex h-10 w-10 shrink-0
+                       items-center justify-center
+                       rounded-lg bg-emerald-50
+                       text-emerald-600"
+              >
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 4H6v5l-3 3 3 3v5h3" />
+                  <path d="M15 4h3v5l3 3-3 3v5h-3" />
+                </svg>
+
+              </div>
+
+              <div class="min-w-0">
+
+                <h3 class="text-sm font-bold text-slate-900">
+                  Generated Submission JSON
+                </h3>
+
+                <p class="mt-1 text-xs text-slate-500">
+                  Last successful preview submission.
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <button
+              type="button"
+              class="rounded-lg border border-slate-300
+                     px-3 py-2 text-xs
+                     font-medium text-slate-600
+                     transition hover:bg-slate-100"
+              (click)="previewData.set(null)"
+            >
+              Clear Output
+            </button>
+
+          </header>
+
+
+          <pre
+            class="max-h-[500px] overflow-auto
+                   bg-slate-900 p-5 font-mono
+                   text-xs leading-6 text-emerald-300
+                   sm:text-sm"
+          >{{ data | json }}</pre>
+
+        </section>
+
+      }
+
+    </main>
+
+  }
+
+
+  <!-- ================================================== -->
+  <!-- GLOBAL BUILDER STATUS BAR                          -->
+  <!-- ================================================== -->
+
+  <footer
+    class="flex flex-wrap items-center
+           justify-between gap-3
+           border-t border-slate-200
+           bg-white px-4 py-3 sm:px-6"
+  >
+
+
+    <!-- CURRENT BUILDER MODE -->
+
+    <div class="flex flex-wrap items-center gap-2">
+
+      <span
+        class="h-2 w-2 rounded-full"
+        [class.bg-blue-500]="mode() === 'design' && !logicEditor()"
+        [class.bg-violet-500]="logicEditor() !== null"
+        [class.bg-emerald-500]="mode() === 'preview'"
+      ></span>
+
+      <span class="text-xs font-medium text-slate-600">
+
+        @if (logicEditor()) {
+
+          Logic Editor
+
+        } @else if (mode() === 'preview') {
+
+          Preview Mode
+
+        } @else {
+
+          Design Mode
+
+        }
+
+      </span>
+
+      <span class="mx-1 text-slate-300">|</span>
+
+      <span class="text-xs text-slate-400">
+        Schema v{{ schema().schemaVersion }}
+      </span>
+
+    </div>
+
+
+    <!-- SCHEMA STATISTICS -->
+
+    <div
+      class="flex flex-wrap items-center
+             gap-x-4 gap-y-2 text-xs text-slate-500"
+    >
+
+      <span>
+
+        <strong class="font-semibold text-slate-700">
+          {{ statistics().fields }}
+        </strong>
+
+        fields
+
+      </span>
+
+      <span>
+
+        <strong class="font-semibold text-slate-700">
+          {{ statistics().groups }}
+        </strong>
+
+        groups
+
+      </span>
+
+      <span>
+
+        <strong class="font-semibold text-slate-700">
+          {{ statistics().templates }}
+        </strong>
+
+        templates
+
+      </span>
+
+      <span>
+
+        <strong class="font-semibold text-slate-700">
+          {{ statistics().layouts }}
+        </strong>
+
+        layouts
+
+      </span>
+
+      <span>
+
+        <strong class="font-semibold text-slate-700">
+          {{ statistics().rules }}
+        </strong>
+
+        rules
+
+      </span>
+
+    </div>
+
+  </footer>
+
+</div>

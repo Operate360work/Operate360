@@ -1,7 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '../../../core/services/auth.service';
-import type { AuthSession } from '../../../core/models/auth.model';
 
 
 // ==========================================
@@ -47,7 +45,7 @@ interface CustomerOrganization {
   styleUrl: './partners-dashboard.css'
 
 })
-export class PartnersDashboard implements OnInit {
+export class PartnersDashboard {
 
 
   // ========================================
@@ -61,47 +59,14 @@ export class PartnersDashboard implements OnInit {
   // PARTNER DETAILS
   // ========================================
 
-  private readonly auth = inject(AuthService);
-  private readonly session = signal<AuthSession | null>(null);
-  readonly error = signal('');
-  readonly busy = signal(false);
-
-  get partner() {
-    const session = this.session();
-    const name = session?.user?.fullName || session?.user?.email || '';
-    return {
-      id: session?.user?.id || '', name,
-      initials: name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
-      companyName: session?.organization?.name || '',
-      email: session?.user?.email || '',
-      role: session?.organization?.role || '',
-      designation: session?.organization?.role || '',
-      licenseType: 'Not configured',
-      status: session?.organization?.status || ''
-    };
-  }
-
-  async ngOnInit(): Promise<void> {
-    try {
-      const session = await this.auth.getSession();
-      if (!session.authenticated || session.scope !== 'organization' ||
-          !session.user || session.organization?.status !== 'Active' ||
-          !['Manager', 'Employee'].includes(session.organization.role)) {
-        await this.router.navigateByUrl('/admin/login');
-        return;
-      }
-      this.session.set(session);
-    } catch (error) {
-      this.error.set(this.auth.getErrorMessage(error, 'Unable to load your profile.'));
-    }
-  }
+  readonly partner = DUMMY_PARTNER_DATA.profile;
 
 
   // ========================================
   // CUSTOMER ORGANIZATIONS
   // ========================================
 
-  readonly customers: CustomerOrganization[] = [];
+  readonly customers = DUMMY_PARTNER_DATA.customers;
 
 
   // ========================================
@@ -278,18 +243,116 @@ export class PartnersDashboard implements OnInit {
   // TEMPORARY LOGOUT
   // ========================================
 
-  async logout(): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      await this.auth.logout();
-      this.session.set(null);
-      await this.router.navigateByUrl('/admin/login');
-    } catch (error) {
-      this.error.set(this.auth.getErrorMessage(error, 'Logout failed. Please retry.'));
-    } finally {
-      this.busy.set(false);
-    }
+  logout(): void {
+
+    void this.router.navigate([
+
+      '/admin/login'
+
+    ]);
+
   }
+
 }
+
+
+// ============================================
+// TEMPORARY PARTNER DASHBOARD DATA
+// DEVELOPMENT AND TESTING ONLY
+//
+// REPLACE THIS SECTION AFTER API INTEGRATION
+// ============================================
+
+const DUMMY_PARTNER_DATA = {
+
+  profile: {
+
+    id: 'PTR-0001',
+
+    name: 'Rahul Sharma',
+
+    initials: 'RS',
+
+    companyName: 'Infosys',
+
+    email: 'rahul.sharma@infosys.com',
+
+    role: 'Implementation Partner',
+
+    designation: 'Implementation Consultant',
+
+    licenseType: 'Enterprise Partner',
+
+    status: 'Active'
+
+  },
+
+  customers: [
+
+    {
+      id: 'ORG-0001',
+
+      name: 'Apex Manufacturing',
+
+      industry: 'Manufacturing',
+
+      totalApplications: 3,
+
+      publishedApplications: 2,
+
+      status: 'Live'
+
+    },
+
+    {
+      id: 'ORG-0002',
+
+      name: 'Vertex Technologies',
+
+      industry: 'Information Technology',
+
+      totalApplications: 2,
+
+      publishedApplications: 1,
+
+      status: 'In Progress'
+
+    },
+
+    {
+      id: 'ORG-0003',
+
+      name: 'Horizon Retail',
+
+      industry: 'Retail',
+
+      totalApplications: 2,
+
+      publishedApplications: 1,
+
+      status: 'In Progress'
+
+    },
+
+    {
+      id: 'ORG-0004',
+
+      name: 'Nova Logistics',
+
+      industry: 'Logistics',
+
+      totalApplications: 1,
+
+      publishedApplications: 1,
+
+      status: 'Live'
+
+    }
+
+  ] as CustomerOrganization[]
+
+};
+
+// ============================================
+// END TEMPORARY DUMMY DATA
+// ============================================
