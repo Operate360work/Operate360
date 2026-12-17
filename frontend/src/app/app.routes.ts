@@ -1,3 +1,4 @@
+
 import { Routes } from '@angular/router';
 
 import {
@@ -31,7 +32,7 @@ export const routes: Routes = [
     loadComponent: () =>
 
       import(
-        './features/auth/multi-tenant-login/multi-tenant-login'
+        './features/tenants/auth/multi-tenant-login/multi-tenant-login'
       ).then(m => m.MultiTenantLogin),
 
     title: 'Sign In | Operate360'
@@ -61,7 +62,7 @@ export const routes: Routes = [
         loadComponent: () =>
 
           import(
-            './features/auth/admin-login/admin-login'
+            './features/admins/auth/admin-login/admin-login'
           ).then(m => m.AdminLogin),
 
         title: 'Admin Login | Operate360'
@@ -115,6 +116,46 @@ export const routes: Routes = [
           ).then(m => m.PartnersDashboard),
 
         title: 'Partner Dashboard | Operate360'
+      },
+
+
+      // ======================================
+      // PARTNER ENGINES
+      // ======================================
+
+      {
+        path: 'engines',
+
+        // TODO: Protect engine routes with partnerGuard
+
+        children: [
+
+          {
+            path: '',
+
+            redirectTo: 'form-builder',
+
+            pathMatch: 'full'
+          },
+
+
+          // ==================================
+          // DYNAMIC FORM BUILDER
+          // ==================================
+
+          {
+            path: 'form-builder',
+
+            loadComponent: () =>
+
+              import(
+                './features/partners/engines/form-builder/form-builder'
+              ).then(m => m.FormBuilder),
+
+            title: 'Form Builder | Operate360'
+          }
+
+        ]
       }
 
     ]

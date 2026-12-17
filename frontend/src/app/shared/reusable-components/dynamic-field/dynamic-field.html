@@ -1,0 +1,1622 @@
+
+<!-- ====================================================== -->
+<!-- ROOT RENDERER                                          -->
+<!-- ====================================================== -->
+
+<ng-container
+  *ngTemplateOutlet="
+    renderNode;
+    context: {
+      scope: scope(),
+      node: node()
+    }
+  "
+></ng-container>
+
+
+<!-- ====================================================== -->
+<!-- RUNTIME ERROR                                          -->
+<!-- ====================================================== -->
+
+@if (actionError(); as error) {
+
+  <div
+    role="alert"
+    class="mt-3 rounded-lg border border-red-200
+           bg-red-50 px-4 py-3 text-sm text-red-700"
+  >
+
+    {{ error }}
+
+  </div>
+
+}
+
+
+<!-- ====================================================== -->
+<!-- RECURSIVE NODE RENDERER                                -->
+<!-- ====================================================== -->
+
+<ng-template
+  #renderNode
+  let-currentScope="scope"
+  let-currentNode="node"
+>
+
+  @if (isVisible(currentScope, currentNode)) {
+
+    @switch (currentNode.kind) {
+
+
+      <!-- ================================================ -->
+      <!-- INDIVIDUAL INPUT FIELD                           -->
+      <!-- ================================================ -->
+
+      @case ('field') {
+
+        @if (currentNode.definition.type !== 'hidden') {
+
+          <div class="flex w-full min-w-0 flex-col gap-1.5">
+
+
+            <!-- ========================================== -->
+            <!-- FIELD LABEL                                -->
+            <!-- ========================================== -->
+
+            <label
+              class="text-sm font-semibold leading-relaxed
+                     text-slate-800"
+              [attr.for]="getFieldId(currentScope, currentNode)"
+              [id]="getFieldId(currentScope, currentNode) + '-label'"
+            >
+
+              {{ currentNode.definition.label }}
+
+              @if (isRequired(currentNode)) {
+
+                <span class="ml-0.5 text-red-500">*</span>
+
+              }
+
+            </label>
+
+
+            <!-- ========================================== -->
+            <!-- FIELD DESCRIPTION                          -->
+            <!-- ========================================== -->
+
+            @if (currentNode.definition.description) {
+
+              <p class="text-xs leading-relaxed text-slate-500">
+
+                {{ currentNode.definition.description }}
+
+              </p>
+
+            }
+
+
+            <!-- ========================================== -->
+            <!-- READ-ONLY AND CALCULATED FIELD             -->
+            <!-- ========================================== -->
+
+            @if (isReadOnly(currentNode)) {
+
+              <div
+                class="flex min-h-11 items-center rounded-lg
+                       border border-slate-200 bg-slate-50
+                       px-3 py-2.5 text-sm font-medium
+                       text-slate-700 break-words"
+                [id]="getFieldId(currentScope, currentNode)"
+                [attr.aria-labelledby]="
+                  getFieldId(currentScope, currentNode) + '-label'
+                "
+              >
+
+                {{ getDisplayValue(currentScope, currentNode) }}
+
+              </div>
+
+            }
+
+
+            <!-- ========================================== -->
+            <!-- NUMERIC INPUT FIELDS                       -->
+            <!-- Number, Percentage and Rating              -->
+            <!-- ========================================== -->
+
+            @else if (isNumericInput(currentNode)) {
+
+              <div class="relative flex w-full items-center">
+
+                <input
+                  type="number"
+                  class="block min-h-11 w-full min-w-0 rounded-lg
+                         border bg-white px-3 py-2.5 text-sm
+                         text-slate-900 outline-none transition
+                         placeholder:text-slate-400
+                         focus:ring-2
+                         disabled:cursor-not-allowed
+                         disabled:bg-slate-100
+                         disabled:text-slate-400"
+                  [class.border-slate-300]="!hasErrors(currentNode)"
+                  [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                  [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                  [class.border-red-500]="hasErrors(currentNode)"
+                  [class.focus:border-red-500]="hasErrors(currentNode)"
+                  [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                  [class.pr-10]="
+                    currentNode.definition.type === 'percentage'
+                  "
+                  [id]="getFieldId(currentScope, currentNode)"
+                  [formControl]="currentNode.control"
+                  [placeholder]="getPlaceholder(currentNode)"
+                  [attr.min]="getMinimum(currentNode)"
+                  [attr.max]="getMaximum(currentNode)"
+                  [attr.step]="getStep(currentNode)"
+                  [attr.aria-required]="isRequired(currentNode)"
+                  [attr.aria-invalid]="hasErrors(currentNode)"
+                />
+
+                @if (currentNode.definition.type === 'percentage') {
+
+                  <span
+                    class="pointer-events-none absolute right-3
+                           text-sm font-medium text-slate-500"
+                  >
+
+                    %
+
+                  </span>
+
+                }
+
+              </div>
+
+            }
+
+
+            <!-- ========================================== -->
+            <!-- ATTACHMENT FIELDS                          -->
+            <!-- File, Image and Signature                  -->
+            <!-- ========================================== -->
+
+            @else if (isAttachmentField(currentNode)) {
+
+              <div class="flex flex-col gap-3">
+
+
+                <!-- UPLOAD AREA -->
+
+                <label
+                  class="flex min-h-32 flex-col items-center
+                         justify-center gap-2 rounded-xl
+                         border-2 border-dashed border-slate-300
+                         bg-slate-50 p-5 text-center transition"
+                  [class.cursor-pointer]="!isDisabled(currentNode)"
+                  [class.hover:border-blue-500]="!isDisabled(currentNode)"
+                  [class.hover:bg-blue-50]="!isDisabled(currentNode)"
+                  [class.cursor-not-allowed]="isDisabled(currentNode)"
+                  [class.opacity-50]="isDisabled(currentNode)"
+                  [attr.for]="getFieldId(currentScope, currentNode)"
+                >
+
+                  <div
+                    class="flex h-11 w-11 items-center
+                           justify-center rounded-xl
+                           bg-white text-slate-500 shadow-sm"
+                  >
+
+                    <svg
+                      class="h-6 w-6"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+
+                      <path d="M12 16V4" />
+
+                      <path d="m7 9 5-5 5 5" />
+
+                      <path d="M4 16v4h16v-4" />
+
+                    </svg>
+
+                  </div>
+
+
+                  <span class="text-sm font-semibold text-slate-700">
+
+                    @if (currentNode.definition.type === 'image') {
+
+                      Select Image
+
+                    } @else if (
+                      currentNode.definition.type === 'signature'
+                    ) {
+
+                      Upload Signature Image
+
+                    } @else {
+
+                      Select File
+
+                    }
+
+                  </span>
+
+
+                  <span class="text-xs text-slate-500">
+
+                    @if (allowsMultipleFiles(currentNode)) {
+
+                      Multiple files allowed
+
+                    } @else {
+
+                      Single file allowed
+
+                    }
+
+                  </span>
+
+                </label>
+
+
+                <!-- NATIVE FILE INPUT -->
+
+                <input
+                  type="file"
+                  class="sr-only"
+                  [id]="getFieldId(currentScope, currentNode)"
+                  [multiple]="allowsMultipleFiles(currentNode)"
+                  [attr.accept]="getAcceptedFileTypes(currentNode)"
+                  [disabled]="isDisabled(currentNode)"
+                  [attr.aria-required]="isRequired(currentNode)"
+                  (change)="onFilesSelected(
+                    currentScope,
+                    currentNode,
+                    $event
+                  )"
+                />
+
+
+                <!-- EXISTING ATTACHMENTS -->
+
+                @for (
+                  attachment of getAttachments(currentNode);
+                  track attachment.id
+                ) {
+
+                  <div
+                    class="flex items-center justify-between
+                           gap-3 rounded-lg border border-slate-200
+                           bg-white px-3 py-2.5"
+                  >
+
+                    <div class="flex min-w-0 items-center gap-3">
+
+                      <svg
+                        class="h-5 w-5 shrink-0 text-slate-400"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        aria-hidden="true"
+                      >
+
+                        <path d="M6 3h8l4 4v14H6z" />
+
+                        <path d="M14 3v5h4" />
+
+                      </svg>
+
+                      <span
+                        class="min-w-0 break-all text-sm
+                               font-medium text-slate-700"
+                      >
+
+                        {{ attachment.name }}
+
+                      </span>
+
+                    </div>
+
+
+                    @if (!isDisabled(currentNode)) {
+
+                      <button
+                        type="button"
+                        class="shrink-0 rounded-md border
+                               border-red-200 px-3 py-1.5
+                               text-xs font-medium text-red-600
+                               transition hover:bg-red-50
+                               focus-visible:outline-2
+                               focus-visible:outline-red-500"
+                        [attr.aria-label]="
+                          'Remove ' + attachment.name
+                        "
+                        (click)="removeAttachment(
+                          currentScope,
+                          currentNode,
+                          attachment.id
+                        )"
+                      >
+
+                        Remove
+
+                      </button>
+
+                    }
+
+                  </div>
+
+                }
+
+              </div>
+
+            }
+
+
+            <!-- ========================================== -->
+            <!-- FIELD TYPE SWITCH                          -->
+            <!-- ========================================== -->
+
+            @else {
+
+              @switch (currentNode.definition.type) {
+
+
+                <!-- ====================================== -->
+                <!-- TEXT AREA                              -->
+                <!-- ====================================== -->
+
+                @case ('textarea') {
+
+                  <textarea
+                    class="block min-h-24 w-full min-w-0
+                           resize-y rounded-lg border bg-white
+                           px-3 py-2.5 text-sm text-slate-900
+                           outline-none transition
+                           placeholder:text-slate-400
+                           focus:ring-2
+                           disabled:cursor-not-allowed
+                           disabled:bg-slate-100
+                           disabled:text-slate-400"
+                    [class.border-slate-300]="!hasErrors(currentNode)"
+                    [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                    [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                    [class.border-red-500]="hasErrors(currentNode)"
+                    [class.focus:border-red-500]="hasErrors(currentNode)"
+                    [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                    [id]="getFieldId(currentScope, currentNode)"
+                    [formControl]="currentNode.control"
+                    [placeholder]="getPlaceholder(currentNode)"
+                    [rows]="getTextareaRows(currentNode)"
+                    [attr.aria-required]="isRequired(currentNode)"
+                    [attr.aria-invalid]="hasErrors(currentNode)"
+                  ></textarea>
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- DROPDOWN                               -->
+                <!-- ====================================== -->
+
+                @case ('select') {
+
+                  @let options =
+                    getOptions(currentScope, currentNode);
+
+                  <select
+                    class="block min-h-11 w-full min-w-0
+                           cursor-pointer rounded-lg border
+                           bg-white px-3 py-2.5 text-sm
+                           text-slate-900 outline-none transition
+                           focus:ring-2
+                           disabled:cursor-not-allowed
+                           disabled:bg-slate-100
+                           disabled:text-slate-400"
+                    [class.border-slate-300]="!hasErrors(currentNode)"
+                    [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                    [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                    [class.border-red-500]="hasErrors(currentNode)"
+                    [class.focus:border-red-500]="hasErrors(currentNode)"
+                    [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                    [id]="getFieldId(currentScope, currentNode)"
+                    [formControl]="currentNode.control"
+                    [attr.aria-required]="isRequired(currentNode)"
+                    [attr.aria-invalid]="hasErrors(currentNode)"
+                  >
+
+                    <option [ngValue]="null">
+
+                      Select an option
+
+                    </option>
+
+                    @for (
+                      option of options ?? [];
+                      track option.value
+                    ) {
+
+                      <option [ngValue]="option.value">
+
+                        {{ option.label }}
+
+                      </option>
+
+                    }
+
+                  </select>
+
+
+                  @if (options === undefined) {
+
+                    <p class="text-xs text-slate-500">
+
+                      Options are currently unavailable.
+
+                    </p>
+
+                  }
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- MULTI SELECT                           -->
+                <!-- ====================================== -->
+
+                @case ('multiSelect') {
+
+                  @let options =
+                    getOptions(currentScope, currentNode);
+
+                  <select
+                    multiple
+                    class="block min-h-28 w-full min-w-0
+                           rounded-lg border bg-white p-2
+                           text-sm text-slate-900 outline-none
+                           transition focus:ring-2
+                           disabled:cursor-not-allowed
+                           disabled:bg-slate-100
+                           disabled:text-slate-400
+                           [&>option]:rounded-md
+                           [&>option]:px-3
+                           [&>option]:py-2"
+                    [class.border-slate-300]="!hasErrors(currentNode)"
+                    [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                    [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                    [class.border-red-500]="hasErrors(currentNode)"
+                    [class.focus:border-red-500]="hasErrors(currentNode)"
+                    [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                    [id]="getFieldId(currentScope, currentNode)"
+                    [formControl]="currentNode.control"
+                    [attr.aria-required]="isRequired(currentNode)"
+                    [attr.aria-invalid]="hasErrors(currentNode)"
+                  >
+
+                    @for (
+                      option of options ?? [];
+                      track option.value
+                    ) {
+
+                      <option [ngValue]="option.value">
+
+                        {{ option.label }}
+
+                      </option>
+
+                    }
+
+                  </select>
+
+
+                  <p class="text-xs text-slate-500">
+
+                    Select one or more options.
+
+                  </p>
+
+
+                  @if (options === undefined) {
+
+                    <p class="text-xs text-slate-500">
+
+                      Options are currently unavailable.
+
+                    </p>
+
+                  }
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- RADIO BUTTONS                          -->
+                <!-- ====================================== -->
+
+                @case ('radio') {
+
+                  @let options =
+                    getOptions(currentScope, currentNode);
+
+                  <div
+                    class="flex flex-col gap-2"
+                    role="radiogroup"
+                    [attr.aria-labelledby]="
+                      getFieldId(currentScope, currentNode) + '-label'
+                    "
+                    [attr.aria-required]="isRequired(currentNode)"
+                  >
+
+                    @for (
+                      option of options ?? [];
+                      track option.value;
+                      let index = $index
+                    ) {
+
+                      <label
+                        class="flex w-fit cursor-pointer
+                               items-center gap-2.5 rounded-md
+                               px-1 py-1 text-sm text-slate-700
+                               has-disabled:cursor-not-allowed
+                               has-disabled:opacity-50"
+                      >
+
+                        <input
+                          type="radio"
+                          class="h-4 w-4 shrink-0 cursor-pointer
+                                 accent-blue-600
+                                 disabled:cursor-not-allowed"
+                          [id]="
+                            getFieldId(currentScope, currentNode)
+                            + '-' + index
+                          "
+                          [name]="
+                            getFieldId(currentScope, currentNode)
+                          "
+                          [value]="option.value"
+                          [checked]="
+                            currentNode.control.value === option.value
+                          "
+                          [disabled]="isDisabled(currentNode)"
+                          (change)="selectRadioOption(
+                            currentScope,
+                            currentNode,
+                            option.value
+                          )"
+                        />
+
+                        <span>{{ option.label }}</span>
+
+                      </label>
+
+                    }
+
+                  </div>
+
+
+                  @if (options === undefined) {
+
+                    <p class="text-xs text-slate-500">
+
+                      Options are currently unavailable.
+
+                    </p>
+
+                  }
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- CHECKBOX                               -->
+                <!-- ====================================== -->
+
+                @case ('checkbox') {
+
+                  <label
+                    class="flex w-fit cursor-pointer
+                           items-center gap-2.5
+                           text-sm text-slate-700"
+                  >
+
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 shrink-0 cursor-pointer
+                             rounded accent-blue-600
+                             disabled:cursor-not-allowed"
+                      [id]="getFieldId(currentScope, currentNode)"
+                      [formControl]="currentNode.control"
+                      [attr.aria-required]="isRequired(currentNode)"
+                    />
+
+                    <span>
+
+                      {{
+                        currentNode.control.value
+                          ? 'Yes'
+                          : 'No'
+                      }}
+
+                    </span>
+
+                  </label>
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- TOGGLE SWITCH                          -->
+                <!-- ====================================== -->
+
+                @case ('toggle') {
+
+                  <label
+                    class="relative flex w-fit cursor-pointer
+                           items-center gap-3"
+                  >
+
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      class="peer sr-only"
+                      [id]="getFieldId(currentScope, currentNode)"
+                      [formControl]="currentNode.control"
+                      [attr.aria-required]="isRequired(currentNode)"
+                    />
+
+                    <span
+                      class="relative block h-6 w-11 shrink-0
+                             rounded-full bg-slate-300 transition
+                             after:absolute after:left-0.5
+                             after:top-0.5 after:h-5 after:w-5
+                             after:rounded-full after:bg-white
+                             after:shadow-sm after:transition-transform
+                             after:content-['']
+                             peer-checked:bg-blue-600
+                             peer-checked:after:translate-x-5
+                             peer-focus-visible:ring-4
+                             peer-focus-visible:ring-blue-100
+                             peer-disabled:cursor-not-allowed
+                             peer-disabled:opacity-50"
+                    ></span>
+
+                    <span class="text-sm text-slate-600">
+
+                      {{
+                        currentNode.control.value
+                          ? 'Enabled'
+                          : 'Disabled'
+                      }}
+
+                    </span>
+
+                  </label>
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- DATE RANGE                             -->
+                <!-- ====================================== -->
+
+                @case ('dateRange') {
+
+                  <div
+                    class="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                  >
+
+
+                    <!-- START DATE -->
+
+                    <div class="flex min-w-0 flex-col gap-1.5">
+
+                      <label
+                        class="text-xs font-medium text-slate-600"
+                        [attr.for]="
+                          getFieldId(currentScope, currentNode)
+                          + '-start'
+                        "
+                      >
+
+                        Start Date
+
+                      </label>
+
+                      <input
+                        type="date"
+                        class="block min-h-11 w-full min-w-0
+                               rounded-lg border border-slate-300
+                               bg-white px-3 py-2.5 text-sm
+                               text-slate-900 outline-none transition
+                               focus:border-blue-500
+                               focus:ring-2 focus:ring-blue-500/10
+                               disabled:cursor-not-allowed
+                               disabled:bg-slate-100"
+                        [id]="
+                          getFieldId(currentScope, currentNode)
+                          + '-start'
+                        "
+                        [value]="
+                          getDateRangeValue(currentNode).start
+                        "
+                        [disabled]="isDisabled(currentNode)"
+                        [attr.min]="getMinimumDate(currentNode)"
+                        [attr.max]="getMaximumDate(currentNode)"
+                        [attr.aria-invalid]="hasErrors(currentNode)"
+                        (change)="updateDateRange(
+                          currentScope,
+                          currentNode,
+                          'start',
+                          $event
+                        )"
+                      />
+
+                    </div>
+
+
+                    <!-- END DATE -->
+
+                    <div class="flex min-w-0 flex-col gap-1.5">
+
+                      <label
+                        class="text-xs font-medium text-slate-600"
+                        [attr.for]="
+                          getFieldId(currentScope, currentNode)
+                          + '-end'
+                        "
+                      >
+
+                        End Date
+
+                      </label>
+
+                      <input
+                        type="date"
+                        class="block min-h-11 w-full min-w-0
+                               rounded-lg border border-slate-300
+                               bg-white px-3 py-2.5 text-sm
+                               text-slate-900 outline-none transition
+                               focus:border-blue-500
+                               focus:ring-2 focus:ring-blue-500/10
+                               disabled:cursor-not-allowed
+                               disabled:bg-slate-100"
+                        [id]="
+                          getFieldId(currentScope, currentNode)
+                          + '-end'
+                        "
+                        [value]="
+                          getDateRangeValue(currentNode).end
+                        "
+                        [disabled]="isDisabled(currentNode)"
+                        [attr.min]="getMinimumDate(currentNode)"
+                        [attr.max]="getMaximumDate(currentNode)"
+                        [attr.aria-invalid]="hasErrors(currentNode)"
+                        (change)="updateDateRange(
+                          currentScope,
+                          currentNode,
+                          'end',
+                          $event
+                        )"
+                      />
+
+                    </div>
+
+                  </div>
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- SLIDER                                 -->
+                <!-- ====================================== -->
+
+                @case ('slider') {
+
+                  <div
+                    class="flex flex-col gap-3 rounded-lg
+                           border border-slate-200 bg-slate-50
+                           px-4 py-3"
+                  >
+
+                    <div
+                      class="text-center text-lg font-semibold
+                             text-blue-600"
+                    >
+
+                      {{ currentNode.control.value ?? 'Not selected' }}
+
+                    </div>
+
+                    <input
+                      type="range"
+                      class="w-full cursor-pointer accent-blue-600
+                             disabled:cursor-not-allowed"
+                      [id]="getFieldId(currentScope, currentNode)"
+                      [value]="getSliderValue(currentNode)"
+                      [min]="getMinimum(currentNode) ?? 0"
+                      [max]="getMaximum(currentNode) ?? 100"
+                      [step]="getStep(currentNode)"
+                      [disabled]="isDisabled(currentNode)"
+                      (input)="updateSlider(
+                        currentScope,
+                        currentNode,
+                        $event
+                      )"
+                    />
+
+                    <div
+                      class="flex items-center justify-between
+                             text-xs text-slate-500"
+                    >
+
+                      <span>
+
+                        {{ getMinimum(currentNode) ?? 0 }}
+
+                      </span>
+
+                      <span>
+
+                        {{ getMaximum(currentNode) ?? 100 }}
+
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- CURRENCY                               -->
+                <!-- ====================================== -->
+
+                @case ('currency') {
+
+                  <div class="flex w-full min-w-0 items-stretch">
+
+                    <span
+                      class="flex min-w-16 shrink-0 items-center
+                             justify-center rounded-l-lg
+                             border border-r-0 border-slate-300
+                             bg-slate-100 px-3 text-xs
+                             font-semibold text-slate-600"
+                    >
+
+                      {{
+                        currentNode.definition.config.currencyCode
+                        ?? 'INR'
+                      }}
+
+                    </span>
+
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      class="block min-h-11 w-full min-w-0
+                             rounded-r-lg border bg-white
+                             px-3 py-2.5 text-sm text-slate-900
+                             outline-none transition
+                             placeholder:text-slate-400
+                             focus:ring-2
+                             disabled:cursor-not-allowed
+                             disabled:bg-slate-100
+                             disabled:text-slate-400"
+                      [class.border-slate-300]="!hasErrors(currentNode)"
+                      [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                      [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                      [class.border-red-500]="hasErrors(currentNode)"
+                      [class.focus:border-red-500]="hasErrors(currentNode)"
+                      [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                      [id]="getFieldId(currentScope, currentNode)"
+                      [formControl]="currentNode.control"
+                      [placeholder]="getPlaceholder(currentNode)"
+                      [attr.aria-required]="isRequired(currentNode)"
+                      [attr.aria-invalid]="hasErrors(currentNode)"
+                    />
+
+                  </div>
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- DATE                                   -->
+                <!-- ====================================== -->
+
+                @case ('date') {
+
+                  <input
+                    type="date"
+                    class="block min-h-11 w-full min-w-0
+                           rounded-lg border bg-white
+                           px-3 py-2.5 text-sm text-slate-900
+                           outline-none transition focus:ring-2
+                           disabled:cursor-not-allowed
+                           disabled:bg-slate-100
+                           disabled:text-slate-400"
+                    [class.border-slate-300]="!hasErrors(currentNode)"
+                    [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                    [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                    [class.border-red-500]="hasErrors(currentNode)"
+                    [class.focus:border-red-500]="hasErrors(currentNode)"
+                    [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                    [id]="getFieldId(currentScope, currentNode)"
+                    [formControl]="currentNode.control"
+                    [attr.min]="getMinimumDate(currentNode)"
+                    [attr.max]="getMaximumDate(currentNode)"
+                    [attr.aria-required]="isRequired(currentNode)"
+                    [attr.aria-invalid]="hasErrors(currentNode)"
+                  />
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- TIME                                   -->
+                <!-- ====================================== -->
+
+                @case ('time') {
+
+                  <input
+                    type="time"
+                    class="block min-h-11 w-full min-w-0
+                           rounded-lg border bg-white
+                           px-3 py-2.5 text-sm text-slate-900
+                           outline-none transition focus:ring-2
+                           disabled:cursor-not-allowed
+                           disabled:bg-slate-100
+                           disabled:text-slate-400"
+                    [class.border-slate-300]="!hasErrors(currentNode)"
+                    [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                    [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                    [class.border-red-500]="hasErrors(currentNode)"
+                    [class.focus:border-red-500]="hasErrors(currentNode)"
+                    [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                    [id]="getFieldId(currentScope, currentNode)"
+                    [formControl]="currentNode.control"
+                    [attr.min]="getMinimumTime(currentNode)"
+                    [attr.max]="getMaximumTime(currentNode)"
+                    [attr.aria-required]="isRequired(currentNode)"
+                    [attr.aria-invalid]="hasErrors(currentNode)"
+                  />
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- DATE AND TIME                          -->
+                <!-- ====================================== -->
+
+                @case ('datetime') {
+
+                  <input
+                    type="datetime-local"
+                    class="block min-h-11 w-full min-w-0
+                           rounded-lg border bg-white
+                           px-3 py-2.5 text-sm text-slate-900
+                           outline-none transition focus:ring-2
+                           disabled:cursor-not-allowed
+                           disabled:bg-slate-100
+                           disabled:text-slate-400"
+                    [class.border-slate-300]="!hasErrors(currentNode)"
+                    [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                    [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                    [class.border-red-500]="hasErrors(currentNode)"
+                    [class.focus:border-red-500]="hasErrors(currentNode)"
+                    [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                    [id]="getFieldId(currentScope, currentNode)"
+                    [formControl]="currentNode.control"
+                    [attr.aria-required]="isRequired(currentNode)"
+                    [attr.aria-invalid]="hasErrors(currentNode)"
+                  />
+
+                }
+
+
+                <!-- ====================================== -->
+                <!-- STANDARD TEXT INPUTS                   -->
+                <!-- Text, Email, Phone and URL             -->
+                <!-- ====================================== -->
+
+                @default {
+
+                  <input
+                    class="block min-h-11 w-full min-w-0
+                           rounded-lg border bg-white
+                           px-3 py-2.5 text-sm text-slate-900
+                           outline-none transition
+                           placeholder:text-slate-400
+                           focus:ring-2
+                           disabled:cursor-not-allowed
+                           disabled:bg-slate-100
+                           disabled:text-slate-400"
+                    [class.border-slate-300]="!hasErrors(currentNode)"
+                    [class.focus:border-blue-500]="!hasErrors(currentNode)"
+                    [class.focus:ring-blue-500/10]="!hasErrors(currentNode)"
+                    [class.border-red-500]="hasErrors(currentNode)"
+                    [class.focus:border-red-500]="hasErrors(currentNode)"
+                    [class.focus:ring-red-500/10]="hasErrors(currentNode)"
+                    [type]="getInputType(currentNode)"
+                    [id]="getFieldId(currentScope, currentNode)"
+                    [formControl]="currentNode.control"
+                    [placeholder]="getPlaceholder(currentNode)"
+                    [attr.aria-required]="isRequired(currentNode)"
+                    [attr.aria-invalid]="hasErrors(currentNode)"
+                  />
+
+                }
+
+              }
+
+            }
+
+
+            <!-- ========================================== -->
+            <!-- FIELD VALIDATION ERRORS                    -->
+            <!-- ========================================== -->
+
+            @if (hasErrors(currentNode)) {
+
+              <div class="flex flex-col gap-1" role="alert">
+
+                @for (
+                  error of getErrorMessages(currentNode);
+                  track $index
+                ) {
+
+                  <div class="flex items-start gap-1.5">
+
+                    <svg
+                      class="mt-0.5 h-3.5 w-3.5 shrink-0
+                             text-red-500"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+
+                      <circle cx="12" cy="12" r="9" />
+
+                      <path d="M12 8v4m0 4h.01" />
+
+                    </svg>
+
+                    <p
+                      class="text-xs font-medium leading-relaxed
+                             text-red-600"
+                    >
+
+                      {{ error }}
+
+                    </p>
+
+                  </div>
+
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+      }
+
+
+      <!-- ================================================ -->
+      <!-- LAYOUT ELEMENTS                                  -->
+      <!-- ================================================ -->
+
+      @case ('layout') {
+
+        @switch (currentNode.definition.type) {
+
+
+          <!-- ============================================ -->
+          <!-- HEADING                                      -->
+          <!-- ============================================ -->
+
+          @case ('heading') {
+
+            <h2
+              class="break-words text-xl font-bold
+                     tracking-tight text-slate-900"
+            >
+
+              {{
+                currentNode.definition.content
+                ?? currentNode.definition.label
+              }}
+
+            </h2>
+
+          }
+
+
+          <!-- ============================================ -->
+          <!-- PARAGRAPH                                    -->
+          <!-- ============================================ -->
+
+          @case ('paragraph') {
+
+            <p
+              class="whitespace-pre-wrap break-words
+                     text-sm leading-7 text-slate-600"
+            >
+
+              {{
+                currentNode.definition.content
+                ?? currentNode.definition.label
+              }}
+
+            </p>
+
+          }
+
+
+          <!-- ============================================ -->
+          <!-- DIVIDER                                      -->
+          <!-- ============================================ -->
+
+          @case ('divider') {
+
+            <hr class="my-2 w-full border-0 border-t border-slate-200" />
+
+          }
+
+
+          <!-- ============================================ -->
+          <!-- SECTION                                      -->
+          <!-- ============================================ -->
+
+          @case ('section') {
+
+            <section
+              class="min-w-0 rounded-xl border
+                     border-slate-200 bg-white"
+            >
+
+              <div
+                class="border-b border-slate-200
+                       bg-slate-50 px-4 py-3
+                       rounded-t-xl sm:px-5"
+              >
+
+                <h3 class="text-base font-semibold text-slate-800">
+
+                  {{ currentNode.definition.label }}
+
+                </h3>
+
+              </div>
+
+
+              <div class="flex min-w-0 flex-col gap-5 p-4 sm:p-5">
+
+                @for (
+                  child of getLayoutChildren(
+                    currentScope,
+                    currentNode
+                  );
+                  track child.definition.id
+                ) {
+
+                  <ng-container
+                    *ngTemplateOutlet="
+                      renderNode;
+                      context: {
+                        scope: currentScope,
+                        node: child
+                      }
+                    "
+                  ></ng-container>
+
+                }
+
+              </div>
+
+            </section>
+
+          }
+
+
+          <!-- ============================================ -->
+          <!-- DYNAMIC MULTI-COLUMN LAYOUT                  -->
+          <!-- ============================================ -->
+
+          @case ('columns') {
+
+            <div
+              class="grid min-w-0 grid-cols-1 gap-4
+                     md:grid-cols-[repeat(var(--column-count),minmax(0,1fr))]"
+              [style.--column-count]="
+                getColumnCount(currentNode)
+              "
+            >
+
+              @for (
+                child of getLayoutChildren(
+                  currentScope,
+                  currentNode
+                );
+                track child.definition.id
+              ) {
+
+                @if (isVisible(currentScope, child)) {
+
+                  <div
+                    class="col-span-1 min-w-0
+                           md:col-span-[var(--column-span)]"
+                    [style.--column-span]="
+                      getColumnSpan(child) > getColumnCount(currentNode)
+                        ? getColumnCount(currentNode)
+                        : getColumnSpan(child)
+                    "
+                  >
+
+                    <ng-container
+                      *ngTemplateOutlet="
+                        renderNode;
+                        context: {
+                          scope: currentScope,
+                          node: child
+                        }
+                      "
+                    ></ng-container>
+
+                  </div>
+
+                }
+
+              }
+
+            </div>
+
+          }
+
+        }
+
+      }
+
+
+      <!-- ================================================ -->
+      <!-- DYNAMIC GROUPS AND REPEATERS                     -->
+      <!-- ================================================ -->
+
+      @case ('group') {
+
+        <section
+          class="flex min-w-0 flex-col gap-4 rounded-xl
+                 border border-slate-200 bg-slate-50
+                 p-3 sm:p-5"
+        >
+
+
+          <!-- ============================================ -->
+          <!-- GROUP HEADER                                 -->
+          <!-- ============================================ -->
+
+          <div
+            class="flex flex-wrap items-start
+                   justify-between gap-3"
+          >
+
+            <div class="flex min-w-0 items-start gap-3">
+
+              <div
+                class="flex h-10 w-10 shrink-0 items-center
+                       justify-center rounded-lg
+                       bg-blue-100 text-blue-600"
+              >
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+
+                </svg>
+
+              </div>
+
+
+              <div class="min-w-0">
+
+                <h3 class="break-words text-base font-semibold text-slate-900">
+
+                  {{ currentNode.definition.label }}
+
+                </h3>
+
+                <p class="mt-1 text-xs text-slate-500">
+
+                  {{ getGroupMode(currentNode) }}
+
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <span
+              class="shrink-0 rounded-md bg-slate-200
+                     px-2.5 py-1.5 text-xs font-medium
+                     text-slate-600"
+            >
+
+              {{ currentNode.instances.length }}
+
+              {{
+                currentNode.instances.length === 1
+                  ? 'instance'
+                  : 'instances'
+              }}
+
+            </span>
+
+          </div>
+
+
+          <!-- ============================================ -->
+          <!-- EMPTY GROUP STATE                            -->
+          <!-- ============================================ -->
+
+          @if (currentNode.instances.length === 0) {
+
+            <div
+              class="flex flex-col items-center
+                     justify-center gap-2 rounded-lg
+                     border border-dashed border-slate-300
+                     bg-white px-4 py-8 text-center"
+            >
+
+              <svg
+                class="h-8 w-8 text-slate-300"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+
+                <path d="M12 8v8M8 12h8" />
+
+              </svg>
+
+              <p class="text-sm font-medium text-slate-500">
+
+                No instances generated.
+
+              </p>
+
+            </div>
+
+          }
+
+
+          <!-- ============================================ -->
+          <!-- INDEPENDENT GROUP INSTANCES                  -->
+          <!-- ============================================ -->
+
+          @for (
+            instance of currentNode.instances;
+            track instance.instanceId;
+            let index = $index
+          ) {
+
+            <div
+              class="min-w-0 rounded-xl border
+                     border-slate-200 bg-white shadow-sm"
+            >
+
+
+              <!-- INSTANCE HEADER -->
+
+              <div
+                class="flex flex-wrap items-center
+                       justify-between gap-3
+                       border-b border-slate-200
+                       px-4 py-3"
+              >
+
+                <div class="flex min-w-0 items-center gap-2.5">
+
+                  <span
+                    class="flex h-7 w-7 shrink-0 items-center
+                           justify-center rounded-md
+                           bg-slate-100 text-xs font-semibold
+                           text-slate-600"
+                  >
+
+                    {{ index + 1 }}
+
+                  </span>
+
+                  <h4
+                    class="break-words text-sm
+                           font-semibold text-slate-800"
+                  >
+
+                    {{ currentNode.definition.label }}
+
+                    {{ index + 1 }}
+
+                  </h4>
+
+                </div>
+
+
+                <!-- REMOVE INSTANCE -->
+
+                @if (canRemoveGroup(currentNode)) {
+
+                  <button
+                    type="button"
+                    class="inline-flex shrink-0 items-center
+                           gap-1.5 rounded-lg border
+                           border-red-200 px-3 py-1.5
+                           text-xs font-medium text-red-600
+                           transition hover:border-red-300
+                           hover:bg-red-50
+                           focus-visible:outline-2
+                           focus-visible:outline-red-500"
+                    (click)="removeGroup(
+                      currentScope,
+                      currentNode,
+                      instance.instanceId
+                    )"
+                  >
+
+                    <svg
+                      class="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+
+                      <path d="M3 6h18" />
+
+                      <path d="M8 6V3h8v3" />
+
+                      <path d="M5 6l1 15h12l1-15" />
+
+                      <path d="M10 10v7m4-7v7" />
+
+                    </svg>
+
+                    Remove
+
+                  </button>
+
+                }
+
+              </div>
+
+
+              <!-- ======================================== -->
+              <!-- RECURSIVE INSTANCE CHILDREN              -->
+              <!-- ======================================== -->
+
+              <div
+                class="flex min-w-0 flex-col
+                       gap-5 p-4 sm:p-5"
+              >
+
+                @for (
+                  child of getRootNodes(instance);
+                  track child.definition.id
+                ) {
+
+                  <ng-container
+                    *ngTemplateOutlet="
+                      renderNode;
+                      context: {
+                        scope: instance,
+                        node: child
+                      }
+                    "
+                  ></ng-container>
+
+                }
+
+              </div>
+
+            </div>
+
+          }
+
+
+          <!-- ============================================ -->
+          <!-- ADD NEW RUNTIME GROUP                        -->
+          <!-- ============================================ -->
+
+          @if (
+            currentNode.definition.generation.kind === 'manual'
+            && currentNode.definition.generation.allowAdd
+          ) {
+
+            <button
+              type="button"
+              class="flex min-h-11 w-full items-center
+                     justify-center gap-2 rounded-lg
+                     border border-dashed border-blue-300
+                     bg-white px-4 py-3 text-sm
+                     font-semibold text-blue-600
+                     transition hover:border-blue-500
+                     hover:bg-blue-50
+                     focus-visible:outline-2
+                     focus-visible:outline-blue-500
+                     disabled:cursor-not-allowed
+                     disabled:opacity-50
+                     disabled:hover:border-blue-300
+                     disabled:hover:bg-white"
+              [disabled]="!canAddGroup(currentNode)"
+              (click)="addGroup(
+                currentScope,
+                currentNode
+              )"
+            >
+
+              <svg
+                class="h-4 w-4 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+
+                <path d="M12 5v14M5 12h14" />
+
+              </svg>
+
+              Add {{ currentNode.definition.label }}
+
+            </button>
+
+          }
+
+        </section>
+
+      }
+
+    }
+
+  }
+
+</ng-template>

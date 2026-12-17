@@ -13,13 +13,9 @@ import {
 
 import { Router } from '@angular/router';
 
-import {
-  AuthService
-} from '../../../core/services/auth.service';
+import { AuthService } from '../../../../core/services/auth.service';
 
-import type {
-  AdminLoginRequest
-} from '../../../core/models/auth.model';
+import type { AdminLoginRequest } from '../../../../core/services/auth.service';
 
 
 // ==========================================

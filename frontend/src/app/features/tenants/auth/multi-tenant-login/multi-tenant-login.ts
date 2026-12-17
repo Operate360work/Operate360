@@ -12,13 +12,9 @@ import {
 
 import { Router } from '@angular/router';
 
-import {
-  AuthService
-} from '../../../core/services/auth.service';
+import { AuthService } from '../../../../core/services/auth.service';
 
-import type {
-  OrganizationLoginRequest
-} from '../../../core/models/auth.model';
+import type { OrganizationLoginRequest } from '../../../../core/services/auth.service';
 
 
 // ==========================================
