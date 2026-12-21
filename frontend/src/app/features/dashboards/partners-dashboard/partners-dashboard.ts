@@ -1,3 +1,4 @@
+import { AuthService } from '../../../core/services/auth.service';
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -53,6 +54,7 @@ export class PartnersDashboard {
   // ========================================
 
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
 
   // ========================================
@@ -243,14 +245,13 @@ export class PartnersDashboard {
   // TEMPORARY LOGOUT
   // ========================================
 
-  logout(): void {
-
-    void this.router.navigate([
-
-      '/admin/login'
-
-    ]);
-
+  async logout(): Promise<void> {
+    try {
+      await this.auth.logout();
+      await this.router.navigate(['/admin/login']);
+    } catch (error) {
+      alert(this.auth.getErrorMessage(error, 'Unable to sign out. Please try again.'));
+    }
   }
 
 }

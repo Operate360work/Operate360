@@ -1,3 +1,4 @@
+import { UserManagement } from './user-management/user-management';
 import {
   Component,
   computed,
@@ -60,6 +61,7 @@ import type {
 
   imports: [
     SideNavigationBar,
+    UserManagement,
     ReactiveFormsModule
   ],
 

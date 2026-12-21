@@ -26,6 +26,7 @@ from .models import (
 )
 
 from .serializers import (
+    AdminUserInputSerializer,
     AdminLoginSerializer,
     OrganizationLoginSerializer,
     OrganizationCreateSerializer,
@@ -34,6 +35,7 @@ from .serializers import (
 )
 
 from .services import (
+    AdminUserService, managed_users, managed_user_payload,
     OrganizationService,
     AuthenticationService,
 )
@@ -307,6 +309,40 @@ class OrganizationLoginView(APIView):
 # CURRENT AUTHENTICATED SESSION
 # ==========================================
 
+def partner_memberships(user):
+    if (not isinstance(user, User) or not user.is_active or user.is_del
+            or user.is_platform_admin or user.is_staff or user.is_superuser):
+        return OrganizationMembership.objects.none()
+    if user.memberships.filter(is_del=False, role__in=["Owner", "Admin"]).exists():
+        return OrganizationMembership.objects.none()
+    return OrganizationMembership.objects.select_related("organization").filter(
+        user=user, is_active=True, is_del=False, role__in=["Manager", "Employee"],
+        organization__is_del=False, organization__status=Organization.Status.ACTIVE,
+    ).order_by("pk")
+
+
+@method_decorator(csrf_protect, name="dispatch")
+@method_decorator(never_cache, name="dispatch")
+class PartnerLoginView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    def post(self, request):
+        serializer = AdminLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        user = authenticate(request=request, email=data["email"], password=data["password"])
+        membership = partner_memberships(user).first()
+        if membership is None:
+            return Response({"detail": "Invalid partner email or password, or account unavailable."},
+                            status=status.HTTP_401_UNAUTHORIZED)
+        AuthenticationService.create_session(request=request, user=user, scope="partner",
+            remember_me=data["rememberMe"], membership=membership)
+        return Response(AuthenticationService.session_response(user=user, scope="partner", membership=membership))
+
+
 @method_decorator(never_cache, name="dispatch")
 class CurrentSessionView(APIView):
 
@@ -337,6 +373,14 @@ class CurrentSessionView(APIView):
                     scope="platform",
                 )
             )
+
+        if scope == "partner":
+            membership = partner_memberships(user).filter(
+                organization_id=request.session.get("organization_id")
+            ).first()
+            if membership is not None:
+                return Response(AuthenticationService.session_response(
+                    user=user, scope="partner", membership=membership))
 
         if scope == "organization":
 
@@ -535,3 +579,41 @@ class OrganizationDashboardView(APIView):
             "totalUsers": total_users,
             "status": organization.status,
         })
+
+
+class AdminUserListCreateView(APIView):
+    permission_classes = [IsPlatformAdministrator]
+
+    def get(self, request):
+        return Response([managed_user_payload(user) for user in managed_users()])
+
+    def post(self, request):
+        serializer = AdminUserInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user = AdminUserService.create(serializer.validated_data)
+        except IntegrityError:
+            return Response({'detail': 'Email or membership already exists.'}, status=409)
+        return Response(managed_user_payload(user), status=status.HTTP_201_CREATED)
+
+
+class AdminUserDetailView(APIView):
+    permission_classes = [IsPlatformAdministrator]
+
+    def get(self, request, user_id):
+        return Response(managed_user_payload(get_object_or_404(managed_users(), pk=user_id)))
+
+    def patch(self, request, user_id):
+        try:
+            with transaction.atomic():
+                user = AdminUserService.locked_user(user_id)
+                serializer = AdminUserInputSerializer(user, data=request.data, partial=True)
+                serializer.is_valid(raise_exception=True)
+                user = AdminUserService.update(user, serializer.validated_data)
+                return Response(managed_user_payload(user))
+        except IntegrityError:
+            return Response({'detail': 'Email or membership already exists.'}, status=409)
+
+    def delete(self, request, user_id):
+        AdminUserService.soft_delete(user_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)

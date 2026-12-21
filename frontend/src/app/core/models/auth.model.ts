@@ -83,7 +83,7 @@ export interface AuthSession {
 
   authenticated: boolean;
 
-  scope?: 'platform' | 'organization';
+  scope?: 'platform' | 'organization' | 'partner';
 
   user?: AuthUser;
 
