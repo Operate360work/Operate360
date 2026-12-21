@@ -1,8 +1,11 @@
 from django.urls import path
 
 from .views import (
+    AdminUserListCreateView,
+    AdminUserDetailView,
     CsrfTokenView,
     AdminLoginView,
+    PartnerLoginView,
     OrganizationRegisterView,
     OrganizationLoginView,
     CurrentSessionView,
@@ -14,6 +17,9 @@ from .views import (
 
 
 urlpatterns = [
+    path("auth/partner/login/", PartnerLoginView.as_view(), name="partner-login"),
+    path("admin/users/", AdminUserListCreateView.as_view(), name="admin-users"),
+    path("admin/users/<uuid:user_id>/", AdminUserDetailView.as_view(), name="admin-user-detail"),
 
     # Authentication
 

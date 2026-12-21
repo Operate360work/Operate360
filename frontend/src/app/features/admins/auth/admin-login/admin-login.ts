@@ -661,87 +661,15 @@ export class AdminLogin {
       // IMPLEMENTATION PARTNER LOGIN
       // ====================================
       //
-      // Temporary hardcoded authentication.
-      //
-      // Replace this block with partnerLogin()
-      // from AuthService after API integration.
-      //
-      // ====================================
-
       case 'partner': {
-
-
-        // Validate temporary partner credentials
-
-        const emailMatched =
-
-          credentials.email.trim().toLowerCase() ===
-
-          DUMMY_PARTNER.email.toLowerCase();
-
-
-        const passwordMatched =
-
-          credentials.password === DUMMY_PARTNER.password;
-
-
-        // Handle invalid partner credentials
-
-        if (!emailMatched || !passwordMatched) {
-
-          this.loginError.set(
-
-            'Invalid email or password.'
-
-          );
-
+        const session = await this.auth.partnerLogin(credentials);
+        if (!session.authenticated || session.scope !== 'partner') {
+          this.loginError.set('Unable to authenticate partner account.');
           return false;
-
         }
-
-
-        // Authentication successful.
-        //
-        // Dashboard navigation is handled
-        // by the unified onSubmit() method.
-
         return true;
-
       }
-
-
-      // ====================================
-      // FALLBACK
-      // ====================================
-
-      default: {
-
-        return false;
-
-      }
-
+      default: return false;
     }
-
   }
-
 }
-
-
-// ==========================================
-// TEMPORARY PARTNER LOGIN CREDENTIALS
-// DEVELOPMENT AND TESTING ONLY
-//
-// DELETE AFTER PARTNER API INTEGRATION
-// ==========================================
-
-const DUMMY_PARTNER = {
-
-  email: 'rahul.sharma@infosys.com',
-
-  password: 'Infosys@123'
-
-};
-
-// ==========================================
-// END TEMPORARY PARTNER LOGIN CREDENTIALS
-// ==========================================

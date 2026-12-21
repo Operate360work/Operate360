@@ -47,3 +47,37 @@ class OrganizationManagementTests(TestCase):
         self.assertEqual(self.client.delete(self.url).status_code, 403)
         self.org.refresh_from_db()
         self.assertFalse(self.org.is_del)
+
+
+class AdminUserManagementTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(email='crud-admin@example.com', full_name='Admin', password='StrongTest!456', is_platform_admin=True)
+        self.org = Organization.objects.create(name='CRUD Org', workspace='crud-org', status=Organization.Status.ACTIVE)
+        self.client = APIClient()
+        self.client.force_login(self.admin)
+        session = self.client.session
+        session['auth_scope'] = 'platform'
+        session.save()
+        self.url = reverse('admin-users')
+        self.data = {'full_name': 'Partner', 'email': 'partner@example.com', 'password': 'StrongTest!789', 'organization_id': str(self.org.pk), 'role': 'Employee', 'is_active': True}
+
+    def test_create_update_delete(self):
+        response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        user = User.objects.get(email=self.data['email'])
+        self.assertTrue(user.check_password(self.data['password']))
+        detail = reverse('admin-user-detail', kwargs={'user_id': user.pk})
+        self.assertEqual(self.client.patch(detail, {'full_name': 'Updated'}, format='json').status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.full_name, 'Updated')
+        self.assertEqual(self.client.delete(detail).status_code, 204)
+        user.refresh_from_db()
+        self.assertTrue(user.is_del)
+        self.assertFalse(user.is_active)
+        self.assertTrue(user.memberships.exists())
+        self.assertEqual(self.client.get(detail).status_code, 404)
+
+    def test_non_admin_denied(self):
+        user = User.objects.create_user(email='ordinary@example.com', full_name='Ordinary', password='StrongTest!789')
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(self.url).status_code, 403)

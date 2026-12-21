@@ -113,3 +113,14 @@ export const loginSessionGuard: CanActivateFn = async (route) => {
 
   return true;
 };
+
+export const partnerGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  try {
+    const session = await auth.getSession();
+    if (session.authenticated && session.scope === 'partner' &&
+        session.organization?.status === 'Active') return true;
+  } catch { /* Reject unavailable sessions. */ }
+  return router.createUrlTree(['/admin/login']);
+};

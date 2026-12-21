@@ -60,6 +60,10 @@ export class AuthService {
 
   private readonly api = inject(ApiService);
 
+  partnerLogin(data: AdminLoginRequest): Promise<AuthSession> {
+    return this.api.post<AuthSession>('/auth/partner/login/', data);
+  }
+
 
   // ==========================================
   // PLATFORM ADMINISTRATOR LOGIN

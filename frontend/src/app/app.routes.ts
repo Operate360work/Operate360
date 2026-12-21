@@ -3,7 +3,8 @@ import { Routes } from '@angular/router';
 
 import {
   adminGuard,
-  organizationGuard
+  organizationGuard,
+  partnerGuard
 } from './core/guards/auth.guard';
 
 
@@ -88,7 +89,6 @@ export const routes: Routes = [
 
   // ==========================================
   // PARTNER PORTAL
-  // TEMPORARY - WITHOUT API AUTHENTICATION
   // ==========================================
 
   {
@@ -107,7 +107,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
 
-        // TODO: Add partnerGuard after API integration
+        canActivate: [partnerGuard],
 
         loadComponent: () =>
 
@@ -126,7 +126,8 @@ export const routes: Routes = [
       {
         path: 'engines',
 
-        // TODO: Protect engine routes with partnerGuard
+        canActivate: [partnerGuard],
+        canActivateChild: [partnerGuard],
 
         children: [
 
