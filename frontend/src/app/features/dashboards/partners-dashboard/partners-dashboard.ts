@@ -1,5 +1,7 @@
+import { EngineAccessService, EngineAccess } from '../../../core/services/engine-access.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { Component, inject } from '@angular/core';
+import { FormRepositoryService } from '../../../core/services/form-repository.service';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 
@@ -61,69 +63,103 @@ export class PartnersDashboard {
   // PARTNER DETAILS
   // ========================================
 
-  readonly partner = DUMMY_PARTNER_DATA.profile;
+  partner = signal({id:'',name:'',initials:'',companyName:'',email:'',role:'',designation:'',licenseType:'Not configured',status:''});
+  private engineService = inject(EngineAccessService);
+  private formsRepo=inject(FormRepositoryService);
+  readonly formCount=signal(0);
+  readonly publishedCount=signal(0);
+  readonly access = signal<EngineAccess>({});
+  readonly accessError = signal('');
+  readonly accessLoading = signal(true);
+  readonly statsError = signal('');
+  async ngOnInit() {
+    await this.loadAccess();
+  }
+  async loadAccess() {
+    this.accessLoading.set(true);
+    this.accessError.set('');
+    this.statsError.set('');
+    this.access.set({});
+    this.formCount.set(0);
+    this.publishedCount.set(0);
+    try {
+      const session = await this.auth.getSession();
+      const u = session.user, o = session.organization;
+      if (!session.authenticated || session.scope !== 'partner' || !u || !o) {
+        this.accessError.set('Partner session unavailable. Please sign in again.');
+        return;
+      }
+      this.partner.set({id:u.id,name:u.fullName,initials:u.fullName.slice(0,2).toUpperCase(),companyName:o.name,email:u.email,role:o.role,designation:o.role,licenseType:'Not configured',status:o.status});
+      this.customers.set([{id:o.id,name:o.name,industry:'Not configured',totalApplications:0,publishedApplications:0,status:'Planning'}]);
+      this.access.set(await this.engineService.mine());
+    } catch (error) {
+      this.accessError.set(this.auth.getErrorMessage(error, 'Unable to load engine access.'));
+    } finally {
+      this.accessLoading.set(false);
+    }
+    if (this.canOpenFormBuilder()) {
+      try {
+        const forms = await this.formsRepo.list();
+        this.formCount.set(forms.length);
+        this.publishedCount.set(forms.filter(f => f.status === 'published').length);
+      } catch (error) {
+        this.statsError.set(this.auth.getErrorMessage(error, 'Unable to load form statistics.'));
+      }
+    }
+  }
+  assigned(name: string) { return this.access()[name.toLowerCase().replaceAll(' ', '_')] !== undefined; }
+  canOpenFormBuilder() { return this.access()['form_builder']?.includes('view') === true; }
+  openFormBuilder() {
+    if (this.canOpenFormBuilder()) void this.router.navigate(['/partner/engines/form-builder']);
+  }
 
 
   // ========================================
   // CUSTOMER ORGANIZATIONS
   // ========================================
 
-  readonly customers = DUMMY_PARTNER_DATA.customers;
+  readonly customers = signal<CustomerOrganization[]>([]);
 
 
   // ========================================
   // DASHBOARD STATISTICS
   // ========================================
 
-  readonly dashboardStats = [
+  get dashboardStats() { return [
 
     {
       title: 'Total Customers',
 
-      value: this.customers.length,
+      value: this.customers().length,
 
       description: 'Assigned customer organizations'
     },
 
     {
-      title: 'Total Applications',
+      title: 'My Forms',
 
-      value: this.customers.reduce(
-        (total, customer) =>
-          total + customer.totalApplications,
-        0
-      ),
+      value: this.formCount(),
 
-      description: 'Applications across customers'
+      description: 'Forms in current organization'
     },
 
     {
-      title: 'Published Solutions',
+      title: 'Published Forms',
 
-      value: this.customers.reduce(
-        (total, customer) =>
-          total + customer.publishedApplications,
-        0
-      ),
+      value: this.publishedCount(),
 
-      description: 'Published business applications'
+      description: 'Published form definitions'
     },
 
     {
-      title: 'Draft Applications',
+      title: 'Draft Forms',
 
-      value: this.customers.reduce(
-        (total, customer) =>
-          total +
-          customer.totalApplications -
-          customer.publishedApplications,
-        0
-      ),
+      value: this.formCount()-this.publishedCount(),
 
-      description: 'Applications under development'
+      description: 'Forms under development'
     }
 
-  ];
+  ]; }
 
 
   // ========================================
@@ -264,96 +300,3 @@ export class PartnersDashboard {
 // REPLACE THIS SECTION AFTER API INTEGRATION
 // ============================================
 
-const DUMMY_PARTNER_DATA = {
-
-  profile: {
-
-    id: 'PTR-0001',
-
-    name: 'Rahul Sharma',
-
-    initials: 'RS',
-
-    companyName: 'Infosys',
-
-    email: 'rahul.sharma@infosys.com',
-
-    role: 'Implementation Partner',
-
-    designation: 'Implementation Consultant',
-
-    licenseType: 'Enterprise Partner',
-
-    status: 'Active'
-
-  },
-
-  customers: [
-
-    {
-      id: 'ORG-0001',
-
-      name: 'Apex Manufacturing',
-
-      industry: 'Manufacturing',
-
-      totalApplications: 3,
-
-      publishedApplications: 2,
-
-      status: 'Live'
-
-    },
-
-    {
-      id: 'ORG-0002',
-
-      name: 'Vertex Technologies',
-
-      industry: 'Information Technology',
-
-      totalApplications: 2,
-
-      publishedApplications: 1,
-
-      status: 'In Progress'
-
-    },
-
-    {
-      id: 'ORG-0003',
-
-      name: 'Horizon Retail',
-
-      industry: 'Retail',
-
-      totalApplications: 2,
-
-      publishedApplications: 1,
-
-      status: 'In Progress'
-
-    },
-
-    {
-      id: 'ORG-0004',
-
-      name: 'Nova Logistics',
-
-      industry: 'Logistics',
-
-      totalApplications: 1,
-
-      publishedApplications: 1,
-
-      status: 'Live'
-
-    }
-
-  ] as CustomerOrganization[]
-
-};
-
-// ============================================
-// END TEMPORARY DUMMY DATA
-// ============================================

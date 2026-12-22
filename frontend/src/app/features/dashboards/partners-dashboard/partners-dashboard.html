@@ -38,13 +38,13 @@
                  justify-center rounded-lg bg-blue-600
                  text-lg font-bold text-white"
         >
-          {{ partner.companyName.charAt(0) }}
+          {{ partner().companyName.charAt(0) }}
         </div>
 
         <div class="min-w-0">
 
           <p class="truncate text-sm font-semibold">
-            {{ partner.companyName }}
+            {{ partner().companyName }}
           </p>
 
           <p class="text-xs text-slate-400">
@@ -147,17 +147,17 @@
                  justify-center rounded-full
                  bg-blue-600 font-semibold text-white"
         >
-          {{ partner.initials }}
+          {{ partner().initials }}
         </div>
 
         <div class="min-w-0">
 
           <p class="truncate text-sm font-semibold">
-            {{ partner.name }}
+            {{ partner().name }}
           </p>
 
           <p class="truncate text-xs text-slate-400">
-            {{ partner.designation }}
+            {{ partner().designation }}
           </p>
 
         </div>
@@ -226,7 +226,7 @@
 
         <p class="text-xs text-slate-500 sm:text-sm">
 
-          {{ partner.companyName }} / Partner Workspace
+          {{ partner().companyName }} / Partner Workspace
 
         </p>
 
@@ -240,11 +240,11 @@
         <div class="hidden text-right sm:block">
 
           <p class="text-sm font-semibold text-slate-900">
-            {{ partner.name }}
+            {{ partner().name }}
           </p>
 
           <p class="text-xs text-slate-500">
-            {{ partner.role }}
+            {{ partner().role }}
           </p>
 
         </div>
@@ -254,7 +254,7 @@
                  justify-center rounded-full
                  bg-blue-100 font-semibold text-blue-700"
         >
-          {{ partner.initials }}
+          {{ partner().initials }}
         </div>
 
       </div>
@@ -335,7 +335,7 @@
               class="text-2xl font-bold tracking-tight
                      sm:text-3xl"
             >
-              Welcome, {{ partner.name }}!
+              Welcome, {{ partner().name }}!
             </h2>
 
             <p
@@ -351,8 +351,8 @@
 
             <p class="mt-4 text-sm font-medium text-blue-300">
 
-              {{ partner.companyName }} ·
-              {{ partner.designation }}
+              {{ partner().companyName }} ·
+              {{ partner().designation }}
 
             </p>
 
@@ -371,7 +371,7 @@
             </p>
 
             <p class="mt-1 text-sm font-semibold">
-              {{ partner.id }}
+              {{ partner().id }}
             </p>
 
             <p class="mt-4 text-xs text-slate-400">
@@ -379,7 +379,7 @@
             </p>
 
             <p class="mt-1 text-sm font-semibold">
-              {{ partner.licenseType }}
+              {{ partner().licenseType }}
             </p>
 
             <div class="mt-4 flex items-center gap-2">
@@ -389,7 +389,7 @@
               ></span>
 
               <span class="text-xs text-emerald-400">
-                {{ partner.status }}
+                {{ partner().status }}
               </span>
 
             </div>
@@ -471,7 +471,7 @@
 
             <p class="mt-1 text-sm text-slate-500">
 
-              Organizations assigned to {{ partner.companyName }}
+              Organizations assigned to {{ partner().companyName }}
 
             </p>
 
@@ -482,7 +482,7 @@
                    text-xs font-semibold text-blue-700"
           >
 
-            {{ customers.length }} Customers
+            {{ customers().length }} Customers
 
           </span>
 
@@ -534,7 +534,7 @@
 
             <tbody class="divide-y divide-slate-100">
 
-              @for (customer of customers; track customer.id) {
+              @for (customer of customers(); track customer.id) {
 
                 <tr class="transition hover:bg-slate-50">
 
@@ -719,6 +719,8 @@
                  sm:grid-cols-2 xl:grid-cols-4"
         >
 
+          @if (accessError()) { <div role="alert" class="col-span-full rounded-lg bg-red-50 p-3 text-red-700">{{accessError()}} <button type="button" class="underline" (click)="loadAccess()">Retry</button></div> }
+          @if (statsError()) { <p role="alert" class="col-span-full text-amber-700">{{statsError()}}</p> }
           @for (tool of studioTools; track tool.name) {
 
             <div
@@ -779,7 +781,7 @@
 
                 <span class="text-xs text-slate-400">
 
-                  Coming Soon
+                  @if (accessLoading()) { Loading access... } @else if (accessError()) { Access unavailable } @else if (tool.name === 'Form Builder' && canOpenFormBuilder()) { <button type="button" (click)="openFormBuilder()" class="rounded-lg bg-blue-600 px-3 py-2 text-white">Open engine</button> } @else { {{ assigned(tool.name) ? (tool.name === 'Form Builder' ? 'View permission required' : 'Assigned · Not available yet') : 'Access not assigned' }} }
 
                 </span>
 

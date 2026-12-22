@@ -1,3 +1,4 @@
+<div class="flex gap-3 border-b bg-white p-3"><button type="button" (click)="backToForms()" class="rounded-lg border px-3 py-2">← My forms</button><button type="button" [disabled]="!localReady() || savingDraft()" (click)="saveLocalDraft()" class="rounded-lg bg-blue-600 px-3 py-2 text-white disabled:opacity-50">Save draft</button></div>
 
 <div
   class="flex min-h-screen min-w-0 flex-col bg-slate-100"
@@ -440,7 +441,7 @@
         ></span>
 
         <span class="text-xs font-medium text-slate-500">
-          Local draft
+          Form design
         </span>
 
       </div>

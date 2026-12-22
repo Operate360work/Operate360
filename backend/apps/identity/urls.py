@@ -1,6 +1,8 @@
 from django.urls import path
 
 from .views import (
+    BuilderFormsView, BuilderFormDetailView, BuilderFormPublishView,
+    AdminEngineAccessView, PartnerEnginesView,
     AdminUserListCreateView,
     AdminUserDetailView,
     CsrfTokenView,
@@ -17,6 +19,11 @@ from .views import (
 
 
 urlpatterns = [
+    path("partner/forms/", BuilderFormsView.as_view()),
+    path("partner/forms/<uuid:form_id>/", BuilderFormDetailView.as_view()),
+    path("partner/forms/<uuid:form_id>/publish/", BuilderFormPublishView.as_view()),
+    path("admin/users/<uuid:user_id>/engine-access/<uuid:organization_id>/", AdminEngineAccessView.as_view()),
+    path("partner/engines/", PartnerEnginesView.as_view()),
     path("auth/partner/login/", PartnerLoginView.as_view(), name="partner-login"),
     path("admin/users/", AdminUserListCreateView.as_view(), name="admin-users"),
     path("admin/users/<uuid:user_id>/", AdminUserDetailView.as_view(), name="admin-user-detail"),
