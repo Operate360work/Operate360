@@ -127,7 +127,7 @@ export class FormBuilder {
   async ngOnInit(){
     try {
       this.localId=this.localRoute.snapshot.paramMap.get('id') || '';
-      if(this.localId){const record=await this.localRepo.get(this.localId); this.assertDesignStructure(record.schema); this.schema.set(record.schema);}
+      if(this.localId){const record=await this.localRepo.get(this.localId); if(record.isArchived){this.message.set({type:'error',text:'Restore this archived form before editing.'}); return;} this.assertDesignStructure(record.schema); this.schema.set(record.schema);}
       this.localReady.set(true);
     } catch {this.message.set({type:'error',text:'Unable to open form.'});}
   }
@@ -139,7 +139,7 @@ export class FormBuilder {
       const record=await this.localRepo.save(this.localId,this.schema());
       this.localId=record.id;
       this.message.set({type:'success',text:'Form saved to server.'});
-    } catch {this.message.set({type:'error',text:'Unable to save form. Check permissions and form metadata.'});}
+    } catch (error) {this.message.set({type:'error',text:this.localRepo.errorMessage(error, 'Unable to save form. Check permissions and form metadata.')});}
     finally {this.savingDraft.set(false);}
   }
   backToForms(){ if(confirm('Return to forms? Unsaved changes will be lost.')) void this.localRouter.navigate(['/partner/engines/form-builder']); }

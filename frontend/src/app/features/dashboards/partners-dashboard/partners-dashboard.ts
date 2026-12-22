@@ -100,8 +100,8 @@ export class PartnersDashboard {
     if (this.canOpenFormBuilder()) {
       try {
         const forms = await this.formsRepo.list();
-        this.formCount.set(forms.length);
-        this.publishedCount.set(forms.filter(f => f.status === 'published').length);
+        this.formCount.set(forms.filter(f => !f.isArchived).length);
+        this.publishedCount.set(forms.filter(f => f.isPublished).length);
       } catch (error) {
         this.statsError.set(this.auth.getErrorMessage(error, 'Unable to load form statistics.'));
       }
@@ -140,7 +140,7 @@ export class PartnersDashboard {
 
       value: this.formCount(),
 
-      description: 'Forms in current organization'
+      description: 'Non-archived forms in current organization'
     },
 
     {
@@ -152,11 +152,11 @@ export class PartnersDashboard {
     },
 
     {
-      title: 'Draft Forms',
+      title: 'Not Published',
 
       value: this.formCount()-this.publishedCount(),
 
-      description: 'Forms under development'
+      description: 'Draft or unpublished forms'
     }
 
   ]; }

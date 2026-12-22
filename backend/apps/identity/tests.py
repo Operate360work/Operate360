@@ -1,7 +1,8 @@
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
-from .models import Organization, OrganizationMembership, User
+from .models import User
+from apps.organizations.models import Organization, OrganizationMembership
 
 
 class OrganizationManagementTests(TestCase):

@@ -7,11 +7,8 @@ from django.contrib.auth.forms import (
     UserChangeForm,
 )
 
-from .models import (
-    User,
-    Organization,
-    OrganizationMembership,
-)
+from .models import User
+from apps.core.admin import NoHardDeleteMixin
 
 
 class UBOSUserCreationForm(UserCreationForm):
@@ -33,11 +30,6 @@ class UBOSUserChangeForm(UserChangeForm):
         model = User
 
         fields = "__all__"
-
-
-class NoHardDeleteMixin:
-    def has_delete_permission(self, request, obj=None):
-        return False
 
 
 @admin.register(User)
@@ -139,60 +131,4 @@ class UBOSUserAdmin(NoHardDeleteMixin, UserAdmin):
                 ),
             },
         ),
-    )
-
-
-@admin.register(Organization)
-class OrganizationAdmin(NoHardDeleteMixin, admin.ModelAdmin):
-
-    list_display = (
-        "name",
-        "workspace",
-        "status",
-        "is_del",
-        "created_at",
-    )
-
-    list_filter = (
-        "status",
-        "is_del",
-    )
-
-    search_fields = (
-        "name",
-        "workspace",
-    )
-
-    readonly_fields = (
-        "created_at",
-        "updated_at",
-    )
-
-    def has_add_permission(self, request):
-
-        # Organization creation must use the atomic service.
-        return False
-
-
-@admin.register(OrganizationMembership)
-class OrganizationMembershipAdmin(NoHardDeleteMixin, admin.ModelAdmin):
-
-    list_display = (
-        "organization",
-        "user",
-        "role",
-        "is_del",
-        "is_active",
-    )
-
-    list_filter = (
-        "role",
-        "is_del",
-        "is_active",
-    )
-
-    search_fields = (
-        "organization__name",
-        "organization__workspace",
-        "user__email",
     )

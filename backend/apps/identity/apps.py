@@ -7,4 +7,4 @@ class IdentityConfig(AppConfig):
 
     name = "apps.identity"
 
-    verbose_name = "UBOS Identity & Organizations"
+    verbose_name = "UBOS Identity"
