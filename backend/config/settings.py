@@ -42,6 +42,9 @@ INSTALLED_APPS = [
     "rest_framework",
 
     "apps.identity.apps.IdentityConfig",
+    "apps.organizations.apps.OrganizationsConfig",
+    "apps.access_management.apps.AccessManagementConfig",
+    "apps.form_builder.apps.FormBuilderConfig",
 ]
 
 

@@ -1,94 +1,11 @@
 from django.db import transaction
-from django.db.models import Count, Prefetch, Q
 from django.contrib.auth import login
-
-from .models import (
-    User,
-    Organization,
-    OrganizationMembership,
-)
-
-from .serializers import UserSerializer, MANAGED_USER_ROLES
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
+from .models import User
+from apps.organizations.models import Organization, OrganizationMembership
+from .serializers import UserSerializer, MANAGED_USER_ROLES
 
-
-# ==========================================
-# ORGANIZATION CREATION SERVICE
-# ==========================================
-
-class OrganizationService:
-
-    @staticmethod
-    @transaction.atomic
-    def create_organization(data):
-
-        # Create the organization
-        organization = Organization.objects.create(
-            name=data["organizationName"],
-            workspace=data["workspace"],
-            status=Organization.Status.ACTIVE,
-        )
-
-        # Create the organization owner
-        owner = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue]
-            email=data["email"],
-            full_name=data["fullName"],
-            password=data["password"],
-            is_platform_admin=False,
-            is_staff=False,
-            is_superuser=False,
-        )
-
-        # Assign owner membership
-        OrganizationMembership.objects.create(
-            organization=organization,
-            user=owner,
-            role=OrganizationMembership.Role.OWNER,
-            is_active=True,
-        )
-
-        return organization
-
-    @staticmethod
-    def get_organizations():
-
-        owner_queryset = (
-            OrganizationMembership.objects
-            .filter(
-                role=OrganizationMembership.Role.OWNER,
-                is_del=False, user__is_del=False,
-            )
-            .select_related("user")
-        )
-
-        return (
-            Organization.objects.filter(is_del=False)
-            .annotate(
-                active_user_count=Count(
-                    "memberships",
-                    filter=Q(
-                        memberships__is_active=True,
-                        memberships__is_del=False,
-                        memberships__user__is_del=False,
-                        memberships__user__is_active=True,
-                    ),
-                    distinct=True,
-                )
-            )
-            .prefetch_related(
-                Prefetch(
-                    "memberships",
-                    queryset=owner_queryset,
-                    to_attr="owner_memberships",
-                )
-            )
-        )
-
-
-# ==========================================
-# AUTHENTICATION SERVICE
-# ==========================================
 
 class AuthenticationService:
 
@@ -244,3 +161,15 @@ class AdminUserService:
         user.is_del = True
         user.is_active = False
         user.save(update_fields=['is_del', 'is_active', 'updated_at'])
+
+
+def partner_memberships(user):
+    if (not isinstance(user, User) or not user.is_active or user.is_del
+            or user.is_platform_admin or user.is_staff or user.is_superuser):
+        return OrganizationMembership.objects.none()
+    if user.memberships.filter(is_del=False, role__in=["Owner", "Admin"]).exists():
+        return OrganizationMembership.objects.none()
+    return OrganizationMembership.objects.select_related("organization").filter(
+        user=user, is_active=True, is_del=False, role__in=["Manager", "Employee"],
+        organization__is_del=False, organization__status=Organization.Status.ACTIVE,
+    ).order_by("pk")
