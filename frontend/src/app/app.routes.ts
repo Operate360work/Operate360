@@ -1,3 +1,4 @@
+import { engineAccessGuard } from './core/guards/engine-access.guard';
 
 import { Routes } from '@angular/router';
 
@@ -146,7 +147,10 @@ export const routes: Routes = [
 
           {
             path: 'form-builder',
-
+            canActivate: [engineAccessGuard],
+            loadComponent: () => import('./features/partners/engines/form-builder-dashboard/form-builder-dashboard').then(m => m.FormBuilderDashboard),
+          },
+          { path: 'form-builder/create', canActivate: [engineAccessGuard], data: {permission:'create'},
             loadComponent: () =>
 
               import(
@@ -154,7 +158,8 @@ export const routes: Routes = [
               ).then(m => m.FormBuilder),
 
             title: 'Form Builder | Operate360'
-          }
+          },
+          { path: 'form-builder/edit/:id', canActivate: [engineAccessGuard], data: {permission:'edit'}, loadComponent: () => import('./features/partners/engines/form-builder/form-builder').then(m=>m.FormBuilder) }
 
         ]
       }

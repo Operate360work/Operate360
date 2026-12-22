@@ -256,3 +256,20 @@ class OrganizationMembership(BaseModel):
             f"{self.organization.workspace} - "
             f"{self.role}"
         )
+
+class UserEngineAccess(BaseModel):
+    membership = models.ForeignKey(OrganizationMembership, on_delete=models.CASCADE)
+    engine = models.CharField(max_length=64)
+    permissions = models.JSONField(default=list)
+    class Meta:
+        db_table = "ubos_user_engine_access"
+        constraints = [models.UniqueConstraint(fields=["membership", "engine"], name="ubos_unique_engine_access")]
+
+
+class BuilderForm(BaseModel):
+    membership = models.ForeignKey(OrganizationMembership, on_delete=models.PROTECT)
+    schema = models.JSONField()
+    published_schema = models.JSONField(null=True, blank=True)
+    version = models.PositiveIntegerField(default=0)
+    class Meta:
+        db_table = "ubos_builder_forms"

@@ -1,3 +1,4 @@
+import { EngineAccessService, EngineAccess, ENGINE_CODES } from '../../../../core/services/engine-access.service';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -19,7 +20,7 @@ export class UserManagement implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
-  readonly mode = signal<'list' | 'create' | 'edit' | 'view' | 'delete'>('list');
+  readonly mode = signal<'list' | 'create' | 'edit' | 'view' | 'delete' | 'access'>('list');
   readonly selected = signal<ManagedUser | null>(null);
   readonly status = signal('all');
   readonly page = signal(1);
@@ -35,6 +36,35 @@ export class UserManagement implements OnInit {
   clearFilters() { this.search.set(''); this.status.set('all'); this.page.set(1); }
   openDelete(user: ManagedUser) { this.selected.set(user); this.error.set(''); this.mode.set('delete'); }
 
+  private engineService = inject(EngineAccessService);
+  readonly engines = ENGINE_CODES;
+  readonly permissions = ['view','create','edit','delete','export','publish'];
+  readonly access = signal<EngineAccess>({});
+  readonly accessOrg = signal('');
+  async openAccess(user: ManagedUser) {
+    this.selected.set(user); this.mode.set('access');
+    await this.loadAccess(user.memberships[0]?.organization_id || '');
+  }
+  async loadAccess(org: string) {
+    this.accessOrg.set(org); this.access.set({}); this.error.set(''); this.saving.set(true);
+    try { this.access.set(await this.engineService.get(this.selected()!.id, org)); }
+    catch(e) { this.error.set(this.api.getErrorMessage(e)); }
+    finally { this.saving.set(false); }
+  }
+  toggleEngine(code:string, checked:boolean) {
+    const next = {...this.access()}; if(checked) next[code] = code === 'form_builder' ? ['view'] : []; else delete next[code]; this.access.set(next);
+  }
+  togglePermission(code:string, checked:boolean) {
+    const current = this.access()['form_builder'] || [];
+    this.access.set({...this.access(), form_builder: checked ? [...new Set([...current,code])] : current.filter(p=>p!==code)});
+  }
+  async saveAccess() {
+    if(this.saving() || this.error() || !this.accessOrg()) return;
+    this.saving.set(true);
+    try { await this.engineService.save(this.selected()!.id,this.accessOrg(),this.access()); this.mode.set('list'); this.selected.set(null); }
+    catch(e) { this.error.set(this.api.getErrorMessage(e)); }
+    finally { this.saving.set(false); }
+  }
   readonly active = computed(() => this.users().filter(u => u.is_active).length);
   readonly form = this.fb.nonNullable.group({
     full_name: ['', [Validators.required, Validators.maxLength(150)]],

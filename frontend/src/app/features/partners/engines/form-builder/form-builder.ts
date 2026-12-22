@@ -1,3 +1,6 @@
+import { ActivatedRoute, Router } from '@angular/router';
+import { EngineAccessService } from '../../../../core/services/engine-access.service';
+import { FormRepositoryService } from '../../../../core/services/form-repository.service';
 
 import {
   Component,
@@ -114,6 +117,33 @@ type ReferenceVisitor = (
   }
 })
 export class FormBuilder {
+  private localRoute=inject(ActivatedRoute);
+  private localRouter=inject(Router);
+  private localAccess=inject(EngineAccessService);
+  private localRepo=inject(FormRepositoryService);
+  private localId='';
+  readonly localReady=signal(false);
+  readonly savingDraft=signal(false);
+  async ngOnInit(){
+    try {
+      this.localId=this.localRoute.snapshot.paramMap.get('id') || '';
+      if(this.localId){const record=await this.localRepo.get(this.localId); this.assertDesignStructure(record.schema); this.schema.set(record.schema);}
+      this.localReady.set(true);
+    } catch {this.message.set({type:'error',text:'Unable to open form.'});}
+  }
+  async saveLocalDraft(){
+    if(!this.localReady() || this.savingDraft()) return;
+    this.savingDraft.set(true);
+    try {
+      this.assertDesignStructure(this.schema());
+      const record=await this.localRepo.save(this.localId,this.schema());
+      this.localId=record.id;
+      this.message.set({type:'success',text:'Form saved to server.'});
+    } catch {this.message.set({type:'error',text:'Unable to save form. Check permissions and form metadata.'});}
+    finally {this.savingDraft.set(false);}
+  }
+  backToForms(){ if(confirm('Return to forms? Unsaved changes will be lost.')) void this.localRouter.navigate(['/partner/engines/form-builder']); }
+
 
   /* ========================================================
      DEPENDENCY INJECTION
@@ -2389,7 +2419,8 @@ export class FormBuilder {
      This does not publish or save to the backend.
      ======================================================== */
 
-  exportSchema(): void {
+  async exportSchema(): Promise<void> {
+    try { if (!(await this.localAccess.mine())['form_builder']?.includes('export')) { this.message.set({type:'error',text:'Export permission required.'}); return; } } catch { return; }
 
     if (
       this.importing()

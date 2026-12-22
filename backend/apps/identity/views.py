@@ -617,3 +617,121 @@ class AdminUserDetailView(APIView):
     def delete(self, request, user_id):
         AdminUserService.soft_delete(user_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+from .models import UserEngineAccess
+from rest_framework.exceptions import PermissionDenied, ValidationError
+
+ENGINE_CODES = ("form_builder", "application_builder", "dashboard_builder", "report_builder", "workflow_designer", "rule_engine", "data_model_designer", "access_management")
+FORM_PERMISSIONS = ("view", "create", "edit", "delete", "export", "publish")
+
+def engine_payload(membership):
+    return {row.engine: row.permissions for row in UserEngineAccess.objects.filter(membership=membership, is_del=False)}
+
+class AdminEngineAccessView(APIView):
+    permission_classes = [IsPlatformAdministrator]
+
+    def membership(self, user_id, organization_id):
+        user = get_object_or_404(managed_users(), pk=user_id)
+        return get_object_or_404(user.memberships.filter(is_del=False, role__in=["Manager", "Employee"]), organization_id=organization_id)
+
+    def get(self, request, user_id, organization_id):
+        return Response(engine_payload(self.membership(user_id, organization_id)))
+
+    @transaction.atomic
+    def put(self, request, user_id, organization_id):
+        membership = self.membership(user_id, organization_id)
+        OrganizationMembership.objects.select_for_update().get(pk=membership.pk)
+        data = request.data
+        if not isinstance(data, dict):
+            raise ValidationError("Expected an engine permission object.")
+        for code, permissions in data.items():
+            allowed = FORM_PERMISSIONS if code == "form_builder" else ()
+            if code not in ENGINE_CODES or not isinstance(permissions, list) or any(not isinstance(p, str) or p not in allowed for p in permissions):
+                raise ValidationError("Invalid engine or permission.")
+        UserEngineAccess.objects.filter(membership=membership).update(is_del=True)
+        for code, permissions in data.items():
+            UserEngineAccess.objects.update_or_create(membership=membership, engine=code, defaults={"permissions": sorted(set(permissions)), "is_del": False})
+        return Response(engine_payload(membership))
+
+@method_decorator(never_cache, name="dispatch")
+class PartnerEnginesView(APIView):
+    def get(self, request):
+        if request.session.get("auth_scope") != "partner":
+            raise PermissionDenied()
+        membership = partner_memberships(request.user).filter(organization_id=request.session.get("organization_id")).first()
+        if membership is None:
+            raise PermissionDenied()
+        return Response(engine_payload(membership))
+
+
+from .models import BuilderForm
+import json
+
+def form_membership(request, action):
+    if request.session.get("auth_scope") != "partner":
+        raise PermissionDenied()
+    member = partner_memberships(request.user).filter(organization_id=request.session.get("organization_id")).first()
+    if member is None:
+        raise PermissionDenied()
+    permissions = engine_payload(member).get("form_builder", [])
+    if "view" not in permissions or action not in permissions:
+        raise PermissionDenied("Form Builder permission required.")
+    return member
+
+def form_schema(data):
+    schema = data.get("schema") if isinstance(data, dict) else None
+    if not isinstance(schema, dict) or schema.get("schemaVersion") != 1:
+        raise ValidationError("Invalid form schema version.")
+    metadata = schema.get("metadata")
+    if not isinstance(metadata, dict) or any(not isinstance(metadata.get(k), str) or not metadata[k].strip() or len(metadata[k]) > 255 for k in ("name", "code")):
+        raise ValidationError("Form name and code are required (maximum 255 characters).")
+    if not isinstance(schema.get("nodes"), list) or not isinstance(schema.get("settings"), dict) or not isinstance(schema.get("groupTemplates"), dict):
+        raise ValidationError("Invalid schema structure.")
+    if len(json.dumps(schema)) > 2_000_000:
+        raise ValidationError("Form schema is too large.")
+    return schema
+
+def form_payload(form):
+    return {"id": str(form.pk), "schema": form.schema, "updatedAt": form.updated_at.isoformat(), "version": form.version,
+            "status": "published" if form.published_schema == form.schema else "draft"}
+
+@method_decorator(never_cache, name="dispatch")
+class BuilderFormsView(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request):
+        member = form_membership(request, "view")
+        return Response([form_payload(f) for f in BuilderForm.objects.filter(membership=member, is_del=False).order_by("-updated_at")])
+    def post(self, request):
+        member = form_membership(request, "create")
+        form = BuilderForm.objects.create(membership=member, schema=form_schema(request.data))
+        return Response(form_payload(form), status=201)
+
+@method_decorator(never_cache, name="dispatch")
+class BuilderFormDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+    def get(self, request, form_id):
+        return Response(form_payload(get_object_or_404(BuilderForm, pk=form_id, membership=form_membership(request, "view"), is_del=False)))
+    @transaction.atomic
+    def patch(self, request, form_id):
+        form = get_object_or_404(BuilderForm.objects.select_for_update(), pk=form_id, membership=form_membership(request, "edit"), is_del=False)
+        form.schema = form_schema(request.data)
+        form.save(update_fields=["schema", "updated_at"])
+        return Response(form_payload(form))
+    def delete(self, request, form_id):
+        form = get_object_or_404(BuilderForm, pk=form_id, membership=form_membership(request, "delete"), is_del=False)
+        form.is_del = True
+        form.save(update_fields=["is_del", "updated_at"])
+        return Response(status=204)
+
+@method_decorator(never_cache, name="dispatch")
+class BuilderFormPublishView(APIView):
+    permission_classes = [IsAuthenticated]
+    @transaction.atomic
+    def post(self, request, form_id):
+        form = get_object_or_404(BuilderForm.objects.select_for_update(), pk=form_id, membership=form_membership(request, "publish"), is_del=False)
+        form_schema({"schema": form.schema})
+        form.published_schema = form.schema
+        form.version += 1
+        form.save(update_fields=["published_schema", "version", "updated_at"])
+        return Response(form_payload(form))
