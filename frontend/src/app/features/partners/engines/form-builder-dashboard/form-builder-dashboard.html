@@ -1,66 +1,2025 @@
-<main class="min-h-screen bg-slate-50 p-6 space-y-6">
-  <a routerLink="/partner/dashboard" class="text-blue-600">← Partner dashboard</a>
-  <header class="flex justify-between items-center">
-    <div><h1 class="text-2xl font-semibold">Form Builder</h1><p class="text-slate-500">Manage your organization-scoped forms.</p></div>
-    @if(permissions().includes('create')){<a routerLink="create" class="rounded-lg bg-blue-600 px-4 py-2 text-white">+ Create form</a>}
-  </header>
-  <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-    @for(stat of [{label:'Total forms',value:forms().length},{label:'Published',value:published()},{label:'Not published',value:forms().length-published()-archived()},{label:'Archived',value:archived()}];track stat.label){
-      <div class="rounded-xl border bg-white p-5"><p class="text-slate-500">{{stat.label}}</p><p class="text-3xl font-semibold">{{stat.value}}</p></div>
-    }
-  </div>
-  @if(error() && !selected()){<p role="alert" class="text-red-600">{{error()}}</p>}
-  <section class="rounded-xl border bg-white p-5 space-y-4">
-    <h2 class="font-semibold">My forms</h2>
-    <div class="flex flex-wrap gap-3">
-      <input class="border rounded-lg p-2" placeholder="Search forms" [value]="search()" (input)="search.set($any($event.target).value)">
-      <select class="border rounded-lg p-2" [value]="status()" (change)="status.set($any($event.target).value)">
-        <option value="all">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="published_with_changes">Published with changes</option><option value="unpublished">Unpublished</option><option value="archived">Archived</option>
-      </select>
-      <button class="border rounded-lg px-3" (click)="load()" [disabled]="busy()">Refresh</button>
-    </div>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left">
-        <thead class="bg-slate-50"><tr><th class="p-3">Form</th><th>Status</th><th>Version</th><th>Updated</th><th>Actions</th></tr></thead>
-        <tbody>
-          @for(f of filtered();track f.id){
-            <tr class="border-b">
-              <td class="p-3"><p class="font-medium">{{f.schema.metadata.name}}</p><small>{{f.schema.metadata.code}}</small></td>
-              <td>{{labels[f.lifecycleStatus]}}</td><td>{{f.version}}</td><td>{{f.updatedAt | date:'mediumDate'}}</td>
-              <td><div class="flex flex-wrap gap-3">
-                <button (click)="open(f,'view')" class="text-slate-600" [disabled]="busy()">Details / history</button>
-                @if(permissions().includes('edit') && !f.isArchived){<a [routerLink]="['edit',f.id]" class="text-blue-600">Edit</a>}
-                @if(permissions().includes('publish')){
-                  @if(!f.isArchived && f.lifecycleStatus !== 'published'){<button (click)="open(f,'publish')" class="text-green-700" [disabled]="busy()">Publish</button>}
-                  @if(f.isPublished){<button (click)="open(f,'unpublish')" class="text-amber-700" [disabled]="busy()">Unpublish</button>}
-                  @if(f.isArchived){<button (click)="open(f,'restore')" class="text-blue-600" [disabled]="busy()">Restore</button>}
-                  @else{<button (click)="open(f,'archive')" class="text-slate-600" [disabled]="busy()">Archive</button>}
-                }
-                @if(permissions().includes('delete')){<button (click)="open(f,'delete')" class="text-red-600" [disabled]="busy()">Delete</button>}
-              </div></td>
-            </tr>
-          }@empty{<tr><td colspan="5" class="p-6 text-slate-500">{{busy()?'Loading forms…':'No matching forms.'}}</td></tr>}
-        </tbody>
-      </table>
-    </div>
-  </section>
-  @if(selected();as f){
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <section role="dialog" aria-modal="true" class="w-full max-w-2xl max-h-[90vh] overflow-auto rounded-2xl bg-white p-6 space-y-4">
-        <h2 class="text-xl font-semibold">{{titles[action()]}}</h2><p>{{f.schema.metadata.name}}</p>
-        @if(action()==='view'){
-          <p class="text-slate-500">{{f.schema.metadata.description}}</p><p>{{labels[f.lifecycleStatus]}} · Version {{f.version}}</p>
-          <h3 class="font-semibold">Published snapshots</h3>
-          @for(v of history();track v.id){
-            <div class="flex items-center justify-between border-b py-2"><div><p>Version {{v.version}}</p><small>{{v.publishedAt ? (v.publishedAt | date:'medium') : 'Legacy snapshot · date unavailable'}}</small></div><button class="text-blue-600" [disabled]="busy()" (click)="showVersion(v.version)">View schema</button></div>
-          }@empty{<p class="text-slate-500">{{busy()?'Loading…':'No published snapshots.'}}</p>}
-          @if(snapshot();as v){<h3 class="font-semibold">Version {{v.version}} (read-only)</h3><pre class="max-h-64 overflow-auto rounded bg-slate-100 p-3 text-xs">{{v.schema | json}}</pre>}
-        }@else{<p class="text-slate-500">{{descriptions[action()]}}</p>}
-        @if(error()){<p role="alert" class="text-red-600">{{error()}}</p>}
-        <div class="flex justify-end gap-3"><button class="border rounded-lg px-4 py-2" [disabled]="busy()" (click)="selected.set(null)">Close</button>
-          @if(action()!=='view'){<button class="bg-blue-600 text-white rounded-lg px-4 py-2" [disabled]="busy()" (click)="confirm()">Confirm</button>}
+
+<div class="min-h-screen min-w-0 bg-slate-100">
+
+  <!-- ================================================== -->
+  <!-- MAIN HEADER                                        -->
+  <!-- ================================================== -->
+
+  <header class="border-b border-slate-200 bg-white">
+
+    <div
+      class="flex flex-wrap items-center justify-between
+             gap-4 px-4 py-3 sm:px-6"
+    >
+
+      <!-- NAVIGATION AND BRANDING -->
+
+      <div class="flex min-w-0 flex-wrap items-center gap-3">
+
+        <a
+          routerLink="/partner/dashboard"
+          class="inline-flex shrink-0 items-center gap-2
+                 rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-xs
+                 font-semibold text-slate-600
+                 transition hover:bg-slate-100"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5m7-7-7 7 7 7" />
+          </svg>
+
+          Partner Dashboard
+
+        </a>
+
+        <div
+          class="hidden h-8 w-px bg-slate-200 sm:block"
+        ></div>
+
+        <div class="flex min-w-0 items-center gap-3">
+
+          <div
+            class="flex h-10 w-10 shrink-0
+                   items-center justify-center
+                   rounded-xl bg-blue-600
+                   text-white shadow-sm"
+          >
+
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M9 3v18M9 9h12" />
+            </svg>
+
+          </div>
+
+          <div class="min-w-0">
+
+            <h1
+              class="text-lg font-bold
+                     tracking-tight text-slate-900"
+            >
+              Form Builder
+            </h1>
+
+            <p class="text-xs text-slate-500">
+              Operate360 · Dynamic Form Engine
+            </p>
+
+          </div>
+
         </div>
-      </section>
+
+      </div>
+
+
+      <!-- CREATE FORM BUTTON -->
+
+      @if (permissions().includes('create')) {
+
+        <a
+          routerLink="create"
+          class="inline-flex shrink-0 items-center
+                 justify-center gap-2 rounded-lg
+                 bg-blue-600 px-4 py-2.5
+                 text-sm font-semibold text-white
+                 shadow-sm transition hover:bg-blue-700"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+
+          Create form
+
+        </a>
+
+      }
+
     </div>
+
+
+    <!-- BREADCRUMB -->
+
+    <div
+      class="flex flex-wrap items-center justify-between
+             gap-2 border-t border-slate-100
+             bg-slate-50 px-4 py-2 sm:px-6"
+    >
+
+      <nav
+        aria-label="Breadcrumb"
+        class="flex flex-wrap items-center gap-2
+               text-xs text-slate-500"
+      >
+
+        <a
+          routerLink="/partner/dashboard"
+          class="transition hover:text-blue-600"
+        >
+          Partner Workspace
+        </a>
+
+        <svg
+          class="h-3.5 w-3.5 text-slate-400"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+
+        <span class="font-semibold text-slate-700">
+          Form Management
+        </span>
+
+      </nav>
+
+      <span class="text-xs text-slate-500">
+        Organization Workspace
+      </span>
+
+    </div>
+
+  </header>
+
+
+  <!-- ================================================== -->
+  <!-- MAIN DASHBOARD                                     -->
+  <!-- ================================================== -->
+
+  <main
+    class="mx-auto w-full min-w-0
+           max-w-[1800px] space-y-4
+           p-4 sm:p-6"
+  >
+
+    <!-- ================================================ -->
+    <!-- PAGE INTRODUCTION                                -->
+    <!-- ================================================ -->
+
+    <div>
+
+      <h2
+        class="text-xl font-bold
+               tracking-tight text-slate-900"
+      >
+        Form Management
+      </h2>
+
+      <p class="mt-1 text-sm text-slate-500">
+        Manage, publish and maintain your organization-scoped forms.
+      </p>
+
+    </div>
+
+
+    <!-- ================================================ -->
+    <!-- COMPACT STATISTICS CARDS                         -->
+    <!-- ================================================ -->
+
+    <div
+      class="grid grid-cols-2 gap-3 lg:grid-cols-4"
+    >
+
+      @for (
+        stat of [
+          {
+            label: 'Total forms',
+            value: forms().length,
+            type: 'total'
+          },
+          {
+            label: 'Published',
+            value: published(),
+            type: 'published'
+          },
+          {
+            label: 'Not published',
+            value: forms().length - published() - archived(),
+            type: 'draft'
+          },
+          {
+            label: 'Archived',
+            value: archived(),
+            type: 'archived'
+          }
+        ];
+        track stat.type
+      ) {
+
+        <article
+          class="flex min-w-0 items-center
+                 justify-between gap-3
+                 rounded-xl border border-slate-200
+                 bg-white p-3 shadow-sm sm:p-4"
+        >
+
+          <div class="min-w-0">
+
+            <p class="text-xs font-medium text-slate-500">
+              {{ stat.label }}
+            </p>
+
+            <p
+              class="mt-1 text-2xl font-bold
+                     tracking-tight text-slate-900
+                     tabular-nums"
+            >
+              {{ stat.value }}
+            </p>
+
+          </div>
+
+
+          <!-- STATISTIC ICON -->
+
+          <div
+            class="flex h-10 w-10 shrink-0
+                   items-center justify-center rounded-lg"
+
+            [class.bg-blue-50]="stat.type === 'total'"
+            [class.text-blue-600]="stat.type === 'total'"
+
+            [class.bg-emerald-50]="stat.type === 'published'"
+            [class.text-emerald-600]="stat.type === 'published'"
+
+            [class.bg-amber-50]="stat.type === 'draft'"
+            [class.text-amber-600]="stat.type === 'draft'"
+
+            [class.bg-slate-100]="stat.type === 'archived'"
+            [class.text-slate-600]="stat.type === 'archived'"
+          >
+
+            @switch (stat.type) {
+
+              @case ('total') {
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="5" y="3" width="14" height="18" rx="2" />
+                  <path d="M9 8h6M9 12h6M9 16h4" />
+                </svg>
+
+              }
+
+              @case ('published') {
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8 12 3 3 5-6" />
+                </svg>
+
+              }
+
+              @case ('draft') {
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+
+              }
+
+              @case ('archived') {
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="18" height="5" rx="1" />
+                  <path d="M5 8v13h14V8M10 12h4" />
+                </svg>
+
+              }
+
+            }
+
+          </div>
+
+        </article>
+
+      }
+
+    </div>
+
+
+    <!-- ================================================ -->
+    <!-- GLOBAL ERROR MESSAGE                             -->
+    <!-- ================================================ -->
+
+    @if (error() && !selected()) {
+
+      <div
+        role="alert"
+        class="flex items-start gap-3
+               rounded-xl border border-red-200
+               bg-red-50 px-4 py-3
+               text-sm text-red-700"
+      >
+
+        <svg
+          class="h-5 w-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v4m0 4h.01" />
+        </svg>
+
+        <p class="min-w-0 whitespace-pre-wrap break-words">
+          {{ error() }}
+        </p>
+
+      </div>
+
+    }
+
+
+    <!-- ================================================== -->
+    <!-- FORMS MANAGEMENT TABLE                             -->
+    <!-- ================================================== -->
+
+    <section
+      class="w-full min-w-0 rounded-xl
+             border border-slate-200
+             bg-white shadow-sm"
+    >
+
+      <!-- ============================================== -->
+      <!-- TABLE HEADER                                   -->
+      <!-- ============================================== -->
+
+      <div
+        class="flex flex-wrap items-center
+               justify-between gap-3
+               border-b border-slate-200
+               px-4 py-3"
+      >
+
+        <div class="flex min-w-0 items-center gap-3">
+
+          <div
+            class="flex h-10 w-10 shrink-0
+                   items-center justify-center
+                   rounded-lg bg-blue-50 text-blue-600"
+          >
+
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <path d="M8 8h8M8 12h8M8 16h5" />
+            </svg>
+
+          </div>
+
+          <div class="min-w-0">
+
+            <div class="flex items-center gap-2">
+
+              <h2 class="text-base font-bold text-slate-900">
+                My forms
+              </h2>
+
+              <span
+                class="rounded-md bg-slate-100
+                       px-2 py-0.5 text-xs
+                       font-semibold text-slate-600"
+              >
+                {{ forms().length }}
+              </span>
+
+            </div>
+
+            <p class="mt-0.5 text-xs text-slate-500">
+              All available form definitions.
+            </p>
+
+          </div>
+
+        </div>
+
+        @if (busy()) {
+
+          <div
+            role="status"
+            class="flex items-center gap-2
+                   text-xs font-medium text-blue-600"
+          >
+
+            <svg
+              class="h-4 w-4 animate-spin"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle
+                class="opacity-25"
+                cx="12"
+                cy="12"
+                r="9"
+                stroke="currentColor"
+                stroke-width="3"
+              />
+              <path
+                class="opacity-75"
+                fill="currentColor"
+                d="M3 12a9 9 0 0 1 9-9v3a6 6 0 0 0-6 6z"
+              />
+            </svg>
+
+            Loading...
+
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- ============================================== -->
+      <!-- SEARCH AND FILTER TOOLBAR                      -->
+      <!-- ============================================== -->
+
+      <div
+        class="flex flex-wrap items-center
+               justify-between gap-3
+               border-b border-slate-200
+               bg-slate-50 px-4 py-3"
+      >
+
+        <div
+          class="flex w-full flex-wrap
+                 items-center gap-2 sm:w-auto"
+        >
+
+          <!-- SEARCH -->
+
+          <div class="relative w-full sm:w-64">
+
+            <svg
+              class="pointer-events-none absolute
+                     left-3 top-1/2 h-4 w-4
+                     -translate-y-1/2 text-slate-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+
+            <input
+              type="search"
+              aria-label="Search forms"
+              placeholder="Search forms..."
+              class="h-10 w-full rounded-lg
+                     border border-slate-300
+                     bg-white pl-9 pr-3
+                     text-sm text-slate-700
+                     outline-none transition
+                     placeholder:text-slate-400
+                     focus:border-blue-500
+                     focus:ring-2 focus:ring-blue-100"
+              [value]="search()"
+              (input)="search.set($any($event.target).value)"
+            />
+
+          </div>
+
+
+          <!-- STATUS FILTER -->
+
+          <select
+            aria-label="Filter forms by status"
+            class="h-10 min-w-0 flex-1 rounded-lg
+                   border border-slate-300
+                   bg-white px-3 text-sm
+                   text-slate-600 outline-none
+                   transition focus:border-blue-500
+                   focus:ring-2 focus:ring-blue-100
+                   sm:w-48 sm:flex-none"
+            [value]="status()"
+            (change)="status.set($any($event.target).value)"
+          >
+
+            <option value="all">All statuses</option>
+
+            <option value="draft">Draft</option>
+
+            <option value="published">Published</option>
+
+            <option value="published_with_changes">
+              Published with changes
+            </option>
+
+            <option value="unpublished">Unpublished</option>
+
+            <option value="archived">Archived</option>
+
+          </select>
+
+
+          <!-- REFRESH BUTTON -->
+
+          <button
+            type="button"
+            title="Refresh forms"
+            class="inline-flex h-10 shrink-0
+                   items-center gap-2 rounded-lg
+                   border border-slate-300 bg-white
+                   px-3 text-sm font-medium
+                   text-slate-600 transition
+                   hover:border-blue-300
+                   hover:bg-blue-50 hover:text-blue-600
+                   disabled:cursor-not-allowed
+                   disabled:opacity-50"
+            [disabled]="busy()"
+            (click)="load()"
+          >
+
+            <svg
+              class="h-4 w-4"
+              [class.animate-spin]="busy()"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 7v5h-5M4 17v-5h5" />
+              <path d="M6 8a7 7 0 0 1 12-1l2 5M4 12l2 5a7 7 0 0 0 12-1" />
+            </svg>
+
+            Refresh
+
+          </button>
+
+          @if (search() || status() !== 'all') {
+
+            <button
+              type="button"
+              class="rounded-lg px-3 py-2
+                     text-xs font-medium text-blue-600
+                     transition hover:bg-blue-50"
+              (click)="search.set(''); status.set('all')"
+            >
+              Clear filters
+            </button>
+
+          }
+
+        </div>
+
+        <p class="text-xs text-slate-500">
+
+          Showing
+
+          <strong class="font-semibold text-slate-700">
+            {{ filtered().length }}
+          </strong>
+
+          of
+
+          <strong class="font-semibold text-slate-700">
+            {{ forms().length }}
+          </strong>
+
+          forms
+
+        </p>
+
+      </div>
+
+
+      <!-- ================================================== -->
+      <!-- TABLE - NO RESTRICTIVE VERTICAL HEIGHT             -->
+      <!-- ================================================== -->
+
+      <div
+        class="w-full overflow-x-auto"
+        [attr.aria-busy]="busy()"
+      >
+
+        <table
+          class="w-full min-w-[780px]
+                 border-collapse text-left text-sm"
+        >
+
+          <!-- TABLE HEADINGS -->
+
+          <thead class="bg-slate-50">
+
+            <tr
+              class="border-b border-slate-200
+                     text-xs font-semibold text-slate-600"
+            >
+
+              <th scope="col" class="w-[30%] px-4 py-3">
+                Form name
+              </th>
+
+              <th scope="col" class="w-[17%] px-4 py-3">
+                Status
+              </th>
+
+              <th scope="col" class="w-[8%] px-4 py-3">
+                Version
+              </th>
+
+              <th scope="col" class="w-[13%] px-4 py-3">
+                Last updated
+              </th>
+
+              <th scope="col" class="w-[32%] px-4 py-3">
+                Actions
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+          <!-- TABLE BODY -->
+
+          <tbody class="divide-y divide-slate-100">
+
+            @for (f of filtered(); track f.id) {
+
+              <tr class="group transition hover:bg-blue-50/30">
+
+                <!-- ====================================== -->
+                <!-- FORM NAME AND CODE                     -->
+                <!-- ====================================== -->
+
+                <td class="px-4 py-4 align-middle">
+
+                  <div class="flex min-w-0 items-start gap-3">
+
+                    <div
+                      class="flex h-10 w-10 shrink-0
+                             items-center justify-center
+                             rounded-lg border
+                             border-blue-100
+                             bg-blue-50 text-blue-600"
+                    >
+
+                      <svg
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 3h8l4 4v14H6zM14 3v5h4" />
+                        <path d="M9 12h6M9 16h6" />
+                      </svg>
+
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+
+                      <p
+                        class="break-words text-sm
+                               font-semibold text-slate-900"
+                      >
+                        {{ f.schema.metadata.name || 'Untitled Form' }}
+                      </p>
+
+                      <p
+                        class="mt-1 break-all font-mono
+                               text-xs text-slate-500"
+                      >
+                        {{ f.schema.metadata.code }}
+                      </p>
+
+                      @if (f.schema.metadata.description) {
+
+                        <p
+                          class="mt-1 line-clamp-2
+                                 break-words text-xs
+                                 leading-relaxed text-slate-500"
+                          [title]="f.schema.metadata.description"
+                        >
+                          {{ f.schema.metadata.description }}
+                        </p>
+
+                      }
+
+                    </div>
+
+                  </div>
+
+                </td>
+
+
+                <!-- ====================================== -->
+                <!-- FORM STATUS                            -->
+                <!-- ====================================== -->
+
+                <td class="px-4 py-4 align-middle">
+
+                  <span
+                    class="inline-flex max-w-full
+                           items-center gap-1.5
+                           rounded-full border
+                           px-2.5 py-1.5
+                           text-xs font-medium"
+
+                    [class.bg-emerald-50]="
+                      f.lifecycleStatus === 'published'
+                    "
+                    [class.border-emerald-200]="
+                      f.lifecycleStatus === 'published'
+                    "
+                    [class.text-emerald-700]="
+                      f.lifecycleStatus === 'published'
+                    "
+
+                    [class.bg-amber-50]="
+                      f.lifecycleStatus === 'draft'
+                    "
+                    [class.border-amber-200]="
+                      f.lifecycleStatus === 'draft'
+                    "
+                    [class.text-amber-700]="
+                      f.lifecycleStatus === 'draft'
+                    "
+
+                    [class.bg-blue-50]="
+                      f.lifecycleStatus === 'published_with_changes'
+                    "
+                    [class.border-blue-200]="
+                      f.lifecycleStatus === 'published_with_changes'
+                    "
+                    [class.text-blue-700]="
+                      f.lifecycleStatus === 'published_with_changes'
+                    "
+
+                    [class.bg-orange-50]="
+                      f.lifecycleStatus === 'unpublished'
+                    "
+                    [class.border-orange-200]="
+                      f.lifecycleStatus === 'unpublished'
+                    "
+                    [class.text-orange-700]="
+                      f.lifecycleStatus === 'unpublished'
+                    "
+
+                    [class.bg-slate-100]="
+                      f.lifecycleStatus === 'archived'
+                    "
+                    [class.border-slate-200]="
+                      f.lifecycleStatus === 'archived'
+                    "
+                    [class.text-slate-600]="
+                      f.lifecycleStatus === 'archived'
+                    "
+                  >
+
+                    <span
+                      class="h-1.5 w-1.5 shrink-0
+                             rounded-full bg-current"
+                    ></span>
+
+                    {{ labels[f.lifecycleStatus] }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- ====================================== -->
+                <!-- FORM VERSION                           -->
+                <!-- ====================================== -->
+
+                <td class="px-4 py-4 align-middle">
+
+                  <span
+                    class="inline-flex rounded-md
+                           border border-slate-200
+                           bg-slate-50 px-2.5 py-1
+                           font-mono text-xs
+                           font-medium text-slate-700"
+                  >
+                    v{{ f.version }}
+                  </span>
+
+                </td>
+
+
+                <!-- ====================================== -->
+                <!-- LAST UPDATED                           -->
+                <!-- ====================================== -->
+
+                <td
+                  class="whitespace-nowrap
+                         px-4 py-4 align-middle"
+                >
+
+                  <p class="text-xs font-medium text-slate-700">
+                    {{ f.updatedAt | date:'mediumDate' }}
+                  </p>
+
+                  <p class="mt-1 text-xs text-slate-500">
+                    {{ f.updatedAt | date:'shortTime' }}
+                  </p>
+
+                </td>
+
+
+                <!-- ====================================== -->
+                <!-- FORM ACTIONS                           -->
+                <!-- ====================================== -->
+
+                <td class="px-4 py-4 align-middle">
+
+                  <div class="flex flex-wrap items-center gap-2">
+
+                    <!-- DETAILS -->
+
+                    <button
+                      type="button"
+                      title="View details and version history"
+                      class="inline-flex min-h-8
+                             items-center gap-1.5
+                             rounded-lg border
+                             border-slate-300
+                             bg-white px-2.5 py-1.5
+                             text-xs font-medium
+                             text-slate-600 transition
+                             hover:bg-slate-100
+                             disabled:cursor-not-allowed
+                             disabled:opacity-50"
+                      [disabled]="busy()"
+                      (click)="open(f, 'view')"
+                    >
+
+                      <svg
+                        class="h-4 w-4 shrink-0"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+
+                      Details
+
+                    </button>
+
+
+                    <!-- EDIT -->
+
+                    @if (
+                      permissions().includes('edit') &&
+                      !f.isArchived
+                    ) {
+
+                      <a
+                        [routerLink]="['edit', f.id]"
+                        title="Edit form"
+                        class="inline-flex min-h-8
+                               items-center gap-1.5
+                               rounded-lg border
+                               border-blue-200
+                               bg-blue-50 px-2.5 py-1.5
+                               text-xs font-semibold
+                               text-blue-700 transition
+                               hover:bg-blue-100"
+                      >
+
+                        <svg
+                          class="h-4 w-4 shrink-0"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.7"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m14 5 5 5M4 20l4-1L20 7l-4-4L4 15z" />
+                        </svg>
+
+                        Edit
+
+                      </a>
+
+                    }
+
+
+                    <!-- LIFECYCLE ACTIONS -->
+
+                    @if (permissions().includes('publish')) {
+
+                      <!-- PUBLISH -->
+
+                      @if (
+                        !f.isArchived &&
+                        f.lifecycleStatus !== 'published'
+                      ) {
+
+                        <button
+                          type="button"
+                          class="inline-flex min-h-8
+                                 items-center gap-1.5
+                                 rounded-lg border
+                                 border-emerald-200
+                                 bg-emerald-50 px-2.5 py-1.5
+                                 text-xs font-medium
+                                 text-emerald-700 transition
+                                 hover:bg-emerald-100
+                                 disabled:cursor-not-allowed
+                                 disabled:opacity-50"
+                          [disabled]="busy()"
+                          (click)="open(f, 'publish')"
+                        >
+
+                          <svg
+                            class="h-4 w-4 shrink-0"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 16V3m-5 5 5-5 5 5" />
+                            <path d="M4 16v5h16v-5" />
+                          </svg>
+
+                          Publish
+
+                        </button>
+
+                      }
+
+
+                      <!-- UNPUBLISH -->
+
+                      @if (f.isPublished) {
+
+                        <button
+                          type="button"
+                          class="inline-flex min-h-8
+                                 items-center rounded-lg
+                                 border border-amber-200
+                                 bg-amber-50 px-2.5 py-1.5
+                                 text-xs font-medium
+                                 text-amber-700 transition
+                                 hover:bg-amber-100
+                                 disabled:cursor-not-allowed
+                                 disabled:opacity-50"
+                          [disabled]="busy()"
+                          (click)="open(f, 'unpublish')"
+                        >
+                          Unpublish
+                        </button>
+
+                      }
+
+
+                      <!-- RESTORE OR ARCHIVE -->
+
+                      @if (f.isArchived) {
+
+                        <button
+                          type="button"
+                          class="inline-flex min-h-8
+                                 items-center rounded-lg
+                                 border border-blue-200
+                                 bg-blue-50 px-2.5 py-1.5
+                                 text-xs font-medium
+                                 text-blue-700 transition
+                                 hover:bg-blue-100
+                                 disabled:cursor-not-allowed
+                                 disabled:opacity-50"
+                          [disabled]="busy()"
+                          (click)="open(f, 'restore')"
+                        >
+                          Restore
+                        </button>
+
+                      } @else {
+
+                        <button
+                          type="button"
+                          title="Archive form"
+                          class="inline-flex min-h-8
+                                 items-center gap-1.5
+                                 rounded-lg border
+                                 border-slate-200
+                                 bg-white px-2.5 py-1.5
+                                 text-xs font-medium
+                                 text-slate-600 transition
+                                 hover:bg-slate-100
+                                 disabled:cursor-not-allowed
+                                 disabled:opacity-50"
+                          [disabled]="busy()"
+                          (click)="open(f, 'archive')"
+                        >
+
+                          <svg
+                            class="h-4 w-4 shrink-0"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <rect x="3" y="3" width="18" height="5" rx="1" />
+                            <path d="M5 8v13h14V8M10 12h4" />
+                          </svg>
+
+                          Archive
+
+                        </button>
+
+                      }
+
+                    }
+
+
+                    <!-- DELETE -->
+
+                    @if (permissions().includes('delete')) {
+
+                      <button
+                        type="button"
+                        title="Delete form"
+                        aria-label="Delete form"
+                        class="inline-flex min-h-8
+                               items-center gap-1.5
+                               rounded-lg border
+                               border-red-200 bg-white
+                               px-2.5 py-1.5
+                               text-xs font-medium
+                               text-red-600 transition
+                               hover:bg-red-50
+                               disabled:cursor-not-allowed
+                               disabled:opacity-50"
+                        [disabled]="busy()"
+                        (click)="open(f, 'delete')"
+                      >
+
+                        <svg
+                          class="h-4 w-4 shrink-0"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.7"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+                        </svg>
+
+                        Delete
+
+                      </button>
+
+                    }
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <!-- ======================================== -->
+              <!-- LOADING AND EMPTY STATES                 -->
+              <!-- ======================================== -->
+
+              <tr>
+
+                <td colspan="5" class="px-4 py-12">
+
+                  @if (busy()) {
+
+                    <div
+                      role="status"
+                      class="flex flex-col items-center
+                             justify-center gap-3"
+                    >
+
+                      <svg
+                        class="h-8 w-8 animate-spin text-blue-600"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          class="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="9"
+                          stroke="currentColor"
+                          stroke-width="3"
+                        />
+                        <path
+                          class="opacity-75"
+                          fill="currentColor"
+                          d="M3 12a9 9 0 0 1 9-9v3a6 6 0 0 0-6 6z"
+                        />
+                      </svg>
+
+                      <p class="text-sm font-medium text-slate-600">
+                        Loading forms...
+                      </p>
+
+                    </div>
+
+                  } @else if (error()) {
+
+                    <div class="text-center">
+
+                      <p class="text-sm font-semibold text-slate-700">
+                        Unable to load forms.
+                      </p>
+
+                      <button
+                        type="button"
+                        class="mt-3 rounded-lg border
+                               border-slate-300 bg-white
+                               px-4 py-2 text-xs
+                               font-medium text-slate-600
+                               hover:bg-slate-50"
+                        (click)="load()"
+                      >
+                        Try again
+                      </button>
+
+                    </div>
+
+                  } @else {
+
+                    <div
+                      class="mx-auto flex max-w-sm
+                             flex-col items-center text-center"
+                    >
+
+                      <div
+                        class="flex h-14 w-14
+                               items-center justify-center
+                               rounded-xl border
+                               border-slate-200
+                               bg-slate-50 text-slate-400"
+                      >
+
+                        <svg
+                          class="h-7 w-7"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <rect x="5" y="3" width="14" height="18" rx="2" />
+                          <path d="M9 8h6M9 12h6M9 16h4" />
+                        </svg>
+
+                      </div>
+
+                      @if (forms().length === 0) {
+
+                        <h3 class="mt-4 text-sm font-bold text-slate-800">
+                          No forms created yet
+                        </h3>
+
+                        <p class="mt-1 text-xs text-slate-500">
+                          Create your first organization-scoped form.
+                        </p>
+
+                        @if (permissions().includes('create')) {
+
+                          <a
+                            routerLink="create"
+                            class="mt-4 rounded-lg bg-blue-600
+                                   px-4 py-2.5 text-xs
+                                   font-semibold text-white
+                                   transition hover:bg-blue-700"
+                          >
+                            + Create form
+                          </a>
+
+                        }
+
+                      } @else {
+
+                        <h3 class="mt-4 text-sm font-bold text-slate-800">
+                          No matching forms
+                        </h3>
+
+                        <p class="mt-1 text-xs text-slate-500">
+                          Try changing your search or status filter.
+                        </p>
+
+                        <button
+                          type="button"
+                          class="mt-4 rounded-lg border
+                                 border-slate-300 px-4 py-2
+                                 text-xs font-semibold
+                                 text-slate-600
+                                 hover:bg-slate-100"
+                          (click)="search.set(''); status.set('all')"
+                        >
+                          Clear filters
+                        </button>
+
+                      }
+
+                    </div>
+
+                  }
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <!-- ============================================== -->
+      <!-- TABLE FOOTER                                   -->
+      <!-- ============================================== -->
+
+      <div
+        class="flex flex-wrap items-center
+               justify-between gap-2
+               rounded-b-xl border-t border-slate-200
+               bg-slate-50 px-4 py-3"
+      >
+
+        <p class="text-xs text-slate-500">
+
+          Showing
+
+          <strong class="font-semibold text-slate-700">
+            {{ filtered().length }}
+          </strong>
+
+          of
+
+          <strong class="font-semibold text-slate-700">
+            {{ forms().length }}
+          </strong>
+
+          forms
+
+        </p>
+
+        <div class="flex items-center gap-2">
+
+          <span
+            class="h-2 w-2 rounded-full"
+            [class.bg-blue-500]="busy()"
+            [class.bg-red-500]="!busy() && !!error()"
+            [class.bg-emerald-500]="!busy() && !error()"
+          ></span>
+
+          <span class="text-xs text-slate-500">
+
+            @if (busy()) {
+              Updating data
+            } @else if (error()) {
+              Request failed
+            } @else {
+              Organization forms
+            }
+
+          </span>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- ================================================== -->
+  <!-- GLOBAL FOOTER                                      -->
+  <!-- ================================================== -->
+
+  <footer
+    class="flex flex-wrap items-center
+           justify-between gap-2
+           border-t border-slate-200
+           bg-white px-4 py-3 sm:px-6"
+  >
+
+    <div class="flex items-center gap-2">
+
+      <span class="h-2 w-2 rounded-full bg-blue-500"></span>
+
+      <span class="text-xs font-medium text-slate-600">
+        Form Management
+      </span>
+
+      <span class="text-slate-300">|</span>
+
+      <span class="text-xs text-slate-400">
+        Dynamic Form Engine
+      </span>
+
+    </div>
+
+    <span class="text-xs text-slate-400">
+      Operate360 · Partner Workspace
+    </span>
+
+  </footer>
+
+
+  <!-- ================================================== -->
+  <!-- FORM DETAILS AND ACTION DIALOG                     -->
+  <!-- ================================================== -->
+
+  @if (selected(); as f) {
+
+    <div
+      class="fixed inset-0 z-50 flex
+             items-center justify-center
+             bg-slate-900/50 p-4
+             backdrop-blur-[2px]"
+    >
+
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="form-dialog-title"
+        class="flex max-h-[90dvh] w-full
+               min-w-0 flex-col overflow-hidden
+               rounded-2xl border border-slate-200
+               bg-white shadow-2xl"
+        [class.max-w-2xl]="action() === 'view'"
+        [class.max-w-md]="action() !== 'view'"
+      >
+
+        <!-- ============================================ -->
+        <!-- DIALOG HEADER                                -->
+        <!-- ============================================ -->
+
+        <header
+          class="flex shrink-0 items-center
+                 justify-between gap-3
+                 border-b border-slate-200
+                 px-5 py-4"
+        >
+
+          <div class="flex min-w-0 items-center gap-3">
+
+            <div
+              class="flex h-10 w-10 shrink-0
+                     items-center justify-center
+                     rounded-xl"
+              [class.bg-red-50]="action() === 'delete'"
+              [class.text-red-600]="action() === 'delete'"
+              [class.bg-blue-50]="action() !== 'delete'"
+              [class.text-blue-600]="action() !== 'delete'"
+            >
+
+              @if (action() === 'delete') {
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+                </svg>
+
+              } @else {
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 3h8l4 4v14H6zM14 3v5h4" />
+                  <path d="M9 12h6M9 16h6" />
+                </svg>
+
+              }
+
+            </div>
+
+            <div class="min-w-0">
+
+              <h2
+                id="form-dialog-title"
+                class="text-lg font-bold text-slate-900"
+              >
+                {{ titles[action()] }}
+              </h2>
+
+              <p class="mt-0.5 break-words text-xs text-slate-500">
+                {{ f.schema.metadata.name }}
+              </p>
+
+            </div>
+
+          </div>
+
+          <button
+            type="button"
+            aria-label="Close dialog"
+            class="flex h-8 w-8 shrink-0
+                   items-center justify-center
+                   rounded-lg text-slate-400
+                   transition hover:bg-slate-100
+                   hover:text-slate-700
+                   disabled:opacity-50"
+            [disabled]="busy()"
+            (click)="selected.set(null)"
+          >
+
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+
+          </button>
+
+        </header>
+
+
+        <!-- ============================================ -->
+        <!-- SCROLLABLE DIALOG CONTENT                    -->
+        <!-- ============================================ -->
+
+        <div
+          class="min-h-0 min-w-0 flex-1
+                 space-y-4 overflow-y-auto
+                 overscroll-contain p-5"
+        >
+
+          @if (action() === 'view') {
+
+            <!-- FORM INFORMATION -->
+
+            <section
+              class="rounded-xl border
+                     border-slate-200 bg-slate-50 p-4"
+            >
+
+              <h3
+                class="mb-4 text-xs font-bold
+                       uppercase tracking-wider
+                       text-slate-500"
+              >
+                Form information
+              </h3>
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                <div class="min-w-0">
+
+                  <p class="text-xs text-slate-500">
+                    Form name
+                  </p>
+
+                  <p class="mt-1 break-words text-sm font-semibold text-slate-800">
+                    {{ f.schema.metadata.name }}
+                  </p>
+
+                </div>
+
+                <div class="min-w-0">
+
+                  <p class="text-xs text-slate-500">
+                    Form code
+                  </p>
+
+                  <p class="mt-1 break-all font-mono text-xs text-slate-700">
+                    {{ f.schema.metadata.code }}
+                  </p>
+
+                </div>
+
+                <div>
+
+                  <p class="text-xs text-slate-500">
+                    Current status
+                  </p>
+
+                  <p class="mt-1 text-sm font-medium text-slate-700">
+                    {{ labels[f.lifecycleStatus] }}
+                  </p>
+
+                </div>
+
+                <div>
+
+                  <p class="text-xs text-slate-500">
+                    Current version
+                  </p>
+
+                  <p class="mt-1 text-sm font-medium text-slate-700">
+                    Version {{ f.version }}
+                  </p>
+
+                </div>
+
+                <div class="sm:col-span-2">
+
+                  <p class="text-xs text-slate-500">
+                    Last updated
+                  </p>
+
+                  <p class="mt-1 text-sm text-slate-700">
+                    {{ f.updatedAt | date:'medium' }}
+                  </p>
+
+                </div>
+
+                <div
+                  class="min-w-0 border-t
+                         border-slate-200 pt-3
+                         sm:col-span-2"
+                >
+
+                  <p class="text-xs text-slate-500">
+                    Description
+                  </p>
+
+                  <p
+                    class="mt-1 whitespace-pre-wrap
+                           break-words text-sm
+                           leading-relaxed text-slate-700"
+                  >
+                    {{
+                      f.schema.metadata.description ||
+                      'No description provided.'
+                    }}
+                  </p>
+
+                </div>
+
+              </div>
+
+            </section>
+
+
+            <!-- PUBLISHED SNAPSHOTS -->
+
+            <section
+              class="rounded-xl border border-slate-200"
+            >
+
+              <header
+                class="flex items-center justify-between
+                       gap-2 rounded-t-xl
+                       border-b border-slate-200
+                       bg-slate-50 px-4 py-3"
+              >
+
+                <h3 class="text-sm font-semibold text-slate-800">
+                  Published snapshots
+                </h3>
+
+                <span class="text-xs text-slate-500">
+                  {{ history().length }} versions
+                </span>
+
+              </header>
+
+              <div class="divide-y divide-slate-100">
+
+                @for (v of history(); track v.id) {
+
+                  <div
+                    class="flex flex-wrap items-center
+                           justify-between gap-3
+                           px-4 py-3"
+                  >
+
+                    <div class="flex min-w-0 items-center gap-3">
+
+                      <div
+                        class="flex h-9 w-9 shrink-0
+                               items-center justify-center
+                               rounded-lg bg-emerald-50
+                               text-emerald-600"
+                      >
+
+                        <svg
+                          class="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.7"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M6 3h8l4 4v14H6zM14 3v5h4" />
+                          <path d="m9 15 2 2 4-5" />
+                        </svg>
+
+                      </div>
+
+                      <div class="min-w-0">
+
+                        <p class="text-sm font-semibold text-slate-700">
+                          Version {{ v.version }}
+                        </p>
+
+                        <p class="mt-1 text-xs text-slate-500">
+                          {{
+                            v.publishedAt
+                              ? (v.publishedAt | date:'medium')
+                              : 'Legacy snapshot · date unavailable'
+                          }}
+                        </p>
+
+                      </div>
+
+                    </div>
+
+                    <button
+                      type="button"
+                      class="shrink-0 rounded-lg
+                             border border-blue-200
+                             bg-blue-50 px-3 py-2
+                             text-xs font-medium text-blue-700
+                             transition hover:bg-blue-100
+                             disabled:opacity-50"
+                      [disabled]="busy()"
+                      (click)="showVersion(v.version)"
+                    >
+                      View schema
+                    </button>
+
+                  </div>
+
+                } @empty {
+
+                  <div class="px-4 py-6 text-center">
+
+                    <p class="text-sm text-slate-500">
+                      {{
+                        busy()
+                          ? 'Loading published snapshots...'
+                          : 'No published snapshots.'
+                      }}
+                    </p>
+
+                  </div>
+
+                }
+
+              </div>
+
+            </section>
+
+
+            <!-- READ ONLY SCHEMA -->
+
+            @if (snapshot(); as v) {
+
+              <section
+                class="min-w-0 overflow-hidden
+                       rounded-xl border border-slate-200"
+              >
+
+                <header
+                  class="flex flex-wrap items-center
+                         justify-between gap-2
+                         border-b border-slate-200
+                         bg-slate-50 px-4 py-3"
+                >
+
+                  <h3 class="text-sm font-semibold text-slate-800">
+                    Version {{ v.version }}
+                  </h3>
+
+                  <span
+                    class="rounded-md border
+                           border-slate-200 bg-white
+                           px-2 py-1 text-xs text-slate-500"
+                  >
+                    Read-only snapshot
+                  </span>
+
+                </header>
+
+                <pre
+                  class="max-h-80 overflow-auto
+                         bg-slate-900 p-4
+                         font-mono text-xs
+                         leading-relaxed text-emerald-300"
+                >{{ v.schema | json }}</pre>
+
+              </section>
+
+            }
+
+          } @else {
+
+            <!-- ======================================== -->
+            <!-- CONFIRMATION DIALOG                      -->
+            <!-- ======================================== -->
+
+            <div
+              class="rounded-xl border p-4"
+              [class.border-red-200]="action() === 'delete'"
+              [class.bg-red-50]="action() === 'delete'"
+              [class.border-slate-200]="action() !== 'delete'"
+              [class.bg-slate-50]="action() !== 'delete'"
+            >
+
+              <p
+                class="text-sm leading-relaxed"
+                [class.text-red-700]="action() === 'delete'"
+                [class.text-slate-600]="action() !== 'delete'"
+              >
+                {{ descriptions[action()] }}
+              </p>
+
+            </div>
+
+            <div
+              class="rounded-lg border
+                     border-slate-200 p-4"
+            >
+
+              <p class="text-xs text-slate-500">
+                Selected form
+              </p>
+
+              <p class="mt-1 break-words text-sm font-semibold text-slate-900">
+                {{ f.schema.metadata.name }}
+              </p>
+
+              <p class="mt-1 break-all font-mono text-xs text-slate-500">
+                {{ f.schema.metadata.code }}
+              </p>
+
+            </div>
+
+          }
+
+
+          <!-- DIALOG ERROR -->
+
+          @if (error()) {
+
+            <div
+              role="alert"
+              class="rounded-lg border border-red-200
+                     bg-red-50 px-3 py-3
+                     text-sm text-red-700"
+            >
+
+              <p class="whitespace-pre-wrap break-words">
+                {{ error() }}
+              </p>
+
+            </div>
+
+          }
+
+        </div>
+
+
+        <!-- ============================================ -->
+        <!-- DIALOG FOOTER                                -->
+        <!-- ============================================ -->
+
+        <footer
+          class="flex shrink-0 flex-wrap
+                 items-center justify-end gap-2
+                 border-t border-slate-200
+                 bg-slate-50 px-5 py-3"
+        >
+
+          <button
+            type="button"
+            class="rounded-lg border
+                   border-slate-300 bg-white
+                   px-4 py-2 text-sm
+                   font-medium text-slate-600
+                   transition hover:bg-slate-100
+                   disabled:cursor-not-allowed
+                   disabled:opacity-50"
+            [disabled]="busy()"
+            (click)="selected.set(null)"
+          >
+
+            @if (action() === 'view') {
+              Close
+            } @else {
+              Cancel
+            }
+
+          </button>
+
+          @if (action() !== 'view') {
+
+            <button
+              type="button"
+              class="inline-flex items-center
+                     justify-center gap-2
+                     rounded-lg px-4 py-2
+                     text-sm font-semibold
+                     text-white transition
+                     disabled:cursor-not-allowed
+                     disabled:opacity-50"
+              [class.bg-red-600]="action() === 'delete'"
+              [class.hover:bg-red-700]="action() === 'delete'"
+              [class.bg-blue-600]="action() !== 'delete'"
+              [class.hover:bg-blue-700]="action() !== 'delete'"
+              [disabled]="busy()"
+              (click)="confirm()"
+            >
+
+              @if (busy()) {
+
+                <svg
+                  class="h-4 w-4 animate-spin"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle
+                    class="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="9"
+                    stroke="currentColor"
+                    stroke-width="3"
+                  />
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M3 12a9 9 0 0 1 9-9v3a6 6 0 0 0-6 6z"
+                  />
+                </svg>
+
+                Processing...
+
+              } @else {
+
+                @switch (action()) {
+
+                  @case ('publish') {
+                    Publish form
+                  }
+
+                  @case ('unpublish') {
+                    Unpublish form
+                  }
+
+                  @case ('archive') {
+                    Archive form
+                  }
+
+                  @case ('restore') {
+                    Restore form
+                  }
+
+                  @case ('delete') {
+                    Delete form
+                  }
+
+                  @default {
+                    Confirm
+                  }
+
+                }
+
+              }
+
+            </button>
+
+          }
+
+        </footer>
+
+      </section>
+
+    </div>
+
   }
-</main>
+
+</div>
