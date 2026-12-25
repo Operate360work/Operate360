@@ -50,6 +50,16 @@ interface CustomerOrganization {
 })
 export class PartnersDashboard {
 
+  openDataModelDesigner(): void {
+
+  if (this.assigned('Data Model Designer')) {
+
+    void this.router.navigate([
+      '/partner/engines/data-model-designer'
+    ]);
+  }
+}
+
 
   // ========================================
   // DEPENDENCY INJECTION

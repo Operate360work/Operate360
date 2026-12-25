@@ -392,7 +392,7 @@
           <path d="M12 8v4m0 4h.01" />
         </svg>
 
-        <p class="min-w-0 whitespace-pre-wrap break-words">
+        <p class="min-w-0 whitespace-pre-wrap wrap-break-word">
           {{ error() }}
         </p>
 
@@ -680,7 +680,7 @@
       >
 
         <table
-          class="w-full min-w-[780px]
+          class="w-full min-w-195
                  border-collapse text-left text-sm"
         >
 
@@ -761,7 +761,7 @@
                     <div class="min-w-0 flex-1">
 
                       <p
-                        class="break-words text-sm
+                        class="wrap-break-word text-sm
                                font-semibold text-slate-900"
                       >
                         {{ f.schema.metadata.name || 'Untitled Form' }}
@@ -778,7 +778,7 @@
 
                         <p
                           class="mt-1 line-clamp-2
-                                 break-words text-xs
+                                 wrap-break-word text-xs
                                  leading-relaxed text-slate-500"
                           [title]="f.schema.metadata.description"
                         >
@@ -1525,7 +1525,7 @@
                 {{ titles[action()] }}
               </h2>
 
-              <p class="mt-0.5 break-words text-xs text-slate-500">
+              <p class="mt-0.5 wrap-break-word text-xs text-slate-500">
                 {{ f.schema.metadata.name }}
               </p>
 
@@ -1598,7 +1598,7 @@
                     Form name
                   </p>
 
-                  <p class="mt-1 break-words text-sm font-semibold text-slate-800">
+                  <p class="mt-1 wrap-break-word text-sm font-semibold text-slate-800">
                     {{ f.schema.metadata.name }}
                   </p>
 
@@ -1664,7 +1664,7 @@
 
                   <p
                     class="mt-1 whitespace-pre-wrap
-                           break-words text-sm
+                           wrap-break-word text-sm
                            leading-relaxed text-slate-700"
                   >
                     {{
@@ -1867,7 +1867,7 @@
                 Selected form
               </p>
 
-              <p class="mt-1 break-words text-sm font-semibold text-slate-900">
+              <p class="mt-1 wrap-break-word text-sm font-semibold text-slate-900">
                 {{ f.schema.metadata.name }}
               </p>
 
@@ -1891,7 +1891,7 @@
                      text-sm text-red-700"
             >
 
-              <p class="whitespace-pre-wrap break-words">
+              <p class="whitespace-pre-wrap wrap-break-word">
                 {{ error() }}
               </p>
 
