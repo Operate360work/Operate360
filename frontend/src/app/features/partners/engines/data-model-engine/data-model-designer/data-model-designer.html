@@ -1,2549 +1,2156 @@
-<div class="min-h-screen bg-[#F4F6FA] text-slate-900">
+<div class="flex h-dvh min-h-0 w-full flex-col overflow-hidden bg-[#F4F6FA] text-slate-800">
 
-  <!-- ============================================== -->
-  <!-- DESIGNER HEADER                                -->
-  <!-- ============================================== -->
+  <!-- HEADER -->
 
-  <header
-    class="sticky top-0 z-20 border-b border-slate-200
-           bg-white shadow-sm"
-  >
+  <header class="z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5 shadow-sm">
 
-    <div
-      class="mx-auto flex max-w-[1800px] flex-wrap
-             items-center justify-between gap-4
-             px-4 py-4 sm:px-8"
-    >
+    <div class="flex min-w-0 items-center gap-3">
 
-      <div class="flex flex-wrap items-center gap-4">
-
-        <!-- BACK BUTTON -->
-
-        <a
-          [routerLink]="dashboardUrl"
-          class="inline-flex items-center gap-2 rounded-lg
-                 border border-slate-200 bg-white
-                 px-3 py-2 text-xs font-semibold
-                 text-slate-600 transition
-                 hover:border-blue-200 hover:bg-blue-50
-                 hover:text-blue-600"
-        >
-
-          <svg
-            class="h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M19 12H5m7-7-7 7 7 7"/>
-          </svg>
-
-          Data Models
-
-        </a>
-
-        <div class="hidden h-9 w-px bg-slate-200 sm:block"></div>
-
-
-        <!-- MODEL IDENTITY -->
-
-        <div class="flex min-w-0 items-center gap-3">
-
-          <div
-            class="flex h-11 w-11 shrink-0 items-center
-                   justify-center rounded-xl
-                   bg-linear-to-br from-blue-500 to-blue-700
-                   text-white shadow-md shadow-blue-600/20"
-          >
-
-            <svg
-              class="h-6 w-6"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <ellipse cx="12" cy="5" rx="8" ry="3"/>
-              <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/>
-              <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
-            </svg>
-
-          </div>
-
-          <div class="min-w-0">
-
-            <h1
-              class="text-base font-bold tracking-tight
-                     text-slate-900 sm:text-lg wrap-anywhere"
-            >
-              {{ model.name || 'Create Data Model' }}
-            </h1>
-
-            <p class="mt-0.5 text-[11px] text-slate-500">
-              Operate360 · Data Model Designer
-            </p>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      <!-- HEADER ACTIONS -->
-
-      @if (!unavailable) {
-
-        <div class="flex flex-wrap items-center gap-2.5">
-
-          <button
-            type="button"
-            (click)="saveDraft()"
-            class="inline-flex cursor-pointer items-center
-                   gap-2 rounded-lg border border-slate-200
-                   bg-white px-4 py-2.5 text-sm font-semibold
-                   text-slate-600 transition
-                   hover:border-slate-300 hover:bg-slate-50"
-          >
-
-            <svg
-              class="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2z"/>
-              <path d="M7 3v7h10V3M7 21v-7h10v7"/>
-            </svg>
-
-            Save Draft
-
-          </button>
-
-          <button
-            type="button"
-            (click)="review()"
-            class="inline-flex cursor-pointer items-center
-                   gap-2 rounded-lg bg-blue-600 px-4 py-2.5
-                   text-sm font-semibold text-white
-                   shadow-md shadow-blue-600/15
-                   transition hover:bg-blue-700
-                   hover:shadow-lg hover:shadow-blue-600/20"
-          >
-
-            <svg
-              class="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 19V5m-6 6 6-6 6 6"/>
-              <path d="M4 19v2h16v-2"/>
-            </svg>
-
-            Review &amp; Publish
-
-          </button>
-
-        </div>
-
-      }
-
-    </div>
-
-  </header>
-
-
-  <!-- ============================================== -->
-  <!-- UNAVAILABLE MODEL                              -->
-  <!-- ============================================== -->
-
-  @if (unavailable) {
-
-    <div
-      class="mx-auto flex max-w-lg flex-col
-             items-center px-6 py-24 text-center"
-    >
-
-      <div
-        class="mb-5 flex h-16 w-16 items-center
-               justify-center rounded-2xl
-               bg-slate-200 text-slate-500"
+      <button
+        type="button"
+        (click)="goBack()"
+        class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
       >
-
         <svg
-          class="h-8 w-8"
+          class="h-4 w-4"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          aria-hidden="true"
+          stroke-width="2"
         >
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M12 8v5M12 16h.01"/>
+          <path d="M19 12H5m7-7-7 7 7 7"/>
+        </svg>
+
+        Data Models
+
+      </button>
+
+      <div class="hidden h-7 w-px bg-slate-200 sm:block"></div>
+
+      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
+
+        <svg
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+        >
+          <ellipse cx="12" cy="5" rx="8" ry="3"/>
+          <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/>
+          <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
         </svg>
 
       </div>
 
-      <h2 class="text-lg font-bold text-slate-800">
-        This model is unavailable
+      <h1 class="truncate text-sm font-bold tracking-tight sm:text-base">
+        Data Model Designer
+      </h1>
+
+    </div>
+
+    @if (!unavailable) {
+
+      <div class="flex flex-wrap items-center gap-2">
+
+        @if (unsavedModelsCount > 0) {
+
+          <span class="mr-1 flex items-center gap-1.5 text-xs font-medium text-amber-600">
+
+            <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+
+            {{ unsavedModelsCount }} Unsaved
+
+          </span>
+
+        }
+
+        <button
+          type="button"
+          (click)="saveDraft()"
+          class="cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+        >
+          Save Draft
+        </button>
+
+        <button
+          type="button"
+          (click)="review()"
+          class="cursor-pointer rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+        >
+          Review &amp; Publish
+        </button>
+
+      </div>
+
+    }
+
+  </header>
+
+
+  <!-- UNAVAILABLE MODEL -->
+
+  @if (unavailable) {
+
+    <div class="flex min-h-0 flex-1 flex-col items-center justify-center p-6 text-center">
+
+      <h2 class="font-semibold text-slate-700">
+        This model is unavailable.
       </h2>
 
-      <a
-        [routerLink]="dashboardUrl"
-        class="mt-5 rounded-lg bg-blue-600 px-4 py-2.5
-               text-sm font-semibold text-white
-               transition hover:bg-blue-700"
+      <button
+        type="button"
+        (click)="goBack()"
+        class="mt-4 cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
       >
         Return to Data Models
-      </a>
+      </button>
 
     </div>
 
   } @else {
 
 
-    <!-- ============================================ -->
-    <!-- MAIN WORKSPACE                               -->
-    <!-- ============================================ -->
+    <!-- STATUS MESSAGE -->
 
-    <main
-      class="mx-auto max-w-[1600px] space-y-5
-             px-4 py-6 sm:px-8"
-    >
-
-
-      <!-- BREADCRUMB AND VERSION INFORMATION -->
+    @if (message) {
 
       <div
-        class="flex flex-wrap items-center
-               justify-between gap-3"
-      >
-
-        <nav
-          aria-label="Breadcrumb"
-          class="flex flex-wrap items-center
-                 gap-2 text-xs text-slate-500"
-        >
-
-          <a
-            [routerLink]="dashboardUrl"
-            class="transition hover:text-blue-600"
-          >
-            Data Models
-          </a>
-
-          <svg
-            class="h-3.5 w-3.5 text-slate-400"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            aria-hidden="true"
-          >
-            <path d="m9 18 6-6-6-6"/>
-          </svg>
-
-          <span class="font-semibold text-slate-700">
-            {{ activeTab }}
-          </span>
-
-        </nav>
-
-        <span
-          class="rounded-md border border-slate-200
-                 bg-white px-3 py-1.5
-                 font-mono text-xs text-slate-600"
-        >
-
-          {{ model.versions.length
-            ? 'Version ' + model.versions.length
-            : 'Unpublished' }}
-
-        </span>
-
-      </div>
-
-
-      <!-- DEVELOPMENT NOTICE -->
-
-      <div
-        class="flex items-start gap-3 rounded-lg
-               border border-amber-200 bg-amber-50
-               px-4 py-3 text-xs text-amber-700"
+        role="status"
+        class="mx-2 mt-2 flex shrink-0 items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700"
       >
 
         <svg
-          class="mt-0.5 h-4 w-4 shrink-0"
+          class="h-4 w-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          aria-hidden="true"
+          stroke-width="2"
         >
           <circle cx="12" cy="12" r="9"/>
-          <path d="M12 11v5M12 8h.01"/>
+          <path d="M12 11v5m0-8v.1"/>
         </svg>
 
-        <span>
-          Frontend preview — no database changes are executed.
+        <span class="flex-1">
+          {{ message }}
         </span>
 
-      </div>
-
-
-      <!-- OPERATION MESSAGE -->
-
-      @if (message) {
-
-        <div
-          role="status"
-          class="flex items-center gap-3 rounded-lg
-                 border border-blue-200 bg-blue-50
-                 px-4 py-3 text-sm text-blue-700"
+        <button
+          type="button"
+          (click)="message = ''"
+          aria-label="Dismiss message"
+          class="cursor-pointer rounded p-1 text-blue-600 hover:bg-blue-100"
         >
-
-          <svg
-            class="h-5 w-5 shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M12 11v5M12 8h.01"/>
-          </svg>
-
-          {{ message }}
-
-        </div>
-
-      }
-
-
-      <!-- ========================================== -->
-      <!-- DESIGNER GRID                              -->
-      <!-- ========================================== -->
-
-      <div
-        class="grid min-w-0 grid-cols-1 items-start
-               gap-5 lg:grid-cols-[240px_minmax(0,1fr)]"
-      >
-
-
-        <!-- ======================================== -->
-        <!-- CONFIGURATION SIDEBAR                    -->
-        <!-- ======================================== -->
-
-        <aside
-          class="min-w-0 overflow-hidden rounded-xl border
-                 border-slate-200 bg-white shadow-sm
-                 lg:sticky lg:top-24"
-        >
-
-          <div class="border-b border-slate-100 px-5 py-4">
-
-            <p class="text-sm font-bold text-slate-800">
-              Configuration
-            </p>
-
-            <p class="mt-1 text-xs text-slate-500">
-              Manage your data model
-            </p>
-
-          </div>
-
-
-          <!-- SIDEBAR NAVIGATION -->
-
-          <nav
-            class="flex gap-1 overflow-x-auto p-3
-                   lg:flex-col"
-          >
-
-            @for (tab of tabs; track tab) {
-
-              <button
-                type="button"
-                (click)="activeTab = tab"
-                [attr.aria-pressed]="activeTab === tab"
-                class="relative flex shrink-0 cursor-pointer
-                       items-center gap-3 rounded-lg px-3 py-3
-                       text-left text-sm font-medium transition
-                       lg:w-full"
-                [class]="activeTab === tab
-                  ? 'bg-blue-50 text-blue-700'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'"
-              >
-
-                @if (activeTab === tab) {
-
-                  <span
-                    class="absolute bottom-0 left-0 right-0
-                           h-0.5 rounded-full bg-blue-600
-                           lg:bottom-2 lg:left-0 lg:right-auto
-                           lg:top-2 lg:h-auto lg:w-0.75"
-                  ></span>
-
-                }
-
-
-                <!-- NAVIGATION ICONS -->
-
-                @switch (tab) {
-
-                  @case ('General') {
-
-                    <svg
-                      class="h-5 w-5 shrink-0"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M4 6h16M4 12h16M4 18h16"/>
-                      <circle cx="8" cy="6" r="2" fill="white"/>
-                      <circle cx="15" cy="12" r="2" fill="white"/>
-                      <circle cx="10" cy="18" r="2" fill="white"/>
-                    </svg>
-
-                  }
-
-                  @case ('Fields') {
-
-                    <svg
-                      class="h-5 w-5 shrink-0"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="3" width="18" height="18" rx="3"/>
-                      <path d="M3 9h18M9 9v12M3 15h18"/>
-                    </svg>
-
-                  }
-
-                  @case ('Relationships') {
-
-                    <svg
-                      class="h-5 w-5 shrink-0"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="3" width="7" height="7" rx="1"/>
-                      <rect x="14" y="14" width="7" height="7" rx="1"/>
-                      <path d="M10 6.5h7.5V14M6.5 10v7.5H14"/>
-                    </svg>
-
-                  }
-
-                  @case ('Constraints') {
-
-                    <svg
-                      class="h-5 w-5 shrink-0"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
-                      <path d="m9 12 2 2 4-4"/>
-                    </svg>
-
-                  }
-
-                  @case ('Indexes') {
-
-                    <svg
-                      class="h-5 w-5 shrink-0"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m13 2-9 12h7l-1 8 10-12h-8z"/>
-                    </svg>
-
-                  }
-
-                  @case ('Version History') {
-
-                    <svg
-                      class="h-5 w-5 shrink-0"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3 12a9 9 0 1 1 3 6.7M3 4v8h8"/>
-                      <path d="M12 7v5l3 2"/>
-                    </svg>
-
-                  }
-
-                }
-
-                <span class="whitespace-nowrap">
-                  {{ tab }}
-                </span>
-
-              </button>
-
-            }
-
-          </nav>
-
-
-          <!-- MODEL SUMMARY -->
-
-          <div
-            class="hidden space-y-4 border-t border-slate-100
-                   bg-slate-50/70 px-5 py-5 lg:block"
-          >
-
-            <div>
-
-              <p class="text-[11px] font-medium text-slate-500">
-                Storage Strategy
-              </p>
-
-              <span
-                class="mt-2 inline-flex rounded-md border
-                       px-2.5 py-1 text-xs font-semibold"
-                [class]="
-                  model.strategy === 'strict'
-                    ? 'border-sky-200 bg-sky-50 text-sky-700'
-                    : model.strategy === 'jsonb'
-                      ? 'border-purple-200 bg-purple-50 text-purple-700'
-                      : 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                "
-              >
-
-                {{ model.strategy === 'jsonb'
-                  ? 'JSONB'
-                  : model.strategy === 'strict'
-                    ? 'Strict'
-                    : 'Hybrid' }}
-
-              </span>
-
-            </div>
-
-            <div class="flex items-center justify-between">
-
-              <span class="text-xs text-slate-500">
-                Active fields
-              </span>
-
-              <span class="text-sm font-semibold text-slate-800">
-                {{ activeFields.length }}
-              </span>
-
-            </div>
-
-            <div class="flex items-center justify-between">
-
-              <span class="text-xs text-slate-500">
-                Relationships
-              </span>
-
-              <span class="text-sm font-semibold text-slate-800">
-                {{ model.relationships.length }}
-              </span>
-
-            </div>
-
-          </div>
-
-        </aside>
-
-
-        <!-- ======================================== -->
-        <!-- MAIN DESIGNER PANEL                      -->
-        <!-- ======================================== -->
-
-        <section
-          class="min-h-135 min-w-0 overflow-hidden
-                 rounded-xl border border-slate-200
-                 bg-white shadow-sm"
-        >
-
-          @switch (activeTab) {
-
-
-            <!-- ==================================== -->
-            <!-- GENERAL SETTINGS                     -->
-            <!-- ==================================== -->
-
-            @case ('General') {
-
-              <div class="border-b border-slate-200 px-6 py-5">
-
-                <h2 class="text-lg font-bold tracking-tight">
-                  General Settings
-                </h2>
-
-                <p class="mt-1.5 text-sm text-slate-500">
-                  Define the model identity and storage configuration.
-                </p>
-
-              </div>
-
-              <div class="space-y-8 p-5 sm:p-7">
-
-
-                <!-- MODEL DETAILS -->
-
-                <div>
-
-                  <h3 class="mb-5 text-sm font-semibold text-slate-800">
-                    Model Information
-                  </h3>
-
-                  <div class="grid gap-5 md:grid-cols-2">
-
-                    <!-- MODEL NAME -->
-
-                    <label class="flex min-w-0 flex-col gap-2">
-
-                      <span class="text-sm font-medium text-slate-700">
-
-                        Model Name
-
-                        <span class="text-red-500">*</span>
-
-                      </span>
-
-                      <input
-                        [ngModel]="model.name"
-                        (ngModelChange)="changeModelName($event)"
-                        placeholder="Product Master"
-                        class="w-full rounded-lg border
-                               border-slate-200 bg-white
-                               px-3.5 py-3 text-sm text-slate-800
-                               outline-none transition
-                               placeholder:text-slate-400
-                               focus:border-blue-400
-                               focus:ring-3 focus:ring-blue-100"
-                      />
-
-                    </label>
-
-
-                    <!-- MODEL KEY -->
-
-                    <label class="flex min-w-0 flex-col gap-2">
-
-                      <span class="text-sm font-medium text-slate-700">
-
-                        Model Key
-
-                        <span class="text-red-500">*</span>
-
-                      </span>
-
-                      <input
-                        [(ngModel)]="model.key"
-                        [disabled]="model.versions.length > 0"
-                        placeholder="products"
-                        class="w-full rounded-lg border
-                               border-slate-200 bg-white
-                               px-3.5 py-3 font-mono text-sm
-                               text-slate-800 outline-none
-                               transition placeholder:text-slate-400
-                               focus:border-blue-400
-                               focus:ring-3 focus:ring-blue-100
-                               disabled:cursor-not-allowed
-                               disabled:bg-slate-100
-                               disabled:text-slate-500"
-                      />
-
-                      <span class="text-xs text-slate-500">
-                        Unique technical identifier of the model.
-                      </span>
-
-                    </label>
-
-
-                    <!-- DESCRIPTION -->
-
-                    <label class="flex flex-col gap-2 md:col-span-2">
-
-                      <span class="text-sm font-medium text-slate-700">
-                        Description
-                      </span>
-
-                      <textarea
-                        [(ngModel)]="model.description"
-                        rows="4"
-                        placeholder="Describe the purpose of this data model..."
-                        class="w-full resize-y rounded-lg
-                               border border-slate-200 bg-white
-                               px-3.5 py-3 text-sm text-slate-800
-                               outline-none transition
-                               placeholder:text-slate-400
-                               focus:border-blue-400
-                               focus:ring-3 focus:ring-blue-100"
-                      ></textarea>
-
-                    </label>
-
-                  </div>
-
-                </div>
-
-
-                <div class="border-t border-slate-100"></div>
-
-
-                <!-- ================================= -->
-                <!-- STORAGE STRATEGY SELECTION        -->
-                <!-- ================================= -->
-
-                <div>
-
-                  <h3 class="text-sm font-semibold text-slate-800">
-                    Storage Strategy
-                  </h3>
-
-                  <p class="mb-5 mt-1.5 text-xs text-slate-500">
-                    Choose how the model's business data will be stored.
-                  </p>
-
-                  <div class="grid gap-4 xl:grid-cols-3">
-
-                    @for (strategy of [
-                      {
-                        key: 'strict',
-                        name: 'Strict Schema',
-                        description: 'Structured data stored using defined physical PostgreSQL columns.',
-                        iconClass: 'bg-sky-50 text-sky-600'
-                      },
-                      {
-                        key: 'jsonb',
-                        name: 'Dynamic Schema',
-                        description: 'Flexible business attributes stored using JSONB.',
-                        iconClass: 'bg-purple-50 text-purple-600'
-                      },
-                      {
-                        key: 'hybrid',
-                        name: 'Hybrid Schema',
-                        description: 'Combine physical database columns with flexible JSONB attributes.',
-                        iconClass: 'bg-indigo-50 text-indigo-600'
-                      }
-                    ]; track strategy.key) {
-
-                      <button
-                        type="button"
-                        [disabled]="model.versions.length > 0"
-                        (click)="changeStorage($any(strategy.key))"
-                        [attr.aria-pressed]="model.strategy === strategy.key"
-                        class="relative flex cursor-pointer flex-col
-                               items-start rounded-xl border p-5
-                               text-left transition-all duration-150
-                               disabled:cursor-not-allowed"
-                        [class]="model.strategy === strategy.key
-                          ? 'border-blue-500 bg-blue-50/50 ring-1 ring-blue-500'
-                          : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50'"
-                      >
-
-                        <div
-                          class="mb-4 flex w-full items-center
-                                 justify-between gap-3"
-                        >
-
-                          <div
-                            class="flex h-11 w-11 items-center
-                                   justify-center rounded-xl"
-                            [class]="strategy.iconClass"
-                          >
-
-                            @switch (strategy.key) {
-
-                              @case ('strict') {
-
-                                <svg
-                                  class="h-6 w-6"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  stroke-width="1.7"
-                                  stroke-linecap="round"
-                                  aria-hidden="true"
-                                >
-                                  <rect x="3" y="3" width="18" height="18" rx="3"/>
-                                  <path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>
-                                </svg>
-
-                              }
-
-                              @case ('jsonb') {
-
-                                <svg
-                                  class="h-6 w-6"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  stroke-width="1.7"
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <path d="M9 3H7a2 2 0 0 0-2 2v4l-3 3 3 3v4a2 2 0 0 0 2 2h2M15 3h2a2 2 0 0 1 2 2v4l3 3-3 3v4a2 2 0 0 1-2 2h-2"/>
-                                </svg>
-
-                              }
-
-                              @case ('hybrid') {
-
-                                <svg
-                                  class="h-6 w-6"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  stroke-width="1.7"
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <path d="m12 3 9 5-9 5-9-5 9-5z"/>
-                                  <path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>
-                                </svg>
-
-                              }
-
-                            }
-
-                          </div>
-
-
-                          <!-- SELECTION INDICATOR -->
-
-                          <div
-                            class="flex h-5 w-5 items-center
-                                   justify-center rounded-full border"
-                            [class]="model.strategy === strategy.key
-                              ? 'border-blue-600 bg-blue-600'
-                              : 'border-slate-300 bg-white'"
-                          >
-
-                            @if (model.strategy === strategy.key) {
-
-                              <svg
-                                class="h-3 w-3 text-white"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="3"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="m5 12 4 4L19 6"/>
-                              </svg>
-
-                            }
-
-                          </div>
-
-                        </div>
-
-                        <p class="font-semibold text-slate-800">
-                          {{ strategy.name }}
-                        </p>
-
-                        <p
-                          class="mt-2 text-xs leading-relaxed
-                                 text-slate-500"
-                        >
-                          {{ strategy.description }}
-                        </p>
-
-                      </button>
-
-                    }
-
-                  </div>
-
-
-                  @if (model.versions.length > 0) {
-
-                    <div
-                      class="mt-4 flex items-start gap-2.5
-                             rounded-lg border border-slate-200
-                             bg-slate-50 p-3 text-xs text-slate-500"
-                    >
-
-                      <svg
-                        class="h-4 w-4 shrink-0"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                      >
-                        <rect x="5" y="10" width="14" height="11" rx="2"/>
-                        <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-                      </svg>
-
-                      Model key and storage strategy are locked
-                      after the first publication.
-
-                    </div>
-
-                  }
-
-                </div>
-
-              </div>
-
-            }
-
-
-            <!-- ==================================== -->
-            <!-- FIELD DESIGNER                       -->
-            <!-- ==================================== -->
-
-            @case ('Fields') {
-
-              <div
-                class="flex flex-wrap items-center
-                       justify-between gap-4
-                       border-b border-slate-200 px-6 py-5"
-              >
-
-                <div>
-
-                  <h2 class="text-lg font-bold tracking-tight">
-                    Model Fields
-                  </h2>
-
-                  <p class="mt-1.5 text-sm text-slate-500">
-                    Configure field definitions, data types and storage.
-                  </p>
-
-                </div>
-
-                <button
-                  type="button"
-                  (click)="addField()"
-                  class="inline-flex cursor-pointer items-center
-                         gap-2 rounded-lg bg-blue-600
-                         px-4 py-2.5 text-sm font-semibold
-                         text-white transition hover:bg-blue-700"
-                >
-
-                  <svg
-                    class="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 5v14M5 12h14"/>
-                  </svg>
-
-                  Add Field
-
-                </button>
-
-              </div>
-
-
-              <div class="px-6 py-4">
-
-                <div class="flex flex-wrap items-center gap-2">
-
-                  <span
-                    class="rounded-md bg-slate-100 px-2.5 py-1
-                           text-xs font-medium text-slate-600"
-                  >
-                    {{ model.fields.length }} Total Fields
-                  </span>
-
-                  <span
-                    class="rounded-md bg-emerald-50 px-2.5 py-1
-                           text-xs font-medium text-emerald-700"
-                  >
-                    {{ activeFields.length }} Active
-                  </span>
-
-                  <span
-                    class="rounded-md bg-amber-50 px-2.5 py-1
-                           text-xs font-medium text-amber-700"
-                  >
-                    {{ model.fields.length - activeFields.length }}
-                    Deprecated
-                  </span>
-
-                </div>
-
-              </div>
-
-
-              <!-- FIELD TABLE -->
-
-              <div class="overflow-x-auto">
-
-                <table
-                  class="w-full min-w-200
-                         border-collapse text-left text-sm"
-                >
-
-                  <thead
-                    class="border-y border-slate-200
-                           bg-slate-50 text-[11px]
-                           font-semibold uppercase
-                           tracking-wider text-slate-500"
-                  >
-
-                    <tr>
-                      <th scope="col" class="px-5 py-4">Label</th>
-                      <th scope="col" class="px-3 py-4">Field Key</th>
-                      <th scope="col" class="px-3 py-4">Data Type</th>
-                      <th scope="col" class="px-3 py-4">Storage</th>
-                      <th scope="col" class="px-5 py-4 text-right">
-                        Actions
-                      </th>
-                    </tr>
-
-                  </thead>
-
-                  <tbody class="divide-y divide-slate-100">
-
-                    @for (field of model.fields; track field.id) {
-
-                      <tr
-                        class="transition-colors hover:bg-slate-50"
-                        [class.bg-slate-50]="field.deprecated"
-                      >
-
-                        <!-- FIELD LABEL -->
-
-                        <td class="px-5 py-3.5">
-
-                          <input
-                            aria-label="Field label"
-                            [(ngModel)]="field.label"
-                            [disabled]="field.system || field.deprecated"
-                            placeholder="Field label"
-                            class="w-full min-w-28 rounded-md
-                                   border border-slate-200
-                                   bg-white px-3 py-2.5
-                                   text-xs text-slate-800
-                                   outline-none transition
-                                   placeholder:text-slate-400
-                                   focus:border-blue-400
-                                   focus:ring-2 focus:ring-blue-100
-                                   disabled:cursor-not-allowed
-                                   disabled:bg-slate-100
-                                   disabled:text-slate-500"
-                          />
-
-                        </td>
-
-
-                        <!-- FIELD KEY -->
-
-                        <td class="px-3 py-3.5">
-
-                          <input
-                            aria-label="Field key"
-                            [(ngModel)]="field.key"
-                            [disabled]="isLocked(field) || field.deprecated"
-                            placeholder="field_key"
-                            class="w-full min-w-28 rounded-md
-                                   border border-slate-200
-                                   bg-white px-3 py-2.5 font-mono
-                                   text-xs text-slate-800
-                                   outline-none transition
-                                   placeholder:text-slate-400
-                                   focus:border-blue-400
-                                   focus:ring-2 focus:ring-blue-100
-                                   disabled:cursor-not-allowed
-                                   disabled:bg-slate-100
-                                   disabled:text-slate-500"
-                          />
-
-                        </td>
-
-
-                        <!-- DATA TYPE -->
-
-                        <td class="px-3 py-3.5">
-
-                          <select
-                            aria-label="Data type"
-                            [(ngModel)]="field.type"
-                            [disabled]="isLocked(field) || field.deprecated"
-                            class="w-full min-w-24 cursor-pointer
-                                   rounded-md border border-slate-200
-                                   bg-white px-3 py-2.5
-                                   text-xs text-slate-700
-                                   outline-none transition
-                                   focus:border-blue-400
-                                   focus:ring-2 focus:ring-blue-100
-                                   disabled:cursor-not-allowed
-                                   disabled:bg-slate-100
-                                   disabled:text-slate-500"
-                          >
-
-                            @for (type of fieldTypes; track type) {
-
-                              <option [value]="type">
-                                {{ type }}
-                              </option>
-
-                            }
-
-                          </select>
-
-                        </td>
-
-
-                        <!-- STORAGE -->
-
-                        <td class="px-3 py-3.5">
-
-                          <select
-                            aria-label="Field storage"
-                            [(ngModel)]="field.storage"
-                            [disabled]="
-                              isLocked(field) ||
-                              field.deprecated ||
-                              model.strategy !== 'hybrid'
-                            "
-                            class="w-full min-w-24 cursor-pointer
-                                   rounded-md border border-slate-200
-                                   bg-white px-3 py-2.5
-                                   text-xs text-slate-700
-                                   outline-none transition
-                                   focus:border-blue-400
-                                   focus:ring-2 focus:ring-blue-100
-                                   disabled:cursor-not-allowed
-                                   disabled:bg-slate-100
-                                   disabled:text-slate-500"
-                          >
-
-                            <option value="column">Column</option>
-                            <option value="jsonb">JSONB</option>
-
-                          </select>
-
-                        </td>
-
-
-                        <!-- FIELD ACTIONS -->
-
-                        <td class="px-5 py-3.5">
-
-                          <div class="flex justify-end">
-
-                            @if (field.system) {
-
-                              <span
-                                class="inline-flex items-center
-                                       gap-1.5 whitespace-nowrap
-                                       rounded-md bg-blue-50 px-2.5
-                                       py-1.5 text-[11px]
-                                       font-semibold text-blue-700"
-                              >
-
-                                <svg
-                                  class="h-3 w-3"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  stroke-width="1.8"
-                                  stroke-linecap="round"
-                                  aria-hidden="true"
-                                >
-                                  <rect x="5" y="10" width="14" height="11" rx="2"/>
-                                  <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-                                </svg>
-
-                                {{ field.primaryKey ? 'PK' : 'System' }}
-
-                              </span>
-
-                            } @else if (field.deprecated) {
-
-                              <div
-                                class="flex flex-col
-                                       items-end gap-1.5"
-                              >
-
-                                <span
-                                  class="rounded-full bg-amber-50
-                                         px-2 py-1 text-[10px]
-                                         font-semibold text-amber-700"
-                                >
-                                  Deprecated
-                                </span>
-
-                                <button
-                                  type="button"
-                                  (click)="field.deprecated = false"
-                                  class="cursor-pointer rounded-md
-                                         border border-emerald-200
-                                         bg-white px-2.5 py-1.5
-                                         text-xs font-medium
-                                         text-emerald-600 transition
-                                         hover:bg-emerald-50"
-                                >
-                                  Restore
-                                </button>
-
-                              </div>
-
-                            } @else {
-
-                              <button
-                                type="button"
-                                (click)="removeField(field)"
-                                class="cursor-pointer whitespace-nowrap
-                                       rounded-md border px-2.5 py-1.5
-                                       text-xs font-medium transition"
-                                [class]="isLocked(field)
-                                  ? 'border-amber-200 text-amber-700 hover:bg-amber-50'
-                                  : 'border-red-200 text-red-600 hover:bg-red-50'"
-                              >
-
-                                {{ isLocked(field)
-                                  ? 'Deprecate'
-                                  : 'Remove' }}
-
-                              </button>
-
-                            }
-
-                          </div>
-
-                        </td>
-
-                      </tr>
-
-                    }
-
-                  </tbody>
-
-                </table>
-
-              </div>
-
-              <div
-                class="border-t border-slate-100
-                       bg-slate-50/60 px-6 py-4
-                       text-xs leading-relaxed text-slate-500"
-              >
-                Published field definitions are protected.
-                Deprecating a published field preserves its
-                historical definition.
-              </div>
-
-            }
-
-
-            <!-- ==================================== -->
-            <!-- RELATIONSHIPS                        -->
-            <!-- ==================================== -->
-
-            @case ('Relationships') {
-
-              <div
-                class="flex flex-wrap items-center
-                       justify-between gap-4
-                       border-b border-slate-200 px-6 py-5"
-              >
-
-                <div>
-
-                  <h2 class="text-lg font-bold tracking-tight">
-                    Relationships
-                  </h2>
-
-                  <p class="mt-1.5 text-sm text-slate-500">
-                    Establish connections between business data models.
-                  </p>
-
-                </div>
-
-                <button
-                  type="button"
-                  (click)="addRelationship()"
-                  class="inline-flex cursor-pointer
-                         items-center gap-2 rounded-lg
-                         bg-blue-600 px-4 py-2.5
-                         text-sm font-semibold text-white
-                         transition hover:bg-blue-700"
-                >
-
-                  <svg
-                    class="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 5v14M5 12h14"/>
-                  </svg>
-
-                  Add Relationship
-
-                </button>
-
-              </div>
-
-
-              <div class="space-y-4 p-5 sm:p-6">
-
-                @for (
-                  relationship of model.relationships;
-                  track relationship.id;
-                  let i = $index
-                ) {
-
-                  <div
-                    class="overflow-hidden rounded-xl
-                           border border-slate-200"
-                  >
-
-                    <!-- RELATIONSHIP CARD HEADER -->
-
-                    <div
-                      class="flex items-center justify-between
-                             gap-3 border-b border-slate-200
-                             bg-slate-50 px-4 py-3"
-                    >
-
-                      <div class="flex items-center gap-3">
-
-                        <div
-                          class="flex h-9 w-9 items-center
-                                 justify-center rounded-lg
-                                 bg-blue-100 text-blue-600"
-                        >
-
-                          <svg
-                            class="h-5 w-5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.7"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                          >
-                            <rect x="3" y="3" width="7" height="7" rx="1"/>
-                            <rect x="14" y="14" width="7" height="7" rx="1"/>
-                            <path d="M10 6.5h7.5V14"/>
-                          </svg>
-
-                        </div>
-
-                        <span class="text-sm font-semibold text-slate-700">
-                          Relationship {{ i + 1 }}
-                        </span>
-
-                      </div>
-
-                      <button
-                        type="button"
-                        (click)="removeRelationship(relationship.id)"
-                        class="inline-flex cursor-pointer
-                               items-center gap-1.5 rounded-md
-                               px-2.5 py-1.5 text-xs
-                               font-medium text-red-600
-                               transition hover:bg-red-50"
-                      >
-
-                        <svg
-                          class="h-4 w-4"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.7"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>
-                        </svg>
-
-                        Remove
-
-                      </button>
-
-                    </div>
-
-
-                    <!-- RELATIONSHIP CONFIGURATION -->
-
-                    <div class="grid gap-5 p-5 md:grid-cols-3">
-
-                      <!-- SOURCE FIELD -->
-
-                      <label class="flex min-w-0 flex-col gap-2">
-
-                        <span class="text-sm font-medium text-slate-700">
-                          Source Field
-                        </span>
-
-                        <select
-                          [(ngModel)]="relationship.fieldId"
-                          class="w-full cursor-pointer rounded-lg
-                                 border border-slate-200
-                                 bg-white px-3 py-3 text-sm
-                                 text-slate-700 outline-none
-                                 focus:border-blue-400
-                                 focus:ring-3 focus:ring-blue-100"
-                        >
-
-                          <option value="">Select Field</option>
-
-                          @for (field of activeFields; track field.id) {
-
-                            @if (!field.system && field.type === 'uuid') {
-
-                              <option [value]="field.id">
-                                {{ field.label }}
-                              </option>
-
-                            }
-
-                          }
-
-                        </select>
-
-                        <span class="text-xs text-slate-400">
-                          Select a UUID field.
-                        </span>
-
-                      </label>
-
-
-                      <!-- TARGET MODEL -->
-
-                      <label class="flex min-w-0 flex-col gap-2">
-
-                        <span class="text-sm font-medium text-slate-700">
-                          Target Model
-                        </span>
-
-                        <select
-                          [(ngModel)]="relationship.targetModelId"
-                          class="w-full cursor-pointer rounded-lg
-                                 border border-slate-200
-                                 bg-white px-3 py-3 text-sm
-                                 text-slate-700 outline-none
-                                 focus:border-blue-400
-                                 focus:ring-3 focus:ring-blue-100"
-                        >
-
-                          <option value="">Select Model</option>
-
-                          @for (
-                            target of relationshipModels;
-                            track target.id
-                          ) {
-
-                            <option [value]="target.id">
-                              {{ target.name }}
-                            </option>
-
-                          }
-
-                        </select>
-
-                        <span class="text-xs text-slate-400">
-                          Reference a published model.
-                        </span>
-
-                      </label>
-
-
-                      <!-- RELATIONSHIP TYPE -->
-
-                      <label class="flex min-w-0 flex-col gap-2">
-
-                        <span class="text-sm font-medium text-slate-700">
-                          Relationship Type
-                        </span>
-
-                        <select
-                          [(ngModel)]="relationship.type"
-                          class="w-full cursor-pointer rounded-lg
-                                 border border-slate-200
-                                 bg-white px-3 py-3 text-sm
-                                 text-slate-700 outline-none
-                                 focus:border-blue-400
-                                 focus:ring-3 focus:ring-blue-100"
-                        >
-
-                          <option value="many-to-one">
-                            Many to One
-                          </option>
-
-                          <option value="one-to-one">
-                            One to One
-                          </option>
-
-                        </select>
-
-                        <span class="text-xs text-slate-400">
-                          Define relationship cardinality.
-                        </span>
-
-                      </label>
-
-                    </div>
-
-                  </div>
-
-                } @empty {
-
-                  <div
-                    class="flex flex-col items-center
-                           justify-center rounded-xl border
-                           border-dashed border-slate-300
-                           bg-slate-50/40 px-6 py-16 text-center"
-                  >
-
-                    <div
-                      class="mb-4 flex h-16 w-16 items-center
-                             justify-center rounded-2xl
-                             bg-blue-50 text-blue-500"
-                    >
-
-                      <svg
-                        class="h-8 w-8"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <rect x="3" y="3" width="7" height="7" rx="1"/>
-                        <rect x="14" y="14" width="7" height="7" rx="1"/>
-                        <path d="M10 6.5h7.5V14"/>
-                      </svg>
-
-                    </div>
-
-                    <h3 class="font-semibold text-slate-800">
-                      No relationships configured
-                    </h3>
-
-                    <p class="mt-2 max-w-sm text-sm text-slate-500">
-                      Connect this model to other data models
-                      by configuring a foreign key relationship.
-                    </p>
-
-                    <button
-                      type="button"
-                      (click)="addRelationship()"
-                      class="mt-5 cursor-pointer rounded-lg
-                             bg-blue-600 px-4 py-2.5
-                             text-sm font-semibold text-white
-                             transition hover:bg-blue-700"
-                    >
-                      + Add Relationship
-                    </button>
-
-                  </div>
-
-                }
-
-              </div>
-
-            }
-
-
-            <!-- ==================================== -->
-            <!-- FIELD CONSTRAINTS                    -->
-            <!-- ==================================== -->
-
-            @case ('Constraints') {
-
-              <div class="border-b border-slate-200 px-6 py-5">
-
-                <h2 class="text-lg font-bold tracking-tight">
-                  Field Constraints
-                </h2>
-
-                <p class="mt-1.5 text-sm text-slate-500">
-                  Configure rules and restrictions for stored data.
-                </p>
-
-              </div>
-
-
-              <!-- CONSTRAINT EXPLANATIONS -->
-
-              <div class="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
-
-                @for (constraint of [
-                  {
-                    name: 'Primary Key',
-                    description: 'Uniquely identifies each record.',
-                    short: 'PK',
-                    classes: 'bg-blue-50 text-blue-600'
-                  },
-                  {
-                    name: 'Required',
-                    description: 'A value must be provided.',
-                    short: '*',
-                    classes: 'bg-amber-50 text-amber-600'
-                  },
-                  {
-                    name: 'Unique',
-                    description: 'Prevents duplicate field values.',
-                    short: 'UQ',
-                    classes: 'bg-purple-50 text-purple-600'
-                  }
-                ]; track constraint.name) {
-
-                  <div
-                    class="flex items-start gap-3
-                           rounded-xl border border-slate-200
-                           p-4"
-                  >
-
-                    <span
-                      class="flex h-9 w-9 shrink-0 items-center
-                             justify-center rounded-lg
-                             text-xs font-bold"
-                      [class]="constraint.classes"
-                    >
-
-                      {{ constraint.short }}
-
-                    </span>
-
-                    <div>
-
-                      <p class="text-sm font-semibold text-slate-700">
-                        {{ constraint.name }}
-                      </p>
-
-                      <p class="mt-1 text-xs leading-relaxed text-slate-500">
-                        {{ constraint.description }}
-                      </p>
-
-                    </div>
-
-                  </div>
-
-                }
-
-              </div>
-
-
-              <!-- CONSTRAINT TABLE -->
-
-              <div class="overflow-x-auto">
-
-                <table
-                  class="w-full min-w-130
-                         border-collapse text-left text-sm"
-                >
-
-                  <thead
-                    class="border-y border-slate-200 bg-slate-50
-                           text-[11px] uppercase tracking-wider
-                           text-slate-500"
-                  >
-
-                    <tr>
-
-                      <th scope="col" class="px-6 py-4">
-                        Field
-                      </th>
-
-                      <th scope="col" class="px-4 py-4 text-center">
-                        Primary Key
-                      </th>
-
-                      <th scope="col" class="px-4 py-4 text-center">
-                        Required
-                      </th>
-
-                      <th scope="col" class="px-6 py-4 text-center">
-                        Unique
-                      </th>
-
-                    </tr>
-
-                  </thead>
-
-                  <tbody class="divide-y divide-slate-100">
-
-                    @for (field of activeFields; track field.id) {
-
-                      <tr class="transition hover:bg-slate-50">
-
-                        <td class="px-6 py-4">
-
-                          <p class="font-semibold text-slate-800">
-
-                            {{ field.label || 'Unnamed Field' }}
-
-                          </p>
-
-                          <p class="mt-1 font-mono text-xs text-slate-500">
-
-                            {{ field.key }}
-
-                          </p>
-
-                        </td>
-
-
-                        <!-- PRIMARY KEY -->
-
-                        <td class="px-4 py-4 text-center">
-
-                          @if (field.primaryKey) {
-
-                            <span
-                              class="inline-flex rounded-md
-                                     bg-blue-50 px-2.5 py-1
-                                     text-xs font-semibold
-                                     text-blue-600"
-                            >
-                              PK
-                            </span>
-
-                          } @else {
-
-                            <span class="text-slate-300">—</span>
-
-                          }
-
-                        </td>
-
-
-                        <!-- REQUIRED -->
-
-                        <td class="px-4 py-4 text-center">
-
-                          <input
-                            type="checkbox"
-                            [attr.aria-label]="'Required ' + field.key"
-                            [(ngModel)]="field.required"
-                            [disabled]="field.system"
-                            class="h-4.5 w-4.5 cursor-pointer
-                                   rounded accent-blue-600
-                                   disabled:cursor-not-allowed
-                                   disabled:opacity-50"
-                          />
-
-                        </td>
-
-
-                        <!-- UNIQUE -->
-
-                        <td class="px-6 py-4 text-center">
-
-                          <input
-                            type="checkbox"
-                            [attr.aria-label]="'Unique ' + field.key"
-                            [(ngModel)]="field.unique"
-                            [disabled]="field.system"
-                            class="h-4.5 w-4.5 cursor-pointer
-                                   rounded accent-blue-600
-                                   disabled:cursor-not-allowed
-                                   disabled:opacity-50"
-                          />
-
-                        </td>
-
-                      </tr>
-
-                    }
-
-                  </tbody>
-
-                </table>
-
-              </div>
-
-              <div
-                class="border-t border-slate-100
-                       bg-slate-50/60 px-6 py-4
-                       text-xs leading-relaxed text-slate-500"
-              >
-                Changes to constraints on published models
-                are validated before publishing.
-              </div>
-
-            }
-
-
-            <!-- ==================================== -->
-            <!-- INDEX CONFIGURATION                  -->
-            <!-- ==================================== -->
-
-            @case ('Indexes') {
-
-              <div class="border-b border-slate-200 px-6 py-5">
-
-                <h2 class="text-lg font-bold tracking-tight">
-                  Index Configuration
-                </h2>
-
-                <p class="mt-1.5 text-sm text-slate-500">
-                  Identify fields frequently used for filtering and searching.
-                </p>
-
-              </div>
-
-
-              <div class="p-5 sm:p-6">
-
-                <!-- INFORMATION PANEL -->
-
-                <div
-                  class="mb-6 flex items-start gap-3
-                         rounded-xl border border-blue-100
-                         bg-blue-50/70 p-4"
-                >
-
-                  <div
-                    class="flex h-9 w-9 shrink-0 items-center
-                           justify-center rounded-lg
-                           bg-blue-100 text-blue-600"
-                  >
-
-                    <svg
-                      class="h-5 w-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m13 2-9 12h7l-1 8 10-12h-8z"/>
-                    </svg>
-
-                  </div>
-
-                  <div>
-
-                    <p class="text-sm font-semibold text-blue-800">
-                      Query Performance
-                    </p>
-
-                    <p class="mt-1 text-xs leading-relaxed text-blue-700">
-                      Configure fields that may benefit from
-                      database indexing. Indexes can improve query
-                      performance but require additional storage
-                      and maintenance.
-                    </p>
-
-                  </div>
-
-                </div>
-
-
-                <!-- INDEX FIELD LIST -->
-
-                <div
-                  class="overflow-hidden rounded-xl
-                         border border-slate-200"
-                >
-
-                  <div
-                    class="flex items-center justify-between
-                           border-b border-slate-200
-                           bg-slate-50 px-5 py-3
-                           text-xs font-semibold uppercase
-                           tracking-wide text-slate-500"
-                  >
-
-                    <span>Model Field</span>
-                    <span>Index Enabled</span>
-
-                  </div>
-
-                  <div class="divide-y divide-slate-100">
-
-                    @for (field of activeFields; track field.id) {
-
-                      <label
-                        class="flex items-center
-                               justify-between gap-4
-                               px-5 py-4 transition
-                               hover:bg-slate-50"
-                      >
-
-                        <div class="flex min-w-0 items-center gap-3">
-
-                          <div
-                            class="flex h-9 w-9 shrink-0
-                                   items-center justify-center
-                                   rounded-lg bg-slate-100
-                                   text-slate-500"
-                          >
-
-                            <svg
-                              class="h-4 w-4"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              stroke-width="1.7"
-                              stroke-linecap="round"
-                              aria-hidden="true"
-                            >
-                              <path d="m13 2-9 12h7l-1 8 10-12h-8z"/>
-                            </svg>
-
-                          </div>
-
-                          <div class="min-w-0">
-
-                            <p class="text-sm font-semibold text-slate-800">
-
-                              {{ field.label || 'Unnamed Field' }}
-
-                            </p>
-
-                            <p
-                              class="mt-1 font-mono text-[11px]
-                                     text-slate-500 wrap-anywhere"
-                            >
-
-                              {{ field.key }} · {{ field.storage }}
-
-                            </p>
-
-                          </div>
-
-                        </div>
-
-
-                        <!-- TAILWIND TOGGLE SWITCH -->
-
-                        <div class="flex shrink-0 items-center gap-2">
-
-                          <span
-                            class="hidden text-xs sm:inline"
-                            [class]="field.indexed
-                              ? 'text-emerald-600'
-                              : 'text-slate-400'"
-                          >
-
-                            {{ field.indexed ? 'Enabled' : 'Disabled' }}
-
-                          </span>
-
-                          <div class="relative">
-
-                            <input
-                              type="checkbox"
-                              [(ngModel)]="field.indexed"
-                              [disabled]="field.system"
-                              [attr.aria-label]="'Index ' + field.key"
-                              class="peer sr-only"
-                            />
-
-                            <div
-                              class="h-6 w-11 cursor-pointer
-                                     rounded-full bg-slate-200
-                                     transition-colors
-                                     peer-checked:bg-blue-600
-                                     peer-focus-visible:ring-3
-                                     peer-focus-visible:ring-blue-200
-                                     peer-disabled:cursor-not-allowed
-                                     peer-disabled:opacity-50"
-                            ></div>
-
-                            <div
-                              class="pointer-events-none absolute
-                                     left-0.5 top-0.5 h-5 w-5
-                                     rounded-full bg-white shadow-sm
-                                     transition-transform
-                                     peer-checked:translate-x-5
-                                     peer-disabled:opacity-60"
-                            ></div>
-
-                          </div>
-
-                        </div>
-
-                      </label>
-
-                    }
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            }
-
-
-            <!-- ==================================== -->
-            <!-- VERSION HISTORY                      -->
-            <!-- ==================================== -->
-
-            @case ('Version History') {
-
-              <div
-                class="flex flex-wrap items-center
-                       justify-between gap-3
-                       border-b border-slate-200 px-6 py-5"
-              >
-
-                <div>
-
-                  <h2 class="text-lg font-bold tracking-tight">
-                    Version History
-                  </h2>
-
-                  <p class="mt-1.5 text-sm text-slate-500">
-                    Review previously published model definitions.
-                  </p>
-
-                </div>
-
-                <span
-                  class="rounded-md bg-blue-50 px-3 py-1.5
-                         text-xs font-semibold text-blue-700"
-                >
-
-                  {{ model.versions.length }}
-                  {{ model.versions.length === 1
-                    ? 'Version'
-                    : 'Versions' }}
-
-                </span>
-
-              </div>
-
-
-              <div class="space-y-5 p-5 sm:p-6">
-
-                <!-- VERSION LIST -->
-
-                @for (
-                  version of model.versions;
-                  track version.version
-                ) {
-
-                  <div
-                    class="flex flex-wrap items-center
-                           justify-between gap-4 rounded-xl
-                           border p-4 transition"
-                    [class]="selectedVersion?.version === version.version
-                      ? 'border-blue-300 bg-blue-50/50'
-                      : 'border-slate-200 bg-white hover:border-slate-300'"
-                  >
-
-                    <div class="flex min-w-0 items-center gap-4">
-
-                      <div
-                        class="flex h-12 w-12 shrink-0
-                               items-center justify-center
-                               rounded-xl bg-blue-50
-                               font-mono text-sm font-bold
-                               text-blue-600"
-                      >
-
-                        V{{ version.version }}
-
-                      </div>
-
-                      <div>
-
-                        <div class="flex flex-wrap items-center gap-2">
-
-                          <p class="text-sm font-bold text-slate-800">
-
-                            Version {{ version.version }}
-
-                          </p>
-
-                          @if (version.version === model.versions.length) {
-
-                            <span
-                              class="rounded-full bg-emerald-50
-                                     px-2 py-0.5 text-[10px]
-                                     font-semibold text-emerald-700"
-                            >
-                              Latest Published
-                            </span>
-
-                          }
-
-                        </div>
-
-                        <p class="mt-1 text-xs text-slate-500">
-
-                          {{ version.publishedAt | date:'medium' }}
-
-                        </p>
-
-                        <p class="mt-1 text-xs text-slate-400">
-
-                          {{ version.schema.fields.length }} fields
-
-                        </p>
-
-                      </div>
-
-                    </div>
-
-                    <button
-                      type="button"
-                      (click)="selectedVersion = version"
-                      class="inline-flex cursor-pointer
-                             items-center gap-2 rounded-lg
-                             border border-slate-200 bg-white
-                             px-3 py-2 text-xs font-semibold
-                             text-slate-600 transition
-                             hover:border-blue-200
-                             hover:bg-blue-50 hover:text-blue-600"
-                    >
-
-                      <svg
-                        class="h-4 w-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                      </svg>
-
-                      View Snapshot
-
-                    </button>
-
-                  </div>
-
-                } @empty {
-
-                  <div
-                    class="flex flex-col items-center
-                           justify-center rounded-xl border
-                           border-dashed border-slate-300
-                           bg-slate-50/40 px-6 py-16 text-center"
-                  >
-
-                    <div
-                      class="mb-4 flex h-16 w-16 items-center
-                             justify-center rounded-2xl
-                             bg-slate-100 text-slate-500"
-                    >
-
-                      <svg
-                        class="h-8 w-8"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M3 12a9 9 0 1 1 3 6.7M3 4v8h8"/>
-                        <path d="M12 7v5l3 2"/>
-                      </svg>
-
-                    </div>
-
-                    <h3 class="font-semibold text-slate-800">
-                      No published versions
-                    </h3>
-
-                    <p class="mt-2 text-sm text-slate-500">
-                      Published model snapshots will appear here.
-                    </p>
-
-                  </div>
-
-                }
-
-
-                <!-- ================================= -->
-                <!-- SELECTED VERSION SNAPSHOT         -->
-                <!-- ================================= -->
-
-                @if (selectedVersion; as snapshot) {
-
-                  <div
-                    class="overflow-hidden rounded-xl
-                           border border-slate-200"
-                  >
-
-                    <div
-                      class="flex flex-wrap items-center
-                             justify-between gap-3
-                             border-b border-blue-100
-                             bg-blue-50/70 px-5 py-4"
-                    >
-
-                      <div>
-
-                        <h3 class="text-sm font-bold text-slate-800">
-
-                          Version {{ snapshot.version }} Snapshot
-
-                        </h3>
-
-                        <p class="mt-1 text-xs text-slate-500">
-
-                          {{ snapshot.publishedAt | date:'medium' }}
-
-                        </p>
-
-                      </div>
-
-                      <span
-                        class="inline-flex items-center gap-1.5
-                               rounded-md border border-blue-200
-                               bg-white px-2.5 py-1.5
-                               text-[11px] font-semibold
-                               text-blue-600"
-                      >
-
-                        <svg
-                          class="h-3 w-3"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                          aria-hidden="true"
-                        >
-                          <rect x="5" y="10" width="14" height="11" rx="2"/>
-                          <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-                        </svg>
-
-                        Read Only
-
-                      </span>
-
-                    </div>
-
-                    <div class="overflow-x-auto">
-
-                      <table class="w-full min-w-125 text-left text-sm">
-
-                        <thead
-                          class="border-b border-slate-200
-                                 bg-slate-50 text-[11px]
-                                 uppercase tracking-wider
-                                 text-slate-500"
-                        >
-
-                          <tr>
-                            <th scope="col" class="px-5 py-3">Field</th>
-                            <th scope="col" class="px-4 py-3">Data Type</th>
-                            <th scope="col" class="px-4 py-3">Storage</th>
-                            <th scope="col" class="px-5 py-3">Status</th>
-                          </tr>
-
-                        </thead>
-
-                        <tbody class="divide-y divide-slate-100">
-
-                          @for (
-                            field of snapshot.schema.fields;
-                            track field.id
-                          ) {
-
-                            <tr class="transition hover:bg-slate-50">
-
-                              <td class="px-5 py-4">
-
-                                <p class="font-medium text-slate-800">
-
-                                  {{ field.label }}
-
-                                </p>
-
-                                <p class="mt-1 font-mono text-xs text-slate-500">
-
-                                  {{ field.key }}
-
-                                </p>
-
-                              </td>
-
-                              <td class="px-4 py-4">
-
-                                <span class="font-mono text-xs text-slate-600">
-
-                                  {{ field.type }}
-
-                                </span>
-
-                              </td>
-
-                              <td class="px-4 py-4">
-
-                                <span
-                                  class="rounded-md bg-slate-100
-                                         px-2 py-1 text-xs
-                                         text-slate-600"
-                                >
-
-                                  {{ field.storage }}
-
-                                </span>
-
-                              </td>
-
-                              <td class="px-5 py-4">
-
-                                <span
-                                  class="inline-flex items-center gap-1.5
-                                         rounded-full px-2.5 py-1
-                                         text-[11px] font-semibold"
-                                  [class]="field.deprecated
-                                    ? 'bg-amber-50 text-amber-700'
-                                    : 'bg-emerald-50 text-emerald-700'"
-                                >
-
-                                  <span
-                                    class="h-1.5 w-1.5
-                                           rounded-full bg-current"
-                                  ></span>
-
-                                  {{ field.deprecated
-                                    ? 'Deprecated'
-                                    : 'Active' }}
-
-                                </span>
-
-                              </td>
-
-                            </tr>
-
-                          }
-
-                        </tbody>
-
-                      </table>
-
-                    </div>
-
-                  </div>
-
-                }
-
-              </div>
-
-            }
-
-          }
-
-        </section>
+          ✕
+        </button>
 
       </div>
 
-    </main>
-
-  }
+    }
 
 
-  <!-- ============================================== -->
-  <!-- REVIEW AND PUBLISH DIALOG                      -->
-  <!-- ============================================== -->
+    <!-- MAIN WORKSPACE -->
 
-  @if (showReview) {
-
-    <div
-      class="fixed inset-0 z-50 flex items-center
-             justify-center bg-slate-900/45 p-4
-             backdrop-blur-[2px]"
+    <main
+      class="grid min-h-0 min-w-0 flex-1 grid-cols-1 content-start gap-2 overflow-y-auto p-2
+             lg:grid-cols-[180px_minmax(0,1fr)_300px]
+             lg:grid-rows-[minmax(0,1fr)]
+             lg:content-stretch lg:overflow-hidden
+             xl:grid-cols-[200px_minmax(0,1fr)_330px]
+             2xl:grid-cols-[220px_minmax(0,1fr)_350px]"
     >
 
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label="Review and publish model"
-        class="flex max-h-[90vh] w-full max-w-lg
-               flex-col overflow-hidden rounded-2xl
-               border border-slate-200 bg-white shadow-2xl"
-      >
 
-        <!-- DIALOG HEADER -->
+      <!-- ====================================== -->
+      <!-- LEFT PANEL — TABLE LIBRARY -->
+      <!-- ====================================== -->
 
-        <div
-          class="flex items-start justify-between
-                 gap-4 border-b border-slate-200 p-6"
-        >
+      <aside class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
 
-          <div class="flex items-center gap-3">
 
-            <div
-              class="flex h-12 w-12 shrink-0
-                     items-center justify-center
-                     rounded-xl bg-blue-50 text-blue-600"
-            >
+        <!-- LIBRARY HEADER -->
 
-              <svg
-                class="h-6 w-6"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.7"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <path d="M14 2v6h6m-12 6 3 3 5-5"/>
-              </svg>
+        <div class="shrink-0 border-b border-slate-200 p-3">
 
-            </div>
+          <div class="flex items-center justify-between">
 
-            <div>
+            <h2 class="text-sm font-bold">
+              Data Models
+            </h2>
 
-              <h2 class="text-lg font-bold tracking-tight">
-                Review &amp; Publish
-              </h2>
-
-              <p class="mt-1 text-xs text-slate-500">
-                Validate your data model configuration.
-              </p>
-
-            </div>
+            <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+              {{ workspaceModels.length }}
+            </span>
 
           </div>
 
           <button
             type="button"
-            (click)="showReview = false"
-            aria-label="Close dialog"
-            class="cursor-pointer rounded-lg p-2
-                   text-slate-400 transition
-                   hover:bg-slate-100 hover:text-slate-700"
+            (click)="createTable()"
+            class="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
           >
 
             <svg
-              class="h-5 w-5"
+              class="h-4 w-4"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              aria-hidden="true"
+              stroke-width="2"
             >
-              <path d="m6 6 12 12M18 6 6 18"/>
+              <path d="M12 5v14M5 12h14"/>
             </svg>
+
+            New Table
 
           </button>
 
         </div>
 
 
-        <!-- DIALOG CONTENT -->
+        <!-- TABLE SEARCH -->
 
-        <div class="overflow-y-auto p-6">
+        <div class="shrink-0 border-b border-slate-100 p-2.5">
 
-          <!-- MODEL SUMMARY -->
+          <div class="relative">
 
-          <div
-            class="rounded-xl border border-slate-200
-                   bg-slate-50/70 p-4"
-          >
+            <svg
+              class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m16 16 4 4"/>
+            </svg>
 
-            <div class="flex items-center justify-between gap-4">
+            <input
+              [(ngModel)]="search"
+              placeholder="Search tables..."
+              aria-label="Search tables"
+              class="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 py-2 pl-8 pr-2 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+            />
 
-              <span class="text-xs text-slate-500">
-                Data Model
-              </span>
+          </div>
 
-              <span class="text-right text-sm font-semibold text-slate-800">
+        </div>
 
-                {{ model.name || 'Untitled Model' }}
 
-              </span>
+        <!-- SCROLLABLE TABLE LIST -->
 
-            </div>
+        <div class="max-h-44 min-h-0 space-y-1 overflow-y-auto overscroll-contain p-2 lg:max-h-none lg:flex-1">
 
-            <div class="my-3 h-px bg-slate-200"></div>
+          @for (item of filteredModels; track item.id) {
 
-            <div class="grid grid-cols-2 gap-4">
+            <button
+              type="button"
+              draggable="true"
+              (dragstart)="startLibraryDrag($event, item.id)"
+              (click)="focusModel(item.id)"
+              class="flex w-full cursor-grab items-center gap-2 rounded-lg border p-2.5 text-left transition active:cursor-grabbing"
+              [class]="model.id === item.id
+                ? 'border-blue-200 bg-blue-50'
+                : 'border-transparent hover:bg-slate-50'"
+            >
 
-              <div>
+              <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-blue-100 text-blue-600">
 
-                <p class="text-xs text-slate-500">
-                  Active Fields
+                <svg
+                  class="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="3"/>
+                  <path d="M3 9h18M9 9v12M3 15h18"/>
+                </svg>
+
+              </div>
+
+              <div class="min-w-0 flex-1">
+
+                <p class="truncate text-xs font-semibold">
+                  {{ item.name || 'Untitled Model' }}
                 </p>
 
-                <p class="mt-1 text-lg font-bold text-slate-800">
-                  {{ activeFields.length }}
+                <p class="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                  {{ item.key || 'unconfigured' }}
                 </p>
 
               </div>
 
-              <div>
+              @if (isDirty(item)) {
 
-                <p class="text-xs text-slate-500">
+                <span
+                  title="Unsaved changes"
+                  class="h-2 w-2 shrink-0 rounded-full bg-amber-500"
+                ></span>
+
+              }
+
+            </button>
+
+          } @empty {
+
+            <p class="p-4 text-center text-xs text-slate-400">
+              No matching tables.
+            </p>
+
+          }
+
+        </div>
+
+
+        <!-- LIBRARY FOOTER -->
+
+        <div class="hidden shrink-0 items-center gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2.5 text-[10px] leading-relaxed text-slate-500 lg:flex">
+
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          >
+            <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
+          </svg>
+
+          Drag tables onto the canvas.
+
+        </div>
+
+      </aside>
+
+
+      <!-- ====================================== -->
+      <!-- CENTER PANEL — VISUAL CANVAS -->
+      <!-- ====================================== -->
+
+      <section class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+
+        <!-- CANVAS TOOLBAR -->
+
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-2.5 py-2">
+
+          <div class="flex flex-wrap items-center gap-1.5">
+
+            <button
+              type="button"
+              (click)="toggleConnectMode()"
+              [attr.aria-pressed]="connectMode"
+              class="flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition"
+              [class]="connectMode
+                ? 'border-blue-600 bg-blue-600 text-white'
+                : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+            >
+
+              <svg
+                class="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="14" width="7" height="7" rx="1"/>
+                <path d="M10 6.5h7.5V14"/>
+              </svg>
+
+              Connect
+
+            </button>
+
+            <button
+              type="button"
+              (click)="autoLayout()"
+              class="flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            >
+
+              <svg
+                class="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <rect x="14" y="14" width="7" height="7" rx="1"/>
+              </svg>
+
+              Auto Layout
+
+            </button>
+
+            <button
+              type="button"
+              (click)="toggleSnap()"
+              [attr.aria-pressed]="snapToGrid"
+              class="cursor-pointer rounded-md border px-2.5 py-1.5 text-xs font-medium"
+              [class]="snapToGrid
+                ? 'border-blue-200 bg-blue-50 text-blue-600'
+                : 'border-slate-200 text-slate-500 hover:bg-slate-50'"
+            >
+              Snap {{ snapToGrid ? 'On' : 'Off' }}
+            </button>
+
+          </div>
+
+
+          <!-- ZOOM CONTROLS -->
+
+          <div class="flex shrink-0 items-center overflow-hidden rounded-md border border-slate-200">
+
+            <button
+              type="button"
+              (click)="zoomOut()"
+              [disabled]="zoom <= 0.5"
+              aria-label="Zoom out"
+              class="cursor-pointer px-2.5 py-1.5 font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              −
+            </button>
+
+            <button
+              type="button"
+              (click)="resetZoom()"
+              aria-label="Reset zoom"
+              class="min-w-12 cursor-pointer border-x border-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              {{ zoomPercentage }}%
+            </button>
+
+            <button
+              type="button"
+              (click)="zoomIn()"
+              [disabled]="zoom >= 1.5"
+              aria-label="Zoom in"
+              class="cursor-pointer px-2.5 py-1.5 font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              +
+            </button>
+
+          </div>
+
+        </div>
+
+
+        <!-- CONNECTION INSTRUCTIONS -->
+
+        @if (connectMode) {
+
+          <div class="flex shrink-0 items-center justify-between gap-2 border-b border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700">
+
+            <div class="min-w-0">
+
+              @if (connectionSource) {
+
+                <p class="font-semibold">
+                  Step 2: Select Target Field
+                </p>
+
+                <p class="mt-0.5 text-[10px]">
+                  Compatible published keys are highlighted in green.
+                </p>
+
+              } @else {
+
+                <p class="font-semibold">
+                  Step 1: Select Source Field
+                </p>
+
+                <p class="mt-0.5 text-[10px]">
+                  Select an active non-system physical column.
+                </p>
+
+              }
+
+            </div>
+
+            <button
+              type="button"
+              (click)="toggleConnectMode()"
+              class="shrink-0 cursor-pointer rounded-md border border-blue-200 bg-white px-2.5 py-1.5 text-xs hover:bg-blue-100"
+            >
+              Cancel
+            </button>
+
+          </div>
+
+        }
+
+
+        <!-- CANVAS VIEWPORT -->
+
+        <div
+          #viewport
+          class="relative h-[55dvh] min-h-70 min-w-0 overflow-auto overscroll-contain bg-[#F8FAFC]
+                 lg:h-auto lg:min-h-0 lg:flex-1"
+        >
+
+          <div
+            class="relative overflow-hidden"
+            [style.width.px]="canvasWidth * zoom"
+            [style.height.px]="canvasHeight * zoom"
+          >
+
+            <div
+              #canvas
+              (dragover)="allowDrop($event)"
+              (drop)="dropOnCanvas($event, canvas)"
+              class="absolute left-0 top-0 origin-top-left bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] bg-size-[20px_20px]"
+              [style.width.px]="canvasWidth"
+              [style.height.px]="canvasHeight"
+              [style.transform]="'scale(' + zoom + ')'"
+            >
+
+
+              <!-- RELATIONSHIP LINES -->
+
+              <svg
+                class="pointer-events-none absolute inset-0 z-0 overflow-visible"
+                [attr.width]="canvasWidth"
+                [attr.height]="canvasHeight"
+              >
+
+                <defs>
+
+                  <marker
+                    id="relationship-arrow"
+                    markerWidth="8"
+                    markerHeight="8"
+                    refX="7"
+                    refY="3"
+                    orient="auto"
+                  >
+                    <path
+                      d="M0 0L7 3L0 6"
+                      fill="none"
+                      stroke="#64748B"
+                      stroke-width="1"
+                    />
+                  </marker>
+
+                </defs>
+
+                @for (line of relationshipLines; track line.id) {
+
+                  <path
+                    [attr.d]="line.path"
+                    [attr.stroke]="line.active
+                      ? '#2563EB'
+                      : '#94A3B8'"
+                    [attr.stroke-width]="line.active ? 2 : 1.5"
+                    fill="none"
+                    marker-end="url(#relationship-arrow)"
+                  />
+
+                  <rect
+                    [attr.x]="line.labelX - 17"
+                    [attr.y]="line.labelY - 11"
+                    width="34"
+                    height="18"
+                    rx="4"
+                    fill="#FFFFFF"
+                    stroke="#CBD5E1"
+                  />
+
+                  <text
+                    [attr.x]="line.labelX"
+                    [attr.y]="line.labelY + 1"
+                    text-anchor="middle"
+                    font-size="10"
+                    fill="#475569"
+                  >
+                    {{ line.label }}
+                  </text>
+
+                }
+
+              </svg>
+
+
+              <!-- DRAGGABLE TABLES -->
+
+              @for (item of workspaceModels; track item.id) {
+
+                <article
+                  class="absolute w-70 overflow-hidden rounded-lg border bg-white shadow-lg"
+                  [style.left.px]="getPosition(item.id).x"
+                  [style.top.px]="getPosition(item.id).y"
+                  [class]="model.id === item.id
+                    ? 'z-20 border-blue-500 ring-2 ring-blue-200'
+                    : 'z-10 border-slate-300'"
+                >
+
+
+                  <!-- TABLE HEADER -->
+
+                  <button
+                    type="button"
+                    (pointerdown)="startDrag($event, item.id, canvas)"
+                    (pointermove)="moveDrag($event, canvas)"
+                    (pointerup)="endDrag($event)"
+                    (pointercancel)="endDrag($event)"
+                    (keydown)="moveTableWithKeyboard($event, item.id)"
+                    (click)="onTableClick(item.id)"
+                    class="flex h-14 w-full touch-none select-none items-center gap-3 px-3 text-left text-white"
+                    [class]="connectMode
+                      ? 'cursor-crosshair bg-blue-700'
+                      : 'cursor-grab bg-[#1E3A5F] active:cursor-grabbing'"
+                  >
+
+                    <svg
+                      class="h-5 w-5 shrink-0 text-blue-200"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                    >
+                      <rect x="3" y="3" width="18" height="18" rx="3"/>
+                      <path d="M3 9h18M9 9v12M3 15h18"/>
+                    </svg>
+
+                    <div class="min-w-0 flex-1">
+
+                      <p class="truncate text-xs font-semibold">
+                        {{ item.name || 'Untitled Model' }}
+                      </p>
+
+                      <p class="mt-1 truncate font-mono text-[10px] text-blue-200">
+                        {{ item.key || 'new_model' }}
+                      </p>
+
+                    </div>
+
+                    @if (isDirty(item)) {
+
+                      <span class="h-2 w-2 shrink-0 rounded-full bg-amber-400"></span>
+
+                    }
+
+                  </button>
+
+
+                  <!-- TABLE FIELDS -->
+
+                  @for (field of item.fields; track field.id) {
+
+                    <button
+                      type="button"
+                      (click)="onFieldClick(item, field)"
+                      class="flex h-8 w-full items-center gap-2 border-t border-slate-100 px-3 text-left text-[11px]"
+                      [class]="
+                        connectionSource?.modelId === item.id &&
+                        connectionSource?.fieldId === field.id
+
+                          ? 'bg-blue-100'
+
+                          : isConnectionTarget(item, field)
+
+                            ? 'cursor-crosshair bg-emerald-100 text-emerald-800'
+
+                            : field.deprecated
+
+                              ? 'bg-slate-50 text-slate-400'
+
+                              : model.id === item.id &&
+                                selectedFieldId === field.id
+
+                                ? 'bg-blue-50'
+
+                                : 'hover:bg-slate-50'
+                      "
+                    >
+
+
+                      <!-- KEY INDICATORS -->
+
+                      <span class="flex w-10 shrink-0 items-center gap-1">
+
+                        @if (field.primaryKey) {
+
+                          <span
+                            title="Primary Key"
+                            class="rounded bg-amber-100 px-1 py-0.5 text-[8px] font-bold text-amber-700"
+                          >
+                            PK
+                          </span>
+
+                        }
+
+                        @if (hasForeignKey(item, field.id)) {
+
+                          <span
+                            title="Foreign Key"
+                            class="rounded bg-blue-100 px-1 py-0.5 text-[8px] font-bold text-blue-700"
+                          >
+                            FK
+                          </span>
+
+                        }
+
+                        @if (
+                          field.unique &&
+                          !field.primaryKey &&
+                          !hasForeignKey(item, field.id)
+                        ) {
+
+                          <span
+                            title="Unique Key"
+                            class="rounded bg-purple-100 px-1 py-0.5 text-[8px] font-bold text-purple-700"
+                          >
+                            UQ
+                          </span>
+
+                        }
+
+                        @if (
+                          !field.primaryKey &&
+                          !field.unique &&
+                          !hasForeignKey(item, field.id)
+                        ) {
+
+                          <span class="pl-1 text-slate-300">
+                            ·
+                          </span>
+
+                        }
+
+                      </span>
+
+
+                      <!-- FIELD NAME -->
+
+                      <span
+                        class="min-w-0 flex-1 truncate font-mono"
+                        [class.line-through]="field.deprecated"
+                      >
+                        {{ field.key || field.label || 'new_field' }}
+                      </span>
+
+                      <span class="shrink-0 text-[10px] uppercase text-slate-400">
+                        {{ field.type }}
+                      </span>
+
+                      @if (field.storage === 'jsonb') {
+
+                        <span class="shrink-0 rounded bg-purple-50 px-1 py-0.5 text-[8px] font-semibold text-purple-600">
+                          JSON
+                        </span>
+
+                      }
+
+                    </button>
+
+                  } @empty {
+
+                    <div class="flex h-8 items-center px-3 text-xs text-slate-400">
+                      No fields
+                    </div>
+
+                  }
+
+                </article>
+
+              }
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- CANVAS FOOTER -->
+
+        <footer class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-2 text-[10px] text-slate-500">
+
+          <div class="flex items-center gap-3">
+
+            <span>
+              <strong class="text-slate-700">
+                {{ workspaceModels.length }}
+              </strong>
+              Tables
+            </span>
+
+            <span>
+              <strong class="text-slate-700">
+                {{ relationshipLines.length }}
+              </strong>
+              Relationships
+            </span>
+
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+
+            <span
+              title="Primary Key"
+              class="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700"
+            >
+              PK
+            </span>
+
+            <span
+              title="Foreign Key"
+              class="rounded bg-blue-100 px-1.5 py-0.5 font-bold text-blue-700"
+            >
+              FK
+            </span>
+
+            <span
+              title="Unique Key"
+              class="rounded bg-purple-100 px-1.5 py-0.5 font-bold text-purple-700"
+            >
+              UQ
+            </span>
+
+          </div>
+
+        </footer>
+
+      </section>
+
+
+      <!-- ====================================== -->
+      <!-- RIGHT PANEL — MODEL PROPERTIES -->
+      <!-- ====================================== -->
+
+      <aside class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+
+        <!-- SELECTED MODEL -->
+
+        <div class="shrink-0 border-b border-slate-200 p-3">
+
+          <div class="flex items-center gap-2.5">
+
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              >
+                <ellipse cx="12" cy="5" rx="8" ry="3"/>
+                <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/>
+                <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
+              </svg>
+
+            </div>
+
+            <div class="min-w-0 flex-1">
+
+              <h2 class="truncate text-sm font-bold">
+                {{ model.name || 'Untitled Model' }}
+              </h2>
+
+              <p class="mt-0.5 truncate text-[10px] text-slate-500">
+                {{ model.key || 'Model Properties' }}
+              </p>
+
+            </div>
+
+            <span
+              class="shrink-0 rounded-md px-2 py-1 font-mono text-[10px] font-medium"
+              [class]="model.versions.length
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-amber-50 text-amber-700'"
+            >
+              {{ model.versions.length
+                ? 'V' + model.versions.length
+                : 'Draft' }}
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <!-- PROPERTY NAVIGATION -->
+
+        <nav class="grid shrink-0 grid-cols-3 gap-1 border-b border-slate-200 bg-slate-50 p-2">
+
+          @for (tab of tabs; track tab) {
+
+            <button
+              type="button"
+              (click)="activeTab = tab"
+              [attr.aria-pressed]="activeTab === tab"
+              class="min-h-8 cursor-pointer rounded-md px-1 py-2 text-[11px] font-medium transition"
+              [class]="activeTab === tab
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-white'"
+            >
+              {{ tab }}
+            </button>
+
+          }
+
+        </nav>
+
+
+        <!-- SCROLLABLE PROPERTY CONTENT -->
+
+        <div class="min-h-0 min-w-0 space-y-3 p-3 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+
+          @switch (activeTab) {
+
+
+            <!-- ====================================== -->
+            <!-- GENERAL SETTINGS -->
+            <!-- ====================================== -->
+
+            @case ('General') {
+
+              <h3 class="text-sm font-bold">
+                General Settings
+              </h3>
+
+              <label class="flex flex-col gap-1.5">
+
+                <span class="text-xs font-semibold text-slate-600">
+                  Model Name
+                </span>
+
+                <input
+                  [ngModel]="model.name"
+                  (ngModelChange)="changeModelName($event)"
+                  placeholder="Product Master"
+                  class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                />
+
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+
+                <span class="text-xs font-semibold text-slate-600">
+                  Model Key
+                </span>
+
+                <input
+                  [(ngModel)]="model.key"
+                  [disabled]="model.versions.length > 0"
+                  placeholder="products"
+                  class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs outline-none focus:border-blue-400 disabled:cursor-not-allowed disabled:bg-slate-100"
+                />
+
+              </label>
+
+              <label class="flex flex-col gap-1.5">
+
+                <span class="text-xs font-semibold text-slate-600">
+                  Description
+                </span>
+
+                <textarea
+                  [(ngModel)]="model.description"
+                  rows="2"
+                  placeholder="Describe this model..."
+                  class="min-w-0 resize-y rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-blue-400"
+                ></textarea>
+
+              </label>
+
+
+              <!-- STORAGE STRATEGY -->
+
+              <div class="border-t border-slate-100 pt-3">
+
+                <h3 class="mb-2 text-xs font-bold">
                   Storage Strategy
+                </h3>
+
+                <div class="space-y-1.5">
+
+                  @for (
+                    strategy of storageStrategies;
+                    track strategy.key
+                  ) {
+
+                    <button
+                      type="button"
+                      (click)="changeStorage($any(strategy.key))"
+                      [disabled]="model.versions.length > 0"
+                      class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 text-left transition disabled:cursor-not-allowed"
+                      [class]="model.strategy === strategy.key
+                        ? 'border-blue-300 bg-blue-50'
+                        : 'border-slate-200 hover:bg-slate-50'"
+                    >
+
+                      <span
+                        class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
+                        [class]="model.strategy === strategy.key
+                          ? 'border-blue-600 bg-blue-600'
+                          : 'border-slate-300 bg-white'"
+                      >
+
+                        @if (model.strategy === strategy.key) {
+
+                          <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+
+                        }
+
+                      </span>
+
+                      <div class="min-w-0">
+
+                        <p class="text-xs font-semibold">
+                          {{ strategy.label }}
+                        </p>
+
+                        <p class="mt-0.5 text-[10px] leading-relaxed text-slate-500">
+                          {{ strategy.description }}
+                        </p>
+
+                      </div>
+
+                    </button>
+
+                  }
+
+                </div>
+
+                @if (model.versions.length > 0) {
+
+                  <p class="mt-2 rounded-md bg-slate-50 p-2 text-[10px] leading-relaxed text-slate-500">
+                    Model key and storage strategy are locked after publication.
+                  </p>
+
+                }
+
+              </div>
+
+              @if (isNewModel(model)) {
+
+                <button
+                  type="button"
+                  (click)="discardNewModel()"
+                  class="w-full cursor-pointer rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
+                >
+                  Discard Unsaved Table
+                </button>
+
+              }
+
+            }
+
+
+            <!-- ====================================== -->
+            <!-- FIELD PROPERTIES -->
+            <!-- ====================================== -->
+
+            @case ('Fields') {
+
+              <div class="flex items-center justify-between gap-2">
+
+                <h3 class="text-sm font-bold">
+                  Field Properties
+                </h3>
+
+                <button
+                  type="button"
+                  (click)="addField()"
+                  class="shrink-0 cursor-pointer rounded-md bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                >
+                  + Add Field
+                </button>
+
+              </div>
+
+
+              <!-- SELECTED FIELD -->
+
+              <label class="flex flex-col gap-1.5">
+
+                <span class="text-xs font-semibold text-slate-600">
+                  Selected Field
+                </span>
+
+                <select
+                  [(ngModel)]="selectedFieldId"
+                  class="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-blue-400"
+                >
+
+                  @for (field of model.fields; track field.id) {
+
+                    <option [value]="field.id">
+                      {{ field.label || 'Unnamed Field' }}
+                    </option>
+
+                  }
+
+                </select>
+
+              </label>
+
+
+              @if (selectedField; as field) {
+
+
+                <!-- FIELD STATUS -->
+
+                <div class="flex flex-wrap items-center gap-1">
+
+                  @if (field.system) {
+
+                    <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                      System Field
+                    </span>
+
+                  }
+
+                  @if (field.primaryKey) {
+
+                    <span class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                      Primary Key
+                    </span>
+
+                  }
+
+                  @if (hasForeignKey(model, field.id)) {
+
+                    <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                      Foreign Key
+                    </span>
+
+                  }
+
+                  @if (field.unique) {
+
+                    <span class="rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700">
+                      Unique
+                    </span>
+
+                  }
+
+                  @if (field.deprecated) {
+
+                    <span class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                      Deprecated
+                    </span>
+
+                  }
+
+                </div>
+
+
+                <!-- FIELD LABEL -->
+
+                <label class="flex flex-col gap-1.5">
+
+                  <span class="text-xs font-semibold text-slate-600">
+                    Field Label
+                  </span>
+
+                  <input
+                    [ngModel]="field.label"
+                    (ngModelChange)="changeFieldLabel(field, $event)"
+                    [disabled]="field.system || field.deprecated"
+                    placeholder="Field label"
+                    class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-blue-400 disabled:cursor-not-allowed disabled:bg-slate-100"
+                  />
+
+                </label>
+
+
+                <!-- FIELD KEY -->
+
+                <label class="flex flex-col gap-1.5">
+
+                  <span class="text-xs font-semibold text-slate-600">
+                    Field Key
+                  </span>
+
+                  <input
+                    [(ngModel)]="field.key"
+                    [disabled]="isLocked(field) || field.deprecated"
+                    placeholder="field_key"
+                    class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs outline-none focus:border-blue-400 disabled:cursor-not-allowed disabled:bg-slate-100"
+                  />
+
+                </label>
+
+
+                <!-- DATA TYPE AND STORAGE -->
+
+                <div class="grid grid-cols-2 gap-2">
+
+                  <label class="flex min-w-0 flex-col gap-1.5">
+
+                    <span class="text-xs font-semibold text-slate-600">
+                      Data Type
+                    </span>
+
+                    <select
+                      [(ngModel)]="field.type"
+                      [disabled]="isLocked(field) || field.deprecated"
+                      class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs outline-none focus:border-blue-400 disabled:cursor-not-allowed disabled:bg-slate-100"
+                    >
+
+                      @for (type of fieldTypes; track type) {
+
+                        <option [value]="type">
+                          {{ type }}
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </label>
+
+                  <label class="flex min-w-0 flex-col gap-1.5">
+
+                    <span class="text-xs font-semibold text-slate-600">
+                      Storage
+                    </span>
+
+                    <select
+                      [(ngModel)]="field.storage"
+                      [disabled]="
+                        isLocked(field) ||
+                        field.deprecated ||
+                        field.primaryKey ||
+                        model.strategy !== 'hybrid'
+                      "
+                      class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs outline-none focus:border-blue-400 disabled:cursor-not-allowed disabled:bg-slate-100"
+                    >
+
+                      <option value="column">
+                        Physical Column
+                      </option>
+
+                      <option value="jsonb">
+                        JSONB
+                      </option>
+
+                    </select>
+
+                  </label>
+
+                </div>
+
+
+                <!-- KEYS AND CONSTRAINTS -->
+
+                <div class="space-y-2.5 border-t border-slate-200 pt-3">
+
+                  <h3 class="text-xs font-bold">
+                    Keys &amp; Constraints
+                  </h3>
+
+
+                  <!-- PRIMARY KEY -->
+
+                  <div class="space-y-2 rounded-lg border border-amber-200 bg-amber-50/50 p-2.5">
+
+                    <label class="flex items-start gap-2">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="field.primaryKey"
+                        (ngModelChange)="setPrimaryKey(field, $event)"
+                        [disabled]="!canChangePrimaryKey(field)"
+                        class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-amber-600 disabled:cursor-not-allowed"
+                      />
+
+                      <div>
+
+                        <p class="text-xs font-semibold">
+                          Include in Primary Key
+                        </p>
+
+                        <p class="mt-0.5 text-[10px] leading-relaxed text-slate-500">
+                          Select multiple fields for a composite primary key.
+                        </p>
+
+                      </div>
+
+                    </label>
+
+                    <button
+                      type="button"
+                      (click)="makeSinglePrimaryKey(field)"
+                      [disabled]="!canChangePrimaryKey(field)"
+                      class="w-full cursor-pointer rounded-md border border-amber-200 bg-white px-2 py-1.5 text-[11px] font-medium text-amber-700 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Set as Sole Primary Key
+                    </button>
+
+                  </div>
+
+
+                  <!-- REQUIRED / UNIQUE / INDEX -->
+
+                  <div class="divide-y divide-slate-100 rounded-lg border border-slate-200">
+
+                    <label class="flex items-center gap-2.5 p-2.5">
+
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="field.required"
+                        [disabled]="
+                          field.system ||
+                          field.deprecated ||
+                          field.primaryKey
+                        "
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                      />
+
+                      <div>
+
+                        <p class="text-xs font-semibold">
+                          Required
+                        </p>
+
+                        <p class="mt-0.5 text-[10px] text-slate-500">
+                          Disallow null values.
+                        </p>
+
+                      </div>
+
+                    </label>
+
+                    <label class="flex items-center gap-2.5 p-2.5">
+
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="field.unique"
+                        [disabled]="field.system || field.deprecated"
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                      />
+
+                      <div>
+
+                        <p class="text-xs font-semibold">
+                          Unique
+                        </p>
+
+                        <p class="mt-0.5 text-[10px] text-slate-500">
+                          Enforce individual uniqueness.
+                        </p>
+
+                      </div>
+
+                    </label>
+
+                    <label class="flex items-center gap-2.5 p-2.5">
+
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="field.indexed"
+                        [disabled]="field.system || field.deprecated"
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                      />
+
+                      <div>
+
+                        <p class="text-xs font-semibold">
+                          Additional Index
+                        </p>
+
+                        <p class="mt-0.5 text-[10px] text-slate-500">
+                          Configure an additional field index.
+                        </p>
+
+                      </div>
+
+                    </label>
+
+                  </div>
+
+                  @if (model.versions.length > 0) {
+
+                    <div class="rounded-md border border-blue-100 bg-blue-50 p-2 text-[10px] leading-relaxed text-blue-700">
+                      Primary key configuration is locked after publication. Changes require migration.
+                    </div>
+
+                  }
+
+                </div>
+
+
+                <!-- FIELD ACTIONS -->
+
+                @if (!field.system) {
+
+                  @if (field.deprecated) {
+
+                    <button
+                      type="button"
+                      (click)="restoreField(field)"
+                      class="w-full cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                    >
+                      Restore Field
+                    </button>
+
+                  } @else {
+
+                    <button
+                      type="button"
+                      (click)="removeField(field)"
+                      [disabled]="field.primaryKey"
+                      class="w-full cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
+                      [class]="isLocked(field)
+                        ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                        : 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100'"
+                    >
+
+                      {{ isLocked(field)
+                        ? 'Deprecate Field'
+                        : 'Remove Field' }}
+
+                    </button>
+
+                  }
+
+                }
+
+              }
+
+            }
+
+
+            <!-- ====================================== -->
+            <!-- RELATIONSHIPS -->
+            <!-- ====================================== -->
+
+            @case ('Relationships') {
+
+              <div class="flex items-center justify-between gap-2">
+
+                <h3 class="text-sm font-bold">
+                  Relationships
+                </h3>
+
+                <button
+                  type="button"
+                  (click)="addRelationship()"
+                  class="cursor-pointer rounded-md bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  + Add
+                </button>
+
+              </div>
+
+              @for (
+                relationship of model.relationships;
+                track relationship.id
+              ) {
+
+                <div class="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+
+                  <div class="flex items-center justify-between">
+
+                    <span class="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">
+                      Relationship {{ $index + 1 }}
+                    </span>
+
+                    <button
+                      type="button"
+                      (click)="removeRelationship(relationship.id)"
+                      class="cursor-pointer rounded-md px-2 py-1 text-[11px] text-red-500 hover:bg-red-50"
+                    >
+                      Remove
+                    </button>
+
+                  </div>
+
+
+                  <!-- SOURCE FIELD -->
+
+                  <label class="flex flex-col gap-1.5">
+
+                    <span class="text-xs font-semibold text-slate-600">
+                      Source Field
+                    </span>
+
+                    <select
+                      [ngModel]="relationship.fieldId"
+                      (ngModelChange)="changeRelationshipSource(relationship, $event)"
+                      class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs outline-none focus:border-blue-400"
+                    >
+
+                      <option value="">
+                        Select source field
+                      </option>
+
+                      @for (
+                        field of relationshipSourceFields;
+                        track field.id
+                      ) {
+
+                        <option [value]="field.id">
+                          {{ field.label || field.key }}
+                          ({{ field.type }})
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </label>
+
+
+                  <!-- TARGET TABLE -->
+
+                  <label class="flex flex-col gap-1.5">
+
+                    <span class="text-xs font-semibold text-slate-600">
+                      Target Table
+                    </span>
+
+                    <select
+                      [ngModel]="relationship.targetModelId"
+                      (ngModelChange)="changeRelationshipTarget(relationship, $event)"
+                      class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs outline-none focus:border-blue-400"
+                    >
+
+                      <option value="">
+                        Select target table
+                      </option>
+
+                      @for (
+                        target of relationshipModels;
+                        track target.id
+                      ) {
+
+                        <option [value]="target.id">
+                          {{ target.name }}
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </label>
+
+
+                  <!-- TARGET FIELD -->
+
+                  <label class="flex flex-col gap-1.5">
+
+                    <span class="text-xs font-semibold text-slate-600">
+                      Target Field
+                    </span>
+
+                    <select
+                      [(ngModel)]="relationship.targetFieldId"
+                      [disabled]="
+                        !relationship.fieldId ||
+                        !relationship.targetModelId
+                      "
+                      class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs outline-none focus:border-blue-400 disabled:cursor-not-allowed disabled:bg-slate-100"
+                    >
+
+                      <option value="">
+                        Select target key
+                      </option>
+
+                      @for (
+                        target of getRelationshipTargetFields(relationship);
+                        track target.id
+                      ) {
+
+                        <option [value]="target.id">
+
+                          {{ target.label || target.key }}
+                          ({{ target.type }})
+                          {{ target.primaryKey ? 'PK' : 'UQ' }}
+
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </label>
+
+                  @if (
+                    relationship.fieldId &&
+                    relationship.targetModelId &&
+                    !getRelationshipTargetFields(relationship).length
+                  ) {
+
+                    <div class="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[10px] leading-relaxed text-amber-700">
+                      No compatible published primary or unique target field found. Both fields must use matching data types and physical storage.
+                    </div>
+
+                  }
+
+
+                  <!-- RELATIONSHIP TYPE -->
+
+                  <label class="flex flex-col gap-1.5">
+
+                    <span class="text-xs font-semibold text-slate-600">
+                      Relationship Type
+                    </span>
+
+                    <select
+                      [(ngModel)]="relationship.type"
+                      class="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs outline-none focus:border-blue-400"
+                    >
+
+                      <option value="many-to-one">
+                        Many to One (N:1)
+                      </option>
+
+                      <option value="one-to-one">
+                        One to One (1:1)
+                      </option>
+
+                    </select>
+
+                  </label>
+
+                  @if (relationship.type === 'one-to-one') {
+
+                    <p class="text-[10px] leading-relaxed text-slate-500">
+                      The source field must be individually unique.
+                    </p>
+
+                  }
+
+                </div>
+
+              } @empty {
+
+                <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center">
+
+                  <svg
+                    class="mx-auto mb-2 h-7 w-7 text-slate-400"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+                    <path d="M10 6.5h7.5V14"/>
+                  </svg>
+
+                  <p class="text-xs font-semibold">
+                    No Relationships
+                  </p>
+
+                  <p class="mt-1.5 text-[10px] leading-relaxed text-slate-500">
+                    Add a relationship manually or use Connect on the canvas.
+                  </p>
+
+                </div>
+
+              }
+
+            }
+
+
+            <!-- ====================================== -->
+            <!-- CONSTRAINTS -->
+            <!-- ====================================== -->
+
+            @case ('Constraints') {
+
+              <h3 class="text-sm font-bold">
+                Keys &amp; Constraints
+              </h3>
+
+
+              <!-- PRIMARY KEY SUMMARY -->
+
+              <div class="space-y-2 rounded-lg border border-amber-200 bg-amber-50/50 p-3">
+
+                <div class="flex items-center justify-between">
+
+                  <h4 class="text-xs font-bold text-amber-800">
+                    Primary Key
+                  </h4>
+
+                  <span class="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+
+                    {{ primaryKeys.length > 1
+                      ? 'Composite'
+                      : primaryKeys.length === 1
+                        ? 'Single'
+                        : 'Not Configured' }}
+
+                  </span>
+
+                </div>
+
+                <div class="flex flex-wrap gap-1.5">
+
+                  @for (field of primaryKeys; track field.id) {
+
+                    <span class="max-w-full break-all rounded-md border border-amber-200 bg-white px-2 py-1 font-mono text-[10px] text-amber-800">
+                      {{ field.key || 'new_field' }}
+                    </span>
+
+                  } @empty {
+
+                    <p class="text-xs text-red-600">
+                      At least one primary key is required.
+                    </p>
+
+                  }
+
+                </div>
+
+                @if (primaryKeys.length > 1) {
+
+                  <p class="text-[10px] leading-relaxed text-amber-700">
+                    The combination of these fields uniquely identifies each record.
+                  </p>
+
+                }
+
+              </div>
+
+
+              <!-- FIELD CONSTRAINTS -->
+
+              @for (field of activeFields; track field.id) {
+
+                <div class="space-y-2.5 rounded-lg border border-slate-200 p-2.5">
+
+                  <div>
+
+                    <p class="truncate text-xs font-semibold">
+                      {{ field.label || 'Unnamed Field' }}
+                    </p>
+
+                    <p class="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                      {{ field.key }} · {{ field.type }}
+                    </p>
+
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-x-2 gap-y-2.5">
+
+                    <label class="flex items-center gap-2 text-[11px]">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="field.primaryKey"
+                        (ngModelChange)="setPrimaryKey(field, $event)"
+                        [disabled]="!canChangePrimaryKey(field)"
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-amber-600 disabled:cursor-not-allowed"
+                      />
+
+                      Primary Key
+
+                    </label>
+
+                    <label class="flex items-center gap-2 text-[11px]">
+
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="field.required"
+                        [disabled]="field.system || field.primaryKey"
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                      />
+
+                      Required
+
+                    </label>
+
+                    <label class="flex items-center gap-2 text-[11px]">
+
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="field.unique"
+                        [disabled]="field.system"
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                      />
+
+                      Unique
+
+                    </label>
+
+                    <label class="flex items-center gap-2 text-[11px]">
+
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="field.indexed"
+                        [disabled]="field.system"
+                        class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                      />
+
+                      Extra Index
+
+                    </label>
+
+                  </div>
+
+                </div>
+
+              }
+
+            }
+
+
+            <!-- ====================================== -->
+            <!-- INDEXES -->
+            <!-- ====================================== -->
+
+            @case ('Indexes') {
+
+              <h3 class="text-sm font-bold">
+                Index Configuration
+              </h3>
+
+              <p class="text-[11px] leading-relaxed text-slate-500">
+                Configure additional indexes for frequently searched or filtered fields.
+              </p>
+
+              @for (field of activeFields; track field.id) {
+
+                <label class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5">
+
+                  <div class="min-w-0">
+
+                    <p class="truncate text-xs font-semibold">
+                      {{ field.label || 'Unnamed Field' }}
+                    </p>
+
+                    <p class="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                      {{ field.key }}
+                    </p>
+
+                    @if (field.primaryKey || field.unique) {
+
+                      <p class="mt-0.5 text-[10px] text-blue-600">
+                        Key constraint
+                      </p>
+
+                    }
+
+                  </div>
+
+                  <div class="relative shrink-0">
+
+                    <input
+                      type="checkbox"
+                      [(ngModel)]="field.indexed"
+                      [disabled]="field.system"
+                      class="peer sr-only"
+                    />
+
+                    <div class="h-5 w-9 cursor-pointer rounded-full bg-slate-200 transition-colors peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-300 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"></div>
+
+                    <div class="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4"></div>
+
+                  </div>
+
+                </label>
+
+              }
+
+            }
+
+
+            <!-- ====================================== -->
+            <!-- VERSION HISTORY -->
+            <!-- ====================================== -->
+
+            @case ('Version History') {
+
+              <h3 class="text-sm font-bold">
+                Version History
+              </h3>
+
+              @for (
+                version of model.versions;
+                track version.version
+              ) {
+
+                <div
+                  class="flex items-center justify-between gap-2 rounded-lg border p-2.5"
+                  [class]="selectedVersion?.version === version.version
+                    ? 'border-blue-200 bg-blue-50'
+                    : 'border-slate-200 bg-white'"
+                >
+
+                  <div class="min-w-0">
+
+                    <p class="text-xs font-semibold">
+                      Version {{ version.version }}
+                    </p>
+
+                    <p class="mt-0.5 text-[10px] text-slate-500">
+                      {{ version.publishedAt | date:'medium' }}
+                    </p>
+
+                  </div>
+
+                  <button
+                    type="button"
+                    (click)="selectedVersion = version"
+                    class="shrink-0 cursor-pointer rounded-md border border-blue-200 bg-white px-2.5 py-1.5 text-[11px] text-blue-600 hover:bg-blue-50"
+                  >
+                    View
+                  </button>
+
+                </div>
+
+              } @empty {
+
+                <p class="rounded-lg bg-slate-50 p-5 text-center text-xs text-slate-500">
+                  No published versions.
                 </p>
 
-                <p class="mt-1 text-sm font-semibold capitalize text-slate-800">
-                  {{ model.strategy }}
-                </p>
+              }
+
+
+              <!-- VERSION SNAPSHOT -->
+
+              @if (selectedVersion; as snapshot) {
+
+                <div class="overflow-hidden rounded-lg border border-slate-200">
+
+                  <div class="flex items-center justify-between gap-2 border-b border-blue-100 bg-blue-50 p-2.5">
+
+                    <div>
+
+                      <p class="text-xs font-bold">
+                        Version {{ snapshot.version }} Snapshot
+                      </p>
+
+                      <p class="mt-0.5 text-[10px] text-slate-500">
+                        Read-only historical definition
+                      </p>
+
+                    </div>
+
+                    <button
+                      type="button"
+                      (click)="selectedVersion = null"
+                      aria-label="Close version snapshot"
+                      class="cursor-pointer rounded p-1 text-xs text-slate-500 hover:bg-blue-100"
+                    >
+                      ✕
+                    </button>
+
+                  </div>
+
+                  @for (
+                    field of snapshot.schema.fields;
+                    track field.id
+                  ) {
+
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 p-2.5">
+
+                      <div class="min-w-0 flex-1">
+
+                        <p class="truncate text-xs font-medium">
+                          {{ field.label }}
+                        </p>
+
+                        <p class="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                          {{ field.type }} · {{ field.storage }}
+                        </p>
+
+                      </div>
+
+                      <div class="flex shrink-0 items-center gap-1">
+
+                        @if (field.primaryKey) {
+
+                          <span class="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-bold text-amber-700">
+                            PK
+                          </span>
+
+                        }
+
+                        @if (field.unique) {
+
+                          <span class="rounded bg-purple-100 px-1 py-0.5 text-[9px] font-bold text-purple-700">
+                            UQ
+                          </span>
+
+                        }
+
+                        <span
+                          class="rounded px-1.5 py-0.5 text-[9px]"
+                          [class]="field.deprecated
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-emerald-50 text-emerald-700'"
+                        >
+                          {{ field.deprecated
+                            ? 'Deprecated'
+                            : 'Active' }}
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                  }
+
+                  <div class="flex items-center justify-between bg-slate-50 p-2.5">
+
+                    <p class="text-[11px] font-semibold">
+                      Relationships
+                    </p>
+
+                    <span class="text-[10px] text-slate-500">
+                      {{ snapshot.schema.relationships.length }}
+                      references
+                    </span>
+
+                  </div>
+
+                </div>
+
+              }
+
+            }
+
+          }
+
+        </div>
+
+      </aside>
+
+    </main>
+
+  }
+
+
+  <!-- ====================================== -->
+  <!-- REVIEW AND PUBLISH MODAL -->
+  <!-- ====================================== -->
+
+  @if (showReview) {
+
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-[2px]">
+
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Review and publish selected model"
+        class="flex max-h-[90dvh] min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+      >
+
+
+        <!-- MODAL HEADER -->
+
+        <header class="shrink-0 border-b border-slate-200 px-5 py-4">
+
+          <div class="flex items-center justify-between gap-2">
+
+            <div>
+
+              <h2 class="text-base font-bold">
+                Review &amp; Publish
+              </h2>
+
+              <p class="mt-1 text-xs text-slate-500">
+                Validate the selected data model.
+              </p>
+
+            </div>
+
+            <button
+              type="button"
+              (click)="showReview = false"
+              aria-label="Close dialog"
+              class="cursor-pointer rounded-md p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              ✕
+            </button>
+
+          </div>
+
+        </header>
+
+
+        <!-- MODAL CONTENT -->
+
+        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-5">
+
+          <div class="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+
+            <div class="flex justify-between gap-3 text-xs">
+
+              <span class="text-slate-500">
+                Data Model
+              </span>
+
+              <span class="text-right font-semibold">
+                {{ model.name || 'Untitled Model' }}
+              </span>
+
+            </div>
+
+            <div class="flex justify-between gap-3 text-xs">
+
+              <span class="text-slate-500">
+                Active Fields
+              </span>
+
+              <span class="font-semibold">
+                {{ activeFields.length }}
+              </span>
+
+            </div>
+
+            <div class="flex justify-between gap-3 text-xs">
+
+              <span class="text-slate-500">
+                Storage
+              </span>
+
+              <span class="font-semibold capitalize">
+                {{ model.strategy }}
+              </span>
+
+            </div>
+
+            <div class="flex justify-between gap-3 text-xs">
+
+              <span class="text-slate-500">
+                Relationships
+              </span>
+
+              <span class="font-semibold">
+                {{ model.relationships.length }}
+              </span>
+
+            </div>
+
+
+            <!-- PRIMARY KEY REVIEW -->
+
+            <div class="border-t border-slate-200 pt-3">
+
+              <p class="mb-2 text-xs font-semibold text-slate-600">
+                Primary Key
+              </p>
+
+              <div class="flex flex-wrap gap-1.5">
+
+                @for (field of primaryKeys; track field.id) {
+
+                  <span class="max-w-full break-all rounded-md border border-amber-200 bg-amber-50 px-2 py-1 font-mono text-xs text-amber-700">
+                    {{ field.key }}
+                  </span>
+
+                } @empty {
+
+                  <span class="text-xs text-red-600">
+                    Not configured
+                  </span>
+
+                }
 
               </div>
 
@@ -2552,44 +2159,37 @@
           </div>
 
 
-          <!-- VALIDATION ERRORS -->
+          <!-- VALIDATION RESULTS -->
 
           @if (errors.length) {
 
-            <div
-              class="mt-5 rounded-xl border border-red-200
-                     bg-red-50 p-4"
-            >
+            <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">
 
               <div class="flex items-center gap-2">
 
                 <svg
-                  class="h-5 w-5 shrink-0 text-red-600"
+                  class="h-4 w-4 shrink-0"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  aria-hidden="true"
+                  stroke-width="2"
                 >
                   <circle cx="12" cy="12" r="9"/>
-                  <path d="M12 8v5M12 16h.01"/>
+                  <path d="M12 8v5m0 3v.1"/>
                 </svg>
 
-                <p class="text-sm font-semibold text-red-700">
-                  Resolve validation errors
-                </p>
+                <h3 class="text-xs font-semibold">
+                  Resolve validation errors:
+                </h3>
 
               </div>
 
-              <ul class="mt-3 list-disc space-y-2 pl-5">
+              <ul class="mt-2 list-disc space-y-1.5 pl-5">
 
                 @for (error of errors; track error) {
 
-                  <li class="text-sm leading-relaxed text-red-700">
-
+                  <li class="text-xs leading-relaxed">
                     {{ error }}
-
                   </li>
 
                 }
@@ -2600,41 +2200,30 @@
 
           } @else {
 
-            <div
-              class="mt-5 flex items-start gap-3 rounded-xl
-                     border border-emerald-200
-                     bg-emerald-50 p-4"
-            >
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
 
-              <svg
-                class="h-5 w-5 shrink-0 text-emerald-600"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9"/>
-                <path d="m8 12 3 3 5-6"/>
-              </svg>
+              <div class="flex items-center gap-2">
 
-              <div>
-
-                <p class="text-sm font-semibold text-emerald-800">
-                  Frontend validation passed
-                </p>
-
-                <p
-                  class="mt-1 text-xs leading-relaxed
-                         text-emerald-700"
+                <svg
+                  class="h-4 w-4 shrink-0 text-emerald-700"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
                 >
-                  The model is ready for mock publication.
-                  No actual database changes will take place.
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="m8 12 3 3 5-6"/>
+                </svg>
+
+                <p class="text-xs font-semibold text-emerald-700">
+                  Validation passed.
                 </p>
 
               </div>
+
+              <p class="mt-1.5 text-[11px] leading-relaxed text-emerald-700">
+                The model is ready for mock publication. No database changes will be executed.
+              </p>
 
             </div>
 
@@ -2643,21 +2232,14 @@
         </div>
 
 
-        <!-- DIALOG FOOTER -->
+        <!-- MODAL FOOTER -->
 
-        <div
-          class="flex items-center justify-end gap-3
-                 border-t border-slate-200
-                 bg-slate-50/70 px-6 py-4"
-        >
+        <footer class="flex shrink-0 justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
 
           <button
             type="button"
             (click)="showReview = false"
-            class="cursor-pointer rounded-lg border
-                   border-slate-200 bg-white px-4 py-2.5
-                   text-sm font-medium text-slate-600
-                   transition hover:bg-slate-100"
+            class="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
           >
             Cancel
           </button>
@@ -2666,32 +2248,12 @@
             type="button"
             (click)="publish()"
             [disabled]="errors.length > 0"
-            class="inline-flex cursor-pointer items-center
-                   gap-2 rounded-lg bg-blue-600 px-4 py-2.5
-                   text-sm font-semibold text-white
-                   shadow-sm transition hover:bg-blue-700
-                   disabled:cursor-not-allowed
-                   disabled:opacity-50"
+            class="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-
-            <svg
-              class="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m5 12 4 4L19 6"/>
-            </svg>
-
             Publish
-
           </button>
 
-        </div>
+        </footer>
 
       </section>
 
