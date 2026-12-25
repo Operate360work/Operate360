@@ -8,7 +8,8 @@ import {
 import {
   Observable,
   firstValueFrom,
-  switchMap
+  switchMap,
+  timeout
 } from 'rxjs';
 
 
@@ -75,15 +76,10 @@ export class ApiService {
   // GET REQUEST
   // ==========================================
 
-  get<T>(endpoint: string): Promise<T> {
+  get<T>(endpoint: string, timeoutMs = 0): Promise<T> {
 
-    return firstValueFrom(
-
-      this.http.get<T>(
-        this.buildUrl(endpoint)
-      )
-
-    );
+    const request = this.http.get<T>(this.buildUrl(endpoint));
+    return firstValueFrom(timeoutMs > 0 ? request.pipe(timeout(timeoutMs)) : request);
 
   }
 

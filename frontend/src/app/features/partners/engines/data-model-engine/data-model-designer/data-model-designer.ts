@@ -1,5 +1,6 @@
 import {
   Component,
+  ChangeDetectorRef,
   ElementRef,
   ViewChild,
   inject
@@ -73,9 +74,11 @@ interface ConnectionSource {
 export class DataModelDesigner {
 
   readonly service = inject(DataModelService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly fromDashboard = this.router.getCurrentNavigation()?.extras.state?.['fromDataModelDashboard'] === true;
 
   @ViewChild('viewport')
   private viewport?: ElementRef<HTMLDivElement>;
@@ -177,7 +180,20 @@ export class DataModelDesigner {
   // INITIALIZATION
   // ========================================
 
-  constructor() {
+  loading = true;
+  busy = false;
+  loadError = '';
+
+  ngOnInit(): void { void this.initialize(); }
+
+  async initialize(): Promise<void> {
+    this.loading = true;
+    this.unavailable = false;
+    this.loadError = "";
+    this.cdr.markForCheck();
+    try {
+      await this.service.loadDesigner(this.route.snapshot.paramMap.get('id'), this.fromDashboard);
+
 
     this.workspaceModels = this.service.models()
       .filter(model => !model.archived)
@@ -210,6 +226,13 @@ export class DataModelDesigner {
       this.model.fields[0]?.id ?? '';
 
     this.autoLayout();
+    } catch (error) {
+      this.loadError = this.service.errorMessage(error);
+      this.unavailable = true;
+    } finally {
+      this.loading = false;
+      this.cdr.markForCheck();
+    }
   }
 
 
@@ -283,27 +306,23 @@ export class DataModelDesigner {
 
   isDirty(model: DataModel): boolean {
 
-    const saved = this.service.models().find(
-      item => item.id === model.id
-    );
+    const saved = this.service.modelById().get(model.id);
 
     if (!saved) {
       return true;
     }
 
     return JSON.stringify(
-      this.service.snapshot(saved)
+      this.service.schemaView(saved)
     ) !== JSON.stringify(
-      this.service.snapshot(model)
+      this.service.schemaView(model)
     );
   }
 
 
   isNewModel(model: DataModel): boolean {
 
-    return !this.service.models().some(
-      item => item.id === model.id
-    );
+    return !this.service.modelById().has(model.id);
   }
 
 
@@ -1100,16 +1119,7 @@ export class DataModelDesigner {
   // PRIMARY KEY MANAGEMENT
   // ========================================
 
-  canChangePrimaryKey(field: ModelField): boolean {
-
-    return (
-      !this.model.versions.length &&
-      !field.deprecated &&
-      field.key !== 'organization_id' &&
-      field.storage === 'column'
-    );
-  }
-
+  canChangePrimaryKey(_field: ModelField): boolean { return false; }
 
   setPrimaryKey(
     field: ModelField,
@@ -1726,85 +1736,80 @@ export class DataModelDesigner {
   // ========================================
 
   private replaceWorkspaceModel(
-    saved: DataModel
+    saved: DataModel, previousId = saved.id
   ): void {
 
     this.workspaceModels =
       this.workspaceModels.map(
         model =>
-          model.id === saved.id
+          model.id === previousId
             ? saved
             : model
       );
 
+    if (previousId !== saved.id) {
+      this.positions[saved.id] = this.getPosition(previousId);
+      delete this.positions[previousId];
+      for (const model of this.workspaceModels) {
+        for (const rel of model.relationships) {
+          if (rel.targetModelId === previousId) rel.targetModelId = saved.id;
+        }
+      }
+    }
     this.model = saved;
   }
 
 
-  saveDraft(): void {
-
-    const saved = this.service.save(this.model);
-
-    this.replaceWorkspaceModel(saved);
-
-    this.message =
-      'Selected model draft saved in frontend memory.';
-  }
-
-
-  review(): void {
-
-    this.connectMode = false;
-
-    this.connectionSource = null;
-
-    this.errors =
-      this.service.validate(this.model);
-
-    this.showReview = true;
-  }
-
-
-  publish(): void {
-
-    this.errors =
-      this.service.validate(this.model);
-
-    if (this.errors.length) {
-      return;
-    }
-
+  async saveDraft(): Promise<void> {
+    if (this.busy || this.loading || this.unavailable) return;
+    this.busy = true;
     try {
-
-      const saved =
-        this.service.publish(this.model);
-
-      this.replaceWorkspaceModel(saved);
-
-      this.showReview = false;
-
-      this.message =
-        `Version ${this.model.versions.length} published in preview mode.`;
-
-    } catch (error) {
-
-      this.errors = [
-
-        error instanceof Error
-
-          ? error.message
-
-          : 'Publishing failed.'
-      ];
-    }
+      const previousId = this.model.id;
+      const saved = await this.service.save(this.model);
+      this.replaceWorkspaceModel(saved, previousId);
+      this.message = 'Draft saved to database.';
+    } catch (error) { this.message = this.service.errorMessage(error); }
+    finally { this.busy = false; this.cdr.markForCheck(); }
   }
 
+  async review(): Promise<void> {
+    if (this.busy || this.loading || this.unavailable) return;
+    this.connectMode = false;
+    this.connectionSource = null;
+    this.errors = this.service.validate(this.model);
+    this.showReview = true;
+    if (this.errors.length) return;
+    this.busy = true;
+    try { await this.service.validateRemote(this.model); }
+    catch (error) { this.errors = [this.service.errorMessage(error)]; }
+    finally { this.busy = false; this.cdr.markForCheck(); }
+  }
+
+  async publish(): Promise<void> {
+    if (this.busy || this.loading || this.unavailable) return;
+    this.errors = this.service.validate(this.model);
+    if (this.errors.length) return;
+    this.busy = true;
+    try {
+      const previousId = this.model.id;
+      if (this.isNewModel(this.model) || this.isDirty(this.model)) {
+        const draft = await this.service.save(this.model);
+        this.replaceWorkspaceModel(draft, previousId);
+      }
+      const saved = await this.service.publish(this.model);
+      this.replaceWorkspaceModel(saved);
+      this.showReview = false;
+      this.message = `Version ${saved.versions.length} published successfully.`;
+    } catch (error) { this.errors = [this.service.errorMessage(error)]; }
+    finally { this.busy = false; this.cdr.markForCheck(); }
+  }
 
   // ========================================
   // NAVIGATION
   // ========================================
 
   goBack(): void {
+    if (this.busy) return;
 
     if (
       !this.unavailable &&

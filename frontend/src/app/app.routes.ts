@@ -189,6 +189,8 @@ export const routes: Routes = [
 
           {
             path: 'data-model-designer',
+            canActivate: [engineAccessGuard],
+            data: { engine: 'data_model_designer', permission: 'view' },
 
             loadComponent: () =>
               import(
@@ -203,6 +205,8 @@ export const routes: Routes = [
 
           {
             path: 'data-model-designer/create',
+            canActivate: [engineAccessGuard],
+            data: { engine: 'data_model_designer', permission: 'create' },
 
             loadComponent: () =>
               import(
@@ -217,6 +221,8 @@ export const routes: Routes = [
 
           {
             path: 'data-model-designer/edit/:id',
+            canActivate: [engineAccessGuard],
+            data: { engine: 'data_model_designer', permission: 'view' },
 
             loadComponent: () =>
               import(

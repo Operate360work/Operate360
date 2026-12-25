@@ -1,0 +1,49 @@
+import json
+from uuid import uuid4
+from django.db import connection
+from rest_framework.exceptions import NotFound
+from ..database.schema import q, table
+from .validation import fail, uuid_value
+from rest_framework import serializers
+
+FIELD_TYPES={'uuid':serializers.UUIDField,'text':serializers.CharField,'integer':serializers.IntegerField,'decimal':lambda: serializers.DecimalField(max_digits=38,decimal_places=10),'boolean':serializers.BooleanField,'date':serializers.DateField,'datetime':serializers.DateTimeField}
+
+def records(model, method, body=None, record_id=None, limit=50, offset=0):
+    if model.archived or not model.version: fail('Active published model required.')
+    fields={f['key']:f for f in model.published_schema['fields'] if not f['system']}
+    t=table(model); org=str(model.organization_id)
+    record_id=str(record_id) if record_id else None
+    with connection.cursor() as c:
+        if method=='GET':
+            sql=f'SELECT to_jsonb(r) FROM {t} r WHERE organization_id=%s'; args=[org]
+            if record_id: sql+=' AND id=%s'; args.append(record_id)
+            else: sql+=' ORDER BY id LIMIT %s OFFSET %s'; args.extend([limit,offset])
+            c.execute(sql,args); rows=[json.loads(r[0]) if isinstance(r[0],str) else r[0] for r in c.fetchall()]
+            if record_id and not rows: raise NotFound()
+            return rows[0] if record_id else rows
+        if method=='DELETE':
+            c.execute(f'DELETE FROM {t} WHERE organization_id=%s AND id=%s',[org,record_id])
+            if not c.rowcount: raise NotFound()
+            return None
+        if not isinstance(body,dict) or any(k not in fields or fields[k]['deprecated'] for k in body): fail('Unknown or read-only record field.')
+        cols={}; data={}
+        for k,f in fields.items():
+            if k not in body:
+                if method=='POST' and f['required']: fail(f'{k} is required.')
+                continue
+            v=body[k]
+            if v is None:
+                if f['required']: fail(f'{k} is required.')
+            else:
+                serializer=FIELD_TYPES[f['type']](); v=serializer.run_validation(v)
+                if f['type'] in ('uuid','decimal','date','datetime'): v=str(v)
+            (cols if f['storage']=='column' else data)[k]=v
+        if method=='POST':
+            cols.update(id=str(uuid4()),organization_id=org)
+            names=list(cols); c.execute(f'INSERT INTO {t} ({", ".join(map(q,names))},data) VALUES ({", ".join(["%s"]*len(names))},%s::jsonb) RETURNING to_jsonb({q(model.physical_table)})',list(cols.values())+[json.dumps(data)])
+        else:
+            assignments=[q(k)+'=%s' for k in cols]+['data=data || %s::jsonb','updated_at=now()']
+            c.execute(f'UPDATE {t} SET {", ".join(assignments)} WHERE organization_id=%s AND id=%s RETURNING to_jsonb({q(model.physical_table)})',list(cols.values())+[json.dumps(data),org,record_id])
+        row=c.fetchone()
+        if not row: raise NotFound()
+        return json.loads(row[0]) if isinstance(row[0],str) else row[0]

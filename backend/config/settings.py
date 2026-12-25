@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.organizations.apps.OrganizationsConfig",
     "apps.access_management.apps.AccessManagementConfig",
     "apps.form_builder.apps.FormBuilderConfig",
+    "apps.data_model_engine.apps.DataModelEngineConfig",
 ]
 
 

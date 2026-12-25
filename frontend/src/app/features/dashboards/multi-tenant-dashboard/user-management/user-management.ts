@@ -38,6 +38,7 @@ export class UserManagement implements OnInit {
 
   private engineService = inject(EngineAccessService);
   readonly engines = ENGINE_CODES;
+  readonly dataModelPermissions = ['view','create','edit','delete','export','publish','view_records','create_records','edit_records','delete_records','import_records','export_records'];
   readonly permissions = ['view','create','edit','delete','export','publish'];
   readonly access = signal<EngineAccess>({});
   readonly accessOrg = signal('');
@@ -52,11 +53,11 @@ export class UserManagement implements OnInit {
     finally { this.saving.set(false); }
   }
   toggleEngine(code:string, checked:boolean) {
-    const next = {...this.access()}; if(checked) next[code] = code === 'form_builder' ? ['view'] : []; else delete next[code]; this.access.set(next);
+    const next = {...this.access()}; if(checked) next[code] = ['form_builder','data_model_designer'].includes(code) ? ['view'] : []; else delete next[code]; this.access.set(next);
   }
-  togglePermission(code:string, checked:boolean) {
-    const current = this.access()['form_builder'] || [];
-    this.access.set({...this.access(), form_builder: checked ? [...new Set([...current,code])] : current.filter(p=>p!==code)});
+  togglePermission(code:string, checked:boolean, engine = 'form_builder') {
+    const current = this.access()[engine] || [];
+    this.access.set({...this.access(), [engine]: checked ? [...new Set([...current,code])] : current.filter(p=>p!==code)});
   }
   async saveAccess() {
     if(this.saving() || this.error() || !this.accessOrg()) return;

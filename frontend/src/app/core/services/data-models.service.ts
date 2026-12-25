@@ -1,4 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject, computed } from '@angular/core';
+
+import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
 
 export type StorageStrategy = 'strict' | 'jsonb' | 'hybrid';
 
@@ -62,56 +65,80 @@ export interface DataModel extends ModelSchema {
 })
 export class DataModelService {
 
+  private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
+  private readonly base = '/partner/data-models/';
   private readonly modelState = signal<DataModel[]>([]);
+  private readonly owner = signal<ReturnType<AuthService['session']> | null>(null);
+  readonly models = computed(() => this.owner() === this.auth.session() ? this.modelState() : []);
 
-  readonly models = this.modelState.asReadonly();
-
-  constructor() {
-
-    const category = this.createModel();
-
-    category.name = 'Product Category';
-    category.key = 'categories';
-
-    category.fields.push({
-      ...this.createField(),
-      label: 'Category Name',
-      key: 'category_name',
-      required: true
-    });
-
-    this.publish(category);
-
-    const product = this.createModel();
-
-    product.name = 'Product Master';
-    product.key = 'products';
-
-    product.fields.push(
-      {
-        ...this.createField(),
-        label: 'Product Name',
-        key: 'product_name',
-        required: true
-      },
-      {
-        ...this.createField(),
-        label: 'Product Code',
-        key: 'product_code',
-        unique: true
-      },
-      {
-        ...this.createField(),
-        label: 'GSM',
-        key: 'gsm',
-        type: 'integer',
-        storage: 'jsonb'
-      }
-    );
-
-    this.publish(product);
+  private normalize(model: DataModel): DataModel {
+    return {...model, versions: [...model.versions].sort((a,b) => a.version-b.version)};
   }
 
+  private loadedAt = 0;
+  private pendingLoad: { session: ReturnType<AuthService['session']>; promise: Promise<void> } | null = null;
+  private readonly cacheDuration = 60000;
+  private mutationRevision = 0;
+
+  // A dashboard-to-designer transition can reuse the already loaded workspace.
+  // Direct links and expired workspaces still fetch from the server.
+  async loadDesigner(modelId: string | null, fromDashboard: boolean): Promise<void> {
+    const session = this.auth.session();
+    if (fromDashboard && session?.authenticated && this.owner() === session &&
+        this.loadedAt && Date.now() - this.loadedAt < 300000 &&
+        (!modelId || this.modelState().some(m => m.id === modelId && !m.archived))) {
+      return;
+    }
+    await this.load(!!modelId && !this.models().some(m => m.id === modelId));
+  }
+
+  readonly modelById = computed(() => new Map(this.models().map(m => [m.id, m])));
+
+  async load(force = false): Promise<void> {
+    const session = this.auth.session();
+    if (!session?.authenticated) throw new Error('Sign in before opening the engine.');
+    if (this.owner() !== session) {
+      this.modelState.set([]);
+      this.loadedAt = 0;
+      this.owner.set(session);
+      this.pendingLoad = null;
+    }
+    if (this.pendingLoad?.session === session) return this.pendingLoad.promise;
+    if (!force && this.loadedAt && Date.now() - this.loadedAt < this.cacheDuration) return;
+    const revision = this.mutationRevision;
+    const promise = (async () => {
+      const rows = await this.api.get<DataModel[]>(this.base, 15000);
+      if (session !== this.auth.session() || session !== this.owner()) {
+        throw new Error('Session changed. Reopen the engine.');
+      }
+      if (revision !== this.mutationRevision) return;
+      this.modelState.set(rows.map(row => this.normalize(row)));
+      this.loadedAt = Date.now();
+    })();
+    this.pendingLoad = {session, promise};
+    try { await promise; }
+    finally { if (this.pendingLoad?.promise === promise) this.pendingLoad = null; }
+  }
+
+  errorMessage(error: unknown): string {
+    if (error instanceof Error && error.name === "TimeoutError") return "Loading data models timed out. Check the backend connection and retry.";
+    return error instanceof Error && !('status' in error) ? error.message : this.api.getErrorMessage(error, 'Data model request failed.');
+  }
+
+  private accept(row: DataModel, session: ReturnType<AuthService['session']>): DataModel {
+    if (session !== this.auth.session() || session !== this.owner()) throw new Error('Session changed. Reopen the engine.');
+    this.mutationRevision++;
+    // Keep the successful server response in the workspace cache.
+    // Do not extend the age of the original full collection.
+    const saved = this.normalize(row);
+    this.modelState.update(rows => [saved, ...rows.filter(item => item.id !== saved.id)]);
+    return structuredClone(saved);
+  }
+
+  async validateRemote(model: DataModel): Promise<void> {
+    await this.api.post(this.base + 'validate/', {schema: this.snapshot(model)});
+  }
 
   // ==========================================
   // FIELD CREATION
@@ -189,7 +216,7 @@ export class DataModelService {
 
   getModel(id: string): DataModel | undefined {
 
-    const model = this.modelState().find(
+    const model = this.models().find(
       item => item.id === id
     );
 
@@ -203,30 +230,15 @@ export class DataModelService {
   // SAVE MODEL
   // ==========================================
 
-  save(model: DataModel): DataModel {
-
-    const copy = structuredClone(model);
-
-    copy.updatedAt = new Date().toISOString();
-
-    this.modelState.update(models => {
-
-      const exists = models.some(
-        item => item.id === copy.id
-      );
-
-      return exists
-        ? models.map(
-            item => item.id === copy.id
-              ? copy
-              : item
-          )
-        : [copy, ...models];
-    });
-
-    return structuredClone(copy);
+  async save(model: DataModel): Promise<DataModel> {
+    const session = this.auth.session();
+    if (session !== this.owner()) throw new Error('Reload the engine first.');
+    const schema = this.snapshot(model);
+    const row = this.models().some(item => item.id === model.id)
+      ? await this.api.patch<DataModel>(`${this.base}${model.id}/`, {schema})
+      : await this.api.post<DataModel>(this.base, {schema});
+    return this.accept(row, session);
   }
-
 
   // ==========================================
   // SCHEMA SNAPSHOT
@@ -234,14 +246,18 @@ export class DataModelService {
 
   snapshot(model: DataModel): ModelSchema {
 
-    return structuredClone({
+    return structuredClone(this.schemaView(model));
+  }
+
+  schemaView(model: DataModel): ModelSchema {
+    return {
       name: model.name,
       key: model.key,
       description: model.description,
       strategy: model.strategy,
       fields: model.fields,
       relationships: model.relationships
-    });
+    };
   }
 
 
@@ -261,14 +277,25 @@ export class DataModelService {
 
     const latest = model.versions.at(-1);
 
-    return JSON.stringify(latest?.schema) ===
-      JSON.stringify(this.snapshot(model))
+    return this.schemaEquals(latest!.schema, this.snapshot(model))
 
       ? 'Published'
 
       : 'Unpublished Changes';
   }
 
+
+  schemaEquals(a: ModelSchema, b: ModelSchema): boolean {
+    const canonical = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(canonical);
+      if (value !== null && typeof value === 'object') {
+        const obj = value as Record<string, unknown>;
+        return Object.fromEntries(Object.keys(obj).sort().map(key => [key, canonical(obj[key])]));
+      }
+      return value;
+    };
+    return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+  }
 
   // ==========================================
   // PRIMARY KEY MANAGEMENT
@@ -785,70 +812,25 @@ export class DataModelService {
   // PUBLISH MODEL
   // ==========================================
 
-  publish(model: DataModel): DataModel {
-
-    const errors = this.validate(model);
-
-    if (errors.length) {
-
-      throw new Error(
-        errors.join('\n')
-      );
-    }
-
-    const copy = structuredClone(model);
-
-    if (this.getStatus(copy) !== 'Published') {
-
-      copy.versions.push({
-        version: copy.versions.length + 1,
-        publishedAt: new Date().toISOString(),
-        schema: this.snapshot(copy)
-      });
-    }
-
-    return this.save(copy);
+  async publish(model: DataModel): Promise<DataModel> {
+    const session = this.auth.session();
+    const row = await this.api.post<DataModel>(`${this.base}${model.id}/publish/`, {});
+    return this.accept(row, session);
   }
 
+  async deleteDraft(id: string): Promise<void> {
+    const session = this.auth.session();
+    await this.api.delete(`${this.base}${id}/`);
+    if (session !== this.auth.session() || session !== this.owner()) throw new Error("Session changed. Reopen the engine.");
+    this.mutationRevision++;
+    this.modelState.update(rows => rows.filter(row => row.id !== id));
+  }
 
-  // ==========================================
-  // ARCHIVE / RESTORE
-  // ==========================================
-
-  archive(id: string): void {
-
+  async archive(id: string): Promise<void> {
     const model = this.getModel(id);
-
-    if (!model) {
-      return;
-    }
-
-    if (!model.archived) {
-
-      const referenced = this.models().some(item =>
-
-        item.id !== id &&
-        !item.archived &&
-
-        [
-          ...item.relationships,
-          ...(item.versions.at(-1)?.schema.relationships ?? [])
-        ].some(
-          relationship =>
-            relationship.targetModelId === id
-        )
-      );
-
-      if (referenced) {
-
-        throw new Error(
-          'Another model depends on this data model.'
-        );
-      }
-    }
-
-    model.archived = !model.archived;
-
-    this.save(model);
+    if (!model) return;
+    const session = this.auth.session();
+    const action = model.archived ? 'restore' : 'archive';
+    this.accept(await this.api.post<DataModel>(`${this.base}${id}/${action}/`, {}), session);
   }
 }
