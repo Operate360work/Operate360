@@ -781,7 +781,20 @@
 
                 <span class="text-xs text-slate-400">
 
-                  @if (accessLoading()) { Loading access... } @else if (accessError()) { Access unavailable } @else if (tool.name === 'Form Builder' && canOpenFormBuilder()) { <button type="button" (click)="openFormBuilder()" class="rounded-lg bg-blue-600 px-3 py-2 text-white">Open engine</button> } @else { {{ assigned(tool.name) ? (tool.name === 'Form Builder' ? 'View permission required' : 'Assigned · Not available yet') : 'Access not assigned' }} }
+                  @if (accessLoading()) { Loading access... } @else if (accessError()) { Access unavailable } @else if (tool.name === 'Form Builder' && canOpenFormBuilder()) { <button type="button" (click)="openFormBuilder()" class="rounded-lg bg-blue-600 px-3 py-2 text-white">Open engine</button> } @else if (
+  tool.name === 'Data Model Designer' &&
+  assigned(tool.name)
+) {
+
+  <button
+    type="button"
+    (click)="openDataModelDesigner()"
+    class="rounded-lg bg-blue-600 px-3 py-2 text-white"
+  >
+    Open Engine
+  </button>
+
+} @else { {{ assigned(tool.name) ? (tool.name === 'Form Builder' ? 'View permission required' : 'Assigned · Not available yet') : 'Access not assigned' }} }
 
                 </span>
 

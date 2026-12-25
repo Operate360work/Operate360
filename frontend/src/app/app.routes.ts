@@ -17,9 +17,7 @@ export const routes: Routes = [
 
   {
     path: '',
-
     redirectTo: 'login',
-
     pathMatch: 'full'
   },
 
@@ -32,7 +30,6 @@ export const routes: Routes = [
     path: 'login',
 
     loadComponent: () =>
-
       import(
         './features/tenants/auth/multi-tenant-login/multi-tenant-login'
       ).then(m => m.MultiTenantLogin),
@@ -52,9 +49,7 @@ export const routes: Routes = [
 
       {
         path: '',
-
         redirectTo: 'login',
-
         pathMatch: 'full'
       },
 
@@ -62,7 +57,6 @@ export const routes: Routes = [
         path: 'login',
 
         loadComponent: () =>
-
           import(
             './features/admins/auth/admin-login/admin-login'
           ).then(m => m.AdminLogin),
@@ -76,7 +70,6 @@ export const routes: Routes = [
         canActivate: [adminGuard],
 
         loadComponent: () =>
-
           import(
             './features/dashboards/multi-tenant-dashboard/multi-tenant-dashboard'
           ).then(m => m.MultiTenantDashboard),
@@ -99,9 +92,7 @@ export const routes: Routes = [
 
       {
         path: '',
-
         redirectTo: 'dashboard',
-
         pathMatch: 'full'
       },
 
@@ -111,7 +102,6 @@ export const routes: Routes = [
         canActivate: [partnerGuard],
 
         loadComponent: () =>
-
           import(
             './features/dashboards/partners-dashboard/partners-dashboard'
           ).then(m => m.PartnersDashboard),
@@ -134,9 +124,7 @@ export const routes: Routes = [
 
           {
             path: '',
-
             redirectTo: 'form-builder',
-
             pathMatch: 'full'
           },
 
@@ -147,19 +135,96 @@ export const routes: Routes = [
 
           {
             path: 'form-builder',
-            canActivate: [engineAccessGuard],
-            loadComponent: () => import('./features/partners/engines/form-builder-dashboard/form-builder-dashboard').then(m => m.FormBuilderDashboard),
-          },
-          { path: 'form-builder/create', canActivate: [engineAccessGuard], data: {permission:'create'},
-            loadComponent: () =>
 
+            canActivate: [engineAccessGuard],
+
+            loadComponent: () =>
+              import(
+                './features/partners/engines/form-builder-dashboard/form-builder-dashboard'
+              ).then(m => m.FormBuilderDashboard),
+
+            title: 'Form Builder Dashboard | Operate360'
+          },
+
+          {
+            path: 'form-builder/create',
+
+            canActivate: [engineAccessGuard],
+
+            data: {
+              permission: 'create'
+            },
+
+            loadComponent: () =>
               import(
                 './features/partners/engines/form-builder/form-builder'
               ).then(m => m.FormBuilder),
 
-            title: 'Form Builder | Operate360'
+            title: 'Create Form | Operate360'
           },
-          { path: 'form-builder/edit/:id', canActivate: [engineAccessGuard], data: {permission:'edit'}, loadComponent: () => import('./features/partners/engines/form-builder/form-builder').then(m=>m.FormBuilder) }
+
+          {
+            path: 'form-builder/edit/:id',
+
+            canActivate: [engineAccessGuard],
+
+            data: {
+              permission: 'edit'
+            },
+
+            loadComponent: () =>
+              import(
+                './features/partners/engines/form-builder/form-builder'
+              ).then(m => m.FormBuilder),
+
+            title: 'Edit Form | Operate360'
+          },
+
+
+          // ==================================
+          // DATA MODEL ENGINE
+          // ==================================
+
+          // DATA MODEL DASHBOARD
+
+          {
+            path: 'data-model-designer',
+
+            loadComponent: () =>
+              import(
+                './features/partners/engines/data-model-engine/data-model-dashboard/data-model-dashboard'
+              ).then(m => m.DataModelDashboard),
+
+            title: 'Data Model Dashboard | Operate360'
+          },
+
+
+          // CREATE DATA MODEL
+
+          {
+            path: 'data-model-designer/create',
+
+            loadComponent: () =>
+              import(
+                './features/partners/engines/data-model-engine/data-model-designer/data-model-designer'
+              ).then(m => m.DataModelDesigner),
+
+            title: 'Create Data Model | Operate360'
+          },
+
+
+          // EDIT DATA MODEL
+
+          {
+            path: 'data-model-designer/edit/:id',
+
+            loadComponent: () =>
+              import(
+                './features/partners/engines/data-model-engine/data-model-designer/data-model-designer'
+              ).then(m => m.DataModelDesigner),
+
+            title: 'Edit Data Model | Operate360'
+          }
 
         ]
       }
@@ -179,9 +244,7 @@ export const routes: Routes = [
 
       {
         path: '',
-
         redirectTo: 'dashboard',
-
         pathMatch: 'full'
       },
 
@@ -191,7 +254,6 @@ export const routes: Routes = [
         canActivate: [organizationGuard],
 
         loadComponent: () =>
-
           import(
             './features/dashboards/workspace-dashboard/workspace-dashboard'
           ).then(m => m.WorkspaceDashboardComponent),
@@ -209,7 +271,6 @@ export const routes: Routes = [
 
   {
     path: '**',
-
     redirectTo: 'login'
   }
 

@@ -1,0 +1,934 @@
+<div class="min-h-screen bg-[#F4F6FA] text-slate-900">
+
+  <!-- ========================================== -->
+  <!-- HEADER                                     -->
+  <!-- ========================================== -->
+
+  <header
+    class="sticky top-0 z-20 border-b border-slate-200
+           bg-white shadow-sm"
+  >
+
+    <div
+      class="mx-auto flex max-w-[1800px] flex-wrap items-center
+             justify-between gap-4 px-4 py-4 sm:px-8"
+    >
+
+      <div class="flex flex-wrap items-center gap-4">
+
+        <!-- BACK BUTTON -->
+
+        <a
+          routerLink="/partner/dashboard"
+          class="inline-flex items-center gap-2 rounded-lg
+                 border border-slate-200 bg-white px-3 py-2
+                 text-xs font-semibold text-slate-600
+                 transition hover:border-blue-200
+                 hover:bg-blue-50 hover:text-blue-600"
+        >
+
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5m7-7-7 7 7 7"/>
+          </svg>
+
+          <span class="hidden sm:inline">
+            Partner Dashboard
+          </span>
+
+          <span class="sr-only sm:hidden">
+            Partner Dashboard
+          </span>
+
+        </a>
+
+        <div class="hidden h-9 w-px bg-slate-200 sm:block"></div>
+
+
+        <!-- ENGINE BRANDING -->
+
+        <div class="flex items-center gap-3">
+
+          <div
+            class="flex h-11 w-11 shrink-0 items-center
+                   justify-center rounded-xl bg-linear-to-br
+                   from-blue-500 to-blue-700 text-white
+                   shadow-md shadow-blue-600/20"
+          >
+
+            <svg
+              class="h-6 w-6"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <ellipse cx="12" cy="5" rx="8" ry="3"/>
+              <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/>
+              <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
+            </svg>
+
+          </div>
+
+          <div>
+
+            <h1
+              class="text-base font-bold tracking-tight
+                     text-slate-900 sm:text-lg"
+            >
+              Data Model Designer
+            </h1>
+
+            <p class="mt-0.5 text-[11px] text-slate-500">
+              Operate360 · Low-Code Studio
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- CREATE MODEL BUTTON -->
+
+      <a
+        routerLink="create"
+        class="inline-flex items-center justify-center gap-2
+               rounded-lg bg-blue-600 px-4 py-2.5
+               text-sm font-semibold text-white
+               shadow-md shadow-blue-600/15
+               transition hover:bg-blue-700
+               hover:shadow-lg hover:shadow-blue-600/20"
+      >
+
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+
+        Create Model
+
+      </a>
+
+    </div>
+
+  </header>
+
+
+  <!-- ========================================== -->
+  <!-- MAIN CONTENT                               -->
+  <!-- ========================================== -->
+
+  <main
+    class="mx-auto max-w-375 space-y-6
+           px-4 py-6 sm:px-8 sm:py-8"
+  >
+
+
+    <!-- ======================================== -->
+    <!-- PAGE INTRODUCTION                        -->
+    <!-- ======================================== -->
+
+    <section
+      class="flex flex-wrap items-end
+             justify-between gap-4"
+    >
+
+      <div>
+
+        <!-- BREADCRUMB -->
+
+        <nav
+          aria-label="Breadcrumb"
+          class="mb-3 flex items-center gap-2
+                 text-xs text-slate-500"
+        >
+
+          <a
+            routerLink="/partner/dashboard"
+            class="transition hover:text-blue-600"
+          >
+            Low-Code Studio
+          </a>
+
+          <svg
+            class="h-3.5 w-3.5 text-slate-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6"/>
+          </svg>
+
+          <span class="font-semibold text-slate-700">
+            Data Models
+          </span>
+
+        </nav>
+
+        <h2
+          class="text-3xl font-bold tracking-tight
+                 text-slate-900"
+        >
+          Data Models
+        </h2>
+
+        <p class="mt-2 text-sm leading-relaxed text-slate-500">
+          Design and manage business data structures,
+          relationships and database schemas.
+        </p>
+
+      </div>
+
+
+      <!-- DEVELOPMENT STATUS -->
+
+      <div
+        class="inline-flex items-center gap-2 rounded-lg
+               border border-amber-200 bg-amber-50
+               px-3 py-2 text-xs font-medium text-amber-700"
+      >
+
+        <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+
+        Development Mode
+
+      </div>
+
+    </section>
+
+
+    <!-- ======================================== -->
+    <!-- STATISTICS CARDS                         -->
+    <!-- ======================================== -->
+
+    <section
+      class="grid grid-cols-1 gap-4
+             min-[400px]:grid-cols-2 lg:grid-cols-4"
+    >
+
+      @for (stat of [
+        {
+          label: 'Total Models',
+          value: totalModels(),
+          type: 'total',
+          iconClass: 'bg-blue-50 text-blue-600',
+          accentClass: 'bg-blue-500'
+        },
+        {
+          label: 'Published',
+          value: publishedModels(),
+          type: 'published',
+          iconClass: 'bg-emerald-50 text-emerald-600',
+          accentClass: 'bg-emerald-500'
+        },
+        {
+          label: 'Drafts',
+          value: draftModels(),
+          type: 'draft',
+          iconClass: 'bg-amber-50 text-amber-600',
+          accentClass: 'bg-amber-500'
+        },
+        {
+          label: 'Archived',
+          value: archivedModels(),
+          type: 'archived',
+          iconClass: 'bg-slate-100 text-slate-500',
+          accentClass: 'bg-slate-400'
+        }
+      ]; track stat.type) {
+
+        <article
+          class="relative overflow-hidden rounded-xl
+                 border border-slate-200 bg-white
+                 p-5 shadow-sm transition-all duration-200
+                 motion-safe:hover:-translate-y-0.5
+                 hover:shadow-md"
+        >
+
+          <div class="flex items-center justify-between gap-3">
+
+            <p class="text-sm font-medium text-slate-600">
+              {{ stat.label }}
+            </p>
+
+            <div
+              class="flex h-11 w-11 shrink-0 items-center
+                     justify-center rounded-xl"
+              [class]="stat.iconClass"
+            >
+
+              @switch (stat.type) {
+
+                @case ('total') {
+
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <ellipse cx="12" cy="5" rx="8" ry="3"/>
+                    <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/>
+                    <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
+                  </svg>
+
+                }
+
+                @case ('published') {
+
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="m8 12 3 3 5-6"/>
+                  </svg>
+
+                }
+
+                @case ('draft') {
+
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <path d="M14 2v6h6M8 13h8M8 17h5"/>
+                  </svg>
+
+                }
+
+                @case ('archived') {
+
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="5" rx="1"/>
+                    <path d="M5 8v13h14V8M10 12h4"/>
+                  </svg>
+
+                }
+
+              }
+
+            </div>
+
+          </div>
+
+          <h3
+            class="mt-3 text-3xl font-bold tracking-tight
+                   text-slate-900 tabular-nums"
+          >
+            {{ stat.value }}
+          </h3>
+
+          <div
+            class="absolute inset-x-0 bottom-0 h-0.75"
+            [class]="stat.accentClass"
+          ></div>
+
+        </article>
+
+      }
+
+    </section>
+
+
+    <!-- ======================================== -->
+    <!-- ERROR MESSAGE                            -->
+    <!-- ======================================== -->
+
+    @if (error()) {
+
+      <div
+        role="alert"
+        class="flex items-center gap-3 rounded-lg
+               border border-red-200 bg-red-50 px-4 py-3
+               text-sm text-red-700"
+      >
+
+        <svg
+          class="h-5 w-5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v5M12 16h.01"/>
+        </svg>
+
+        {{ error() }}
+
+      </div>
+
+    }
+
+
+    <!-- ======================================== -->
+    <!-- DATA MODEL MANAGEMENT                    -->
+    <!-- ======================================== -->
+
+    <section
+      class="min-w-0 overflow-hidden rounded-xl
+             border border-slate-200 bg-white shadow-sm"
+    >
+
+
+      <!-- TABLE HEADER -->
+
+      <div
+        class="flex flex-wrap items-center justify-between
+               gap-3 border-b border-slate-200
+               px-5 py-5 sm:px-6"
+      >
+
+        <div>
+
+          <h3
+            class="text-lg font-bold tracking-tight
+                   text-slate-900"
+          >
+            Model Library
+          </h3>
+
+          <p class="mt-1 text-xs text-slate-500">
+            Browse and manage all available data models.
+          </p>
+
+        </div>
+
+        <span
+          class="rounded-md bg-slate-100 px-3 py-1.5
+                 text-xs font-semibold text-slate-600"
+        >
+
+          {{ totalModels() }}
+          {{ totalModels() === 1 ? 'Model' : 'Models' }}
+
+        </span>
+
+      </div>
+
+
+      <!-- ====================================== -->
+      <!-- SEARCH AND FILTERS                     -->
+      <!-- ====================================== -->
+
+      <div
+        class="flex flex-wrap items-center gap-3
+               border-b border-slate-200 px-5 py-4 sm:px-6"
+      >
+
+        <!-- SEARCH -->
+
+        <div
+          class="flex w-full items-center gap-3 rounded-lg
+                 border border-slate-200 bg-white
+                 px-3 py-2.5 text-slate-400
+                 transition focus-within:border-blue-400
+                 focus-within:ring-3 focus-within:ring-blue-100
+                 sm:w-96"
+        >
+
+          <svg
+            class="h-4.5 w-4.5 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-4-4"/>
+          </svg>
+
+          <input
+            type="text"
+            aria-label="Search models"
+            placeholder="Search by model name or key..."
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+            class="min-w-0 flex-1 border-none bg-transparent
+                   text-sm text-slate-700 outline-none
+                   placeholder:text-slate-400"
+          />
+
+        </div>
+
+
+        <!-- STATUS FILTER -->
+
+        <div
+          class="flex w-full items-center gap-2.5
+                 rounded-lg border border-slate-200
+                 bg-white px-3 py-2.5 text-slate-500
+                 transition focus-within:border-blue-400
+                 focus-within:ring-3 focus-within:ring-blue-100
+                 sm:w-auto"
+        >
+
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M7 12h10M10 18h4"/>
+          </svg>
+
+          <select
+            aria-label="Filter by status"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event)"
+            class="w-full min-w-0 cursor-pointer border-none
+                   bg-transparent text-sm text-slate-700
+                   outline-none sm:min-w-36"
+          >
+
+            <option>All</option>
+            <option>Published</option>
+            <option>Draft</option>
+            <option>Unpublished Changes</option>
+            <option>Archived</option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+
+      <!-- ====================================== -->
+      <!-- MODEL TABLE                            -->
+      <!-- ====================================== -->
+
+      <div class="overflow-x-auto">
+
+        <table
+          class="w-full min-w-262.5
+                 border-collapse text-left"
+        >
+
+          <thead
+            class="border-b border-slate-200
+                   bg-slate-50/80 text-[11px]
+                   font-semibold uppercase tracking-wider
+                   text-slate-500"
+          >
+
+            <tr>
+
+              <th scope="col" class="px-6 py-4">
+                Model Name
+              </th>
+
+              <th scope="col" class="px-5 py-4">
+                Storage
+              </th>
+
+              <th scope="col" class="px-5 py-4">
+                Fields
+              </th>
+
+              <th scope="col" class="px-5 py-4">
+                Version
+              </th>
+
+              <th scope="col" class="px-5 py-4">
+                Status
+              </th>
+
+              <th scope="col" class="whitespace-nowrap px-5 py-4">
+                Last Updated
+              </th>
+
+              <th scope="col" class="px-6 py-4 text-right">
+                Actions
+              </th>
+
+            </tr>
+
+          </thead>
+
+          <tbody class="divide-y divide-slate-100">
+
+            @for (model of filteredModels(); track model.id) {
+
+              <tr
+                class="text-sm transition-colors
+                       hover:bg-blue-50/30"
+              >
+
+                <!-- MODEL IDENTITY -->
+
+                <td class="px-6 py-4">
+
+                  <div class="flex items-center gap-3">
+
+                    <div
+                      class="flex h-10 w-10 shrink-0
+                             items-center justify-center
+                             rounded-lg border border-blue-100
+                             bg-blue-50 text-blue-600"
+                    >
+
+                      <svg
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                        <path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>
+                      </svg>
+
+                    </div>
+
+                    <div class="min-w-0">
+
+                      <p
+                        class="font-semibold text-slate-800
+                               wrap-anywhere"
+                      >
+                        {{ model.name || 'Untitled Model' }}
+                      </p>
+
+                      <p
+                        class="mt-1 font-mono text-[11px]
+                               text-slate-500 wrap-anywhere"
+                      >
+                        {{ model.key }}
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                </td>
+
+
+                <!-- STORAGE STRATEGY -->
+
+                <td class="px-5 py-4">
+
+                  <span
+                    class="inline-flex whitespace-nowrap rounded-md
+                           border px-2.5 py-1 text-xs font-medium"
+                    [class]="
+                      model.strategy === 'strict'
+                        ? 'border-sky-200 bg-sky-50 text-sky-700'
+                        : model.strategy === 'jsonb'
+                          ? 'border-purple-200 bg-purple-50 text-purple-700'
+                          : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                    "
+                  >
+
+                    {{ model.strategy === 'jsonb'
+                        ? 'JSONB'
+                        : model.strategy === 'strict'
+                          ? 'Strict'
+                          : 'Hybrid' }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- FIELDS -->
+
+                <td class="px-5 py-4 font-medium text-slate-700">
+
+                  {{ model.fields.length }}
+
+                </td>
+
+
+                <!-- VERSION -->
+
+                <td class="px-5 py-4">
+
+                  <span
+                    class="inline-flex rounded-md bg-slate-100
+                           px-2.5 py-1 font-mono
+                           text-xs font-medium text-slate-600"
+                  >
+
+                    {{ model.versions.length
+                      ? 'V' + model.versions.length
+                      : '—' }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- PUBLICATION STATUS -->
+
+                <td class="px-5 py-4">
+
+                  <span
+                    class="inline-flex items-center gap-1.5
+                           whitespace-nowrap rounded-full
+                           px-2.5 py-1 text-[11px] font-semibold"
+                    [class]="
+                      service.getStatus(model) === 'Published'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : service.getStatus(model) === 'Draft'
+                          ? 'bg-amber-50 text-amber-700'
+                          : service.getStatus(model) === 'Unpublished Changes'
+                            ? 'bg-orange-50 text-orange-700'
+                            : 'bg-slate-100 text-slate-600'
+                    "
+                  >
+
+                    <span
+                      class="h-1.5 w-1.5 shrink-0
+                             rounded-full bg-current"
+                    ></span>
+
+                    {{ service.getStatus(model) }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- LAST UPDATED -->
+
+                <td
+                  class="whitespace-nowrap px-5 py-4
+                         text-xs text-slate-500"
+                >
+
+                  {{ model.updatedAt | date:'mediumDate' }}
+
+                </td>
+
+
+                <!-- ACTION BUTTONS -->
+
+                <td class="px-6 py-4">
+
+                  <div class="flex items-center justify-end gap-2">
+
+                    @if (!model.archived) {
+
+                      <a
+                        [routerLink]="['edit', model.id]"
+                        class="inline-flex items-center gap-1.5
+                               rounded-md border border-blue-200
+                               bg-white px-3 py-1.5 text-xs
+                               font-semibold text-blue-600
+                               transition hover:bg-blue-50
+                               hover:border-blue-300"
+                      >
+
+                        <svg
+                          class="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/>
+                        </svg>
+
+                        Edit
+
+                      </a>
+
+                    }
+
+                    <button
+                      type="button"
+                      (click)="archiveModel(model)"
+                      class="cursor-pointer rounded-md border
+                             border-slate-200 bg-white
+                             px-3 py-1.5 text-xs font-medium
+                             transition"
+                      [class]="
+                        model.archived
+                          ? 'text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50'
+                          : 'text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600'
+                      "
+                    >
+
+                      {{ model.archived ? 'Restore' : 'Archive' }}
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <!-- EMPTY STATE -->
+
+              <tr>
+
+                <td colspan="7" class="px-6 py-16">
+
+                  <div
+                    class="flex flex-col items-center
+                           justify-center text-center"
+                  >
+
+                    <div
+                      class="mb-4 flex h-18 w-18 items-center
+                             justify-center rounded-2xl
+                             bg-blue-50 text-blue-500"
+                    >
+
+                      <svg
+                        class="h-9 w-9"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <ellipse cx="12" cy="5" rx="8" ry="3"/>
+                        <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/>
+                        <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
+                      </svg>
+
+                    </div>
+
+                    <h4 class="text-base font-semibold text-slate-800">
+                      No data models found
+                    </h4>
+
+                    <p class="mt-2 text-sm text-slate-500">
+                      Create a new model or adjust your search filters.
+                    </p>
+
+                    <a
+                      routerLink="create"
+                      class="mt-5 rounded-lg bg-blue-600
+                             px-4 py-2.5 text-sm font-semibold
+                             text-white transition hover:bg-blue-700"
+                    >
+                      + Create Model
+                    </a>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <!-- ====================================== -->
+      <!-- TABLE FOOTER                           -->
+      <!-- ====================================== -->
+
+      <footer
+        class="flex flex-wrap items-center justify-between
+               gap-3 border-t border-slate-200
+               px-5 py-4 text-xs text-slate-500 sm:px-6"
+      >
+
+        <p>
+
+          Showing
+
+          <span class="font-semibold text-slate-700">
+            {{ filteredModels().length }}
+          </span>
+
+          of
+
+          <span class="font-semibold text-slate-700">
+            {{ totalModels() }}
+          </span>
+
+          models
+
+        </p>
+
+        <div class="flex items-center gap-2">
+
+          <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+
+          Frontend mock data
+
+        </div>
+
+      </footer>
+
+    </section>
+
+  </main>
+
+</div>
