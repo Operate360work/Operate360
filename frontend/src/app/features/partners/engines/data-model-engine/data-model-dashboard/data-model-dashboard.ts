@@ -5,6 +5,7 @@ import {
   signal
 } from '@angular/core';
 
+import { EngineAccessService } from '../../../../../core/services/engine-access.service';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -30,12 +31,21 @@ import {
 export class DataModelDashboard {
 
   readonly service = inject(DataModelService);
+  readonly access = inject(EngineAccessService);
+  readonly canDelete = computed(() => this.access.hasPermission("data_model_designer", "delete"));
 
   readonly models = this.service.models;
 
   readonly search = signal('');
   readonly statusFilter = signal('All');
   readonly error = signal('');
+  readonly loading = signal(true);
+  readonly busy = signal(false);
+  async ngOnInit(): Promise<void> {
+    // Warm the lazy designer chunk while the dashboard is visible.
+    void import('../data-model-designer/data-model-designer').catch(() => undefined);
+    try { await this.service.load(); } catch (error) { this.error.set(this.service.errorMessage(error)); } finally { this.loading.set(false); }
+  }
 
   readonly totalModels = computed(
     () => this.models().length
@@ -78,7 +88,18 @@ export class DataModelDashboard {
     });
   });
 
-  archiveModel(model: DataModel): void {
+  async deleteModel(model: DataModel): Promise<void> {
+    if (this.busy() || !this.canDelete() || model.versions.length) return;
+    if (!confirm(`Delete draft ${model.name}?`)) return;
+    this.busy.set(true);
+    this.error.set('');
+    try { await this.service.deleteDraft(model.id); }
+    catch (error) { this.error.set(this.service.errorMessage(error)); }
+    finally { this.busy.set(false); }
+  }
+
+  async archiveModel(model: DataModel): Promise<void> {
+    if (this.busy()) return;
 
     const action = model.archived
       ? 'restore'
@@ -92,17 +113,16 @@ export class DataModelDashboard {
 
     this.error.set('');
 
+    this.busy.set(true);
     try {
 
-      this.service.archive(model.id);
+      await this.service.archive(model.id);
 
     } catch (error) {
 
       this.error.set(
-        error instanceof Error
-          ? error.message
-          : 'Operation failed.'
+        this.service.errorMessage(error)
       );
-    }
+    } finally { this.busy.set(false); }
   }
 }

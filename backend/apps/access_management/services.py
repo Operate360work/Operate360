@@ -4,6 +4,7 @@ from apps.identity.services import partner_memberships
 
 ENGINE_CODES = ("form_builder", "application_builder", "dashboard_builder", "report_builder", "workflow_designer", "rule_engine", "data_model_designer", "access_management")
 FORM_PERMISSIONS = ("view", "create", "edit", "delete", "export", "publish")
+DATA_MODEL_PERMISSIONS = FORM_PERMISSIONS + ("view_records", "create_records", "edit_records", "delete_records", "import_records", "export_records")
 
 def engine_payload(membership):
     return {row.engine: row.permissions for row in UserEngineAccess.objects.filter(membership=membership, is_del=False)}
