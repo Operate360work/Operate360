@@ -1,0 +1,86 @@
+<section class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div><h1 class="text-2xl font-bold text-slate-900">Partner Management</h1><p class="mt-1 text-sm text-slate-500">Manage internal and external partners.</p></div>
+    <button type="button" (click)="add()" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">+ Register partner</button>
+  </div>
+  @if(error() && !mode()){<p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
+  <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="flex flex-wrap gap-3 border-b border-slate-200 p-4">
+      <input #q type="search" aria-label="Search partners" placeholder="Search partners..." [value]="search()" (input)="setSearch(q.value)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-80"/>
+      <select #s aria-label="Partner status" [value]="status()" (change)="setStatus(s.value)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        @for(item of ['All','Active','Pending','Suspended','Archived'];track item){<option [value]="item">{{item==='All'?'All non-archived':item}}</option>}
+      </select>
+      <button type="button" (click)="setSearch('');setStatus('All')" class="px-2 text-sm text-blue-600">Clear filters</button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-212.5 text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>@for(h of ['Partner / code','Contact','Type','Registered','Status','Actions'];track h){<th scope="col" class="px-4 py-3">{{h}}</th>}</tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @for(p of rows();track p.id){
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-4"><p class="font-semibold text-slate-900">{{p.name}}</p><p class="text-xs text-slate-500">{{p.code}}</p></td>
+              <td class="px-4 py-4">{{p.contactPerson}}<p class="text-xs text-slate-500">{{p.email}}</p></td>
+              <td class="px-4 py-4">{{p.type}}</td><td class="px-4 py-4">{{p.registeredDate | date:'dd MMM yyyy'}}</td>
+              <td class="px-4 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-medium" [class]="p.status==='Active'?'bg-green-50 text-green-700':p.status==='Pending'?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-700'">{{p.status}}</span></td>
+              <td class="px-4 py-4"><button type="button" (click)="open(p)" class="font-semibold text-blue-600 hover:underline">Manage</button><button type="button" [disabled]="busy()" (click)="lifecycle(p)" class="ml-3 text-slate-600 hover:underline disabled:opacity-50">{{p.status==='Archived'?'Restore':'Archive'}}</button></td>
+            </tr>
+          }@empty{<tr><td colspan="6" class="p-12 text-center text-slate-500">No matching partners.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4 text-sm text-slate-500">
+      <span>{{filtered().length}} matching partners</span><div class="flex items-center gap-3"><button type="button" [disabled]="currentPage()===1" (click)="page.set(currentPage()-1)" class="rounded-lg border px-3 py-1.5 disabled:opacity-40">Previous</button><span>{{currentPage()}} / {{totalPages()}}</span><button type="button" [disabled]="currentPage()===totalPages()" (click)="page.set(currentPage()+1)" class="rounded-lg border px-3 py-1.5 disabled:opacity-40">Next</button></div>
+    </div>
+  </div>
+</section>
+
+@if(mode()){
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <section role="dialog" aria-modal="true" aria-labelledby="partner-title" class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-6">
+      <div class="mb-5 flex items-start justify-between gap-4"><div><h2 id="partner-title" class="text-xl font-bold">{{mode()==='create'?'Register partner':selected()?.name}}</h2>@if(mode()==='manage'){<p class="text-sm text-slate-500">{{selected()?.code}} · {{selected()?.status}}</p>}</div><button type="button" (click)="close()" [disabled]="busy()" class="text-sm text-slate-600">Close</button></div>
+      @if(mode()==='manage'){
+        <div class="mb-5 flex flex-wrap gap-1 border-b border-slate-200">@for(t of tabs;track t){<button type="button" (click)="selectTab(t)" class="rounded-t-lg px-3 py-2 text-sm font-medium" [class]="tab()===t?'border-b-2 border-blue-600 bg-blue-50 text-blue-700':'text-slate-600 hover:bg-slate-50'">{{t}}</button>}</div>
+      }
+      @if(error()){<p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
+      @if(feedback()){<p role="status" class="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{feedback()}}</p>}
+      @if(mode()==='create'||tab()==='Overview'){
+        @if(mode()==='manage'&&selected()?.status==='Archived'){<p class="mb-3 text-sm text-amber-700">Archived record. Restore it before editing.</p>}
+        <form #f="ngForm" (ngSubmit)="save()" class="space-y-4">
+          <fieldset [disabled]="busy()||selected()?.status==='Archived'" class="grid gap-4 sm:grid-cols-2">
+            <label class="text-sm font-medium sm:col-span-2">Partner name *<input name="name" required maxlength="255" [(ngModel)]="draft.name" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            <label class="text-sm font-medium">Partner code *<input name="code" required maxlength="63" pattern="[a-zA-Z0-9]+([-_][a-zA-Z0-9]+)*" [(ngModel)]="draft.code" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            <label class="text-sm font-medium">Partner type<select name="type" [(ngModel)]="draft.type" class="mt-1 w-full rounded-lg border border-slate-300 p-2"><option>External</option><option>Internal</option></select></label>
+            <label class="text-sm font-medium sm:col-span-2">Contact person *<input name="contact" required maxlength="150" [(ngModel)]="draft.contactPerson" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            <label class="text-sm font-medium">Email *<input name="email" type="email" required email maxlength="254" [(ngModel)]="draft.email" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            <label class="text-sm font-medium">Phone<input name="phone" type="tel" maxlength="20" [(ngModel)]="draft.phone" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            @if(mode()==='manage'){
+              <label class="text-sm font-medium">Status<select name="status" [(ngModel)]="draft.status" class="mt-1 w-full rounded-lg border border-slate-300 p-2">@if(selected()?.status==='Archived'){<option>Archived</option>}<option>Pending</option><option>Active</option><option>Suspended</option></select></label>
+              <div class="text-xs text-slate-500">Partner ID: {{selectedId()}}<br/>Registered: {{selected()?.registeredDate | date:'dd MMM yyyy'}}</div>
+            }
+          </fieldset>
+          <div class="flex justify-end border-t pt-4"><button type="submit" [disabled]="f.invalid||busy()||selected()?.status==='Archived'" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{busy()?'Saving...':mode()==='create'?'Register':'Save profile'}}</button></div>
+        </form>
+      }@else if(tab()==='Engine access'){
+        <p class="mb-4 text-sm text-slate-500">Grant engines at partner level. Global availability, partner status and assigned plan determine effective access in this preview.</p>
+        <div class="divide-y rounded-lg border border-slate-200">
+          @for(e of admin.catalog();track e.code){
+            <label class="flex items-center justify-between gap-3 p-3 text-sm"><span>{{e.name}} @if(!e.available){<span class="text-xs text-amber-600">Globally unavailable</span>}</span><input #check type="checkbox" [checked]="engineDraft.includes(e.code)" [disabled]="selected()?.status==='Archived'||(!e.available&&!engineDraft.includes(e.code))" (change)="toggleEngine(e.code,check.checked)" class="h-4 w-4 accent-blue-600"/></label>
+          }
+        </div>
+        <p class="mt-3 text-sm text-slate-500">Effective preview engines: {{admin.effectiveEngines(selectedId()).length}}</p>
+        <button type="button" [disabled]="selected()?.status==='Archived'" (click)="saveEngines()" class="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Save engine grants</button>
+      }@else if(tab()==='Account'){
+        <h3 class="font-semibold">Partner owner invitation</h3><p class="mt-2 text-sm text-slate-600">Contact: {{selected()?.email}}</p>
+        @if(invitation();as invite){<p class="mt-2 text-sm text-slate-500">Prepared {{invite.preparedAt | date:'medium'}} · {{invite.count}} attempt(s) · {{invite.email}}</p>}
+        @else{<p class="mt-2 text-sm text-slate-500">No invitation prepared.</p>}
+        <p class="mt-2 text-xs text-slate-500">Preview only; no account, password or email is created.</p>
+        <button type="button" [disabled]="selected()?.status==='Archived'||selected()?.status==='Suspended'" (click)="prepareInvitation()" class="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{invitation()?'Prepare again':'Prepare invitation'}}</button>
+      }@else if(tab()==='Subscription'){
+        @if(subscription();as sub){<dl class="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2"><div><dt class="text-slate-500">Plan</dt><dd class="font-semibold">{{plan()?.name}}</dd></div><div><dt class="text-slate-500">Status</dt><dd>{{admin.subscriptionStatus(sub)}}</dd></div><div><dt class="text-slate-500">Start</dt><dd>{{sub.startDate}}</dd></div><div><dt class="text-slate-500">End</dt><dd>{{sub.endDate}}</dd></div></dl>}@else{<p class="text-sm text-slate-500">No subscription assigned.</p>}
+        <p class="mt-3 text-xs text-slate-500">Manage plans and assignments under Subscription Management.</p>
+      }@else{
+        <div class="divide-y">@for(e of activity();track e.id){<div class="py-3"><p class="text-sm font-medium">{{e.action}}</p><p class="text-xs text-slate-500">{{e.actor}} · {{e.at | date:'medium'}}</p></div>}@empty{<p class="py-4 text-sm text-slate-500">No preview activity.</p>}</div>
+      }
+    </section>
+  </div>
+}

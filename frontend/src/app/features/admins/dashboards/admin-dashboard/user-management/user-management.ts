@@ -1,12 +1,12 @@
-import { EngineAccessService, EngineAccess, ENGINE_CODES } from '../../../../core/services/engine-access.service';
+import { EngineAccessService, EngineAccess, ENGINE_CODES } from '../../../../../core/services/engine-access.service';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { UserService } from '../../../../core/services/user.service';
-import { OrganizationService } from '../../../../core/services/organization.service';
-import { ApiService } from '../../../../core/services/api.service';
-import type { ManagedUser, UserInput, UserRole } from '../../../../core/models/users.model';
-import type { Organization } from '../../../../core/models/organizations.model';
+import { UserService } from '../../../../../core/services/user.service';
+import { OrganizationService } from '../../../../../core/services/organization.service';
+import { ApiService } from '../../../../../core/services/api.service';
+import type { ManagedUser, UserInput, UserRole } from '../../../../../core/models/users.model';
+import type { Organization } from '../../../../../core/models/organizations.model';
 
 @Component({ selector: 'app-user-management', imports: [ReactiveFormsModule, DatePipe], templateUrl: './user-management.html' })
 export class UserManagement implements OnInit {

@@ -1,0 +1,717 @@
+<section class="mx-auto max-w-[1600px] space-y-6">
+
+  <!-- PAGE HEADER -->
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+
+    <div>
+
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">
+        Platform Settings
+      </h1>
+
+      <p class="mt-1 text-sm text-slate-500">
+        Manage global engine availability and platform configuration.
+      </p>
+
+    </div>
+
+  </div>
+
+
+  <!-- FEEDBACK MESSAGES -->
+
+  @if (error()) {
+
+    <div
+      role="alert"
+      class="rounded-xl border border-red-200
+             bg-red-50 px-4 py-3 text-sm text-red-700"
+    >
+      {{ error() }}
+    </div>
+
+  }
+
+  @if (feedback()) {
+
+    <div
+      role="status"
+      class="rounded-xl border border-green-200
+             bg-green-50 px-4 py-3 text-sm text-green-700"
+    >
+      {{ feedback() }}
+    </div>
+
+  }
+
+
+  <!-- SETTINGS NAVIGATION -->
+
+  <div
+    class="flex flex-wrap gap-2 rounded-xl border
+           border-slate-200 bg-white p-2 shadow-sm"
+  >
+
+    <button
+      type="button"
+      (click)="tab.set('engines')"
+      [attr.aria-pressed]="tab() === 'engines'"
+      class="flex cursor-pointer items-center gap-2
+             rounded-lg px-4 py-2.5 text-sm
+             font-semibold transition"
+      [class]="tab() === 'engines'
+        ? 'bg-blue-600 text-white shadow-sm'
+        : 'text-slate-600 hover:bg-slate-100'"
+    >
+
+      <svg
+        class="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        viewBox="0 0 24 24"
+      >
+        <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+        <path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>
+      </svg>
+
+      Engine Catalog
+
+    </button>
+
+    <button
+      type="button"
+      (click)="tab.set('general')"
+      [attr.aria-pressed]="tab() === 'general'"
+      class="flex cursor-pointer items-center gap-2
+             rounded-lg px-4 py-2.5 text-sm
+             font-semibold transition"
+      [class]="tab() === 'general'
+        ? 'bg-blue-600 text-white shadow-sm'
+        : 'text-slate-600 hover:bg-slate-100'"
+    >
+
+      <svg
+        class="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        viewBox="0 0 24 24"
+      >
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+        <circle cx="8" cy="6" r="2" fill="currentColor"/>
+        <circle cx="16" cy="12" r="2" fill="currentColor"/>
+        <circle cx="10" cy="18" r="2" fill="currentColor"/>
+      </svg>
+
+      General Settings
+
+    </button>
+
+  </div>
+
+
+  <!-- ========================================== -->
+  <!-- ENGINE CATALOG                             -->
+  <!-- ========================================== -->
+
+  @if (tab() === 'engines') {
+
+    <!-- STATISTICS -->
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+      <div
+        class="rounded-xl border border-slate-200
+               bg-white p-5 shadow-sm"
+      >
+        <p class="text-sm font-medium text-slate-500">
+          Total engines
+        </p>
+
+        <p class="mt-2 text-3xl font-bold text-slate-900">
+          {{ admin.catalog().length }}
+        </p>
+      </div>
+
+      <div
+        class="rounded-xl border border-green-200
+               bg-green-50/50 p-5 shadow-sm"
+      >
+        <p class="flex items-center gap-2 text-sm font-medium text-green-700">
+
+          <span class="h-2 w-2 rounded-full bg-green-500"></span>
+
+          Enabled engines
+
+        </p>
+
+        <p class="mt-2 text-3xl font-bold text-green-700">
+          {{ admin.availableEngines() }}
+        </p>
+      </div>
+
+      <div
+        class="rounded-xl border border-red-200
+               bg-red-50/50 p-5 shadow-sm"
+      >
+        <p class="flex items-center gap-2 text-sm font-medium text-red-700">
+
+          <span class="h-2 w-2 rounded-full bg-red-500"></span>
+
+          Disabled engines
+
+        </p>
+
+        <p class="mt-2 text-3xl font-bold text-red-700">
+          {{ admin.catalog().length - admin.availableEngines() }}
+        </p>
+      </div>
+
+    </div>
+
+
+    <!-- ENGINE CARDS -->
+
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+
+      @for (engine of admin.catalog(); track engine.code) {
+
+        <article
+          class="rounded-xl border bg-white p-5
+                 shadow-sm transition hover:shadow-md"
+          [class]="engine.available
+            ? 'border-slate-200'
+            : 'border-amber-200'"
+        >
+
+          <!-- ENGINE INFORMATION -->
+
+          <div class="flex items-center gap-4">
+
+            <div
+              class="flex h-12 w-12 shrink-0 items-center
+                     justify-center rounded-xl"
+              [class]="engine.available
+                ? 'bg-blue-50 text-blue-600'
+                : 'bg-slate-100 text-slate-400'"
+            >
+
+              <svg
+                class="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                viewBox="0 0 24 24"
+              >
+
+                @switch (engine.code) {
+
+                  @case ('data_model_designer') {
+
+                    <ellipse cx="12" cy="5" rx="8" ry="3"/>
+                    <path d="M4 5v7c0 4 16 4 16 0V5"/>
+                    <path d="M4 12v7c0 4 16 4 16 0v-7"/>
+
+                  }
+
+                  @case ('form_builder') {
+
+                    <rect x="4" y="3" width="16" height="18" rx="2"/>
+                    <path d="M8 8h8M8 12h8M8 16h5"/>
+
+                  }
+
+                  @case ('application_builder') {
+
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <path d="M3 9h18M9 9v12"/>
+
+                  }
+
+                  @case ('dashboard_builder') {
+
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+
+                  }
+
+                  @case ('report_builder') {
+
+                    <path d="M4 20h16M7 16V9M12 16V4M17 16v-6"/>
+
+                  }
+
+                  @case ('workflow_designer') {
+
+                    <rect x="9" y="2" width="6" height="6" rx="1"/>
+                    <rect x="2" y="16" width="6" height="6" rx="1"/>
+                    <rect x="16" y="16" width="6" height="6" rx="1"/>
+                    <path d="M12 8v4M5 16v-4h14v4"/>
+
+                  }
+
+                  @case ('access_management') {
+
+                    <path d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7l8-4Z"/>
+                    <path d="m9 12 2 2 4-4"/>
+
+                  }
+
+                  @default {
+
+                    <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+                    <path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>
+
+                  }
+
+                }
+
+              </svg>
+
+            </div>
+
+
+            <div class="min-w-0 flex-1">
+
+              <h3 class="font-semibold text-slate-900">
+                {{ engine.name }}
+              </h3>
+
+              <p class="mt-1 break-all font-mono text-xs text-slate-400">
+                {{ engine.code }}
+              </p>
+
+            </div>
+
+
+            <!-- STATUS BADGE -->
+
+            <span
+              class="inline-flex shrink-0 items-center gap-1.5
+                     rounded-full px-2.5 py-1 text-xs font-semibold"
+              [class]="engine.available
+                ? 'bg-green-100 text-green-700'
+                : 'bg-red-100 text-red-700'"
+            >
+
+              <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
+
+              {{ engine.available ? 'Enabled' : 'Disabled' }}
+
+            </span>
+
+          </div>
+
+
+          <!-- ENGINE AVAILABILITY CHIPS -->
+
+          <div
+            class="mt-5 flex flex-wrap items-center
+                   justify-between gap-3 border-t
+                   border-slate-100 pt-4"
+          >
+
+            <div>
+
+              <p class="text-sm font-medium text-slate-700">
+                Global availability
+              </p>
+
+              <p class="mt-1 text-xs text-slate-500">
+                {{ engine.available
+                    ? 'Available for partner assignment'
+                    : 'Restricted for all partners' }}
+              </p>
+
+            </div>
+
+
+            <!-- SEGMENTED CHIP CONTROL -->
+
+            <div
+              role="group"
+              [attr.aria-label]="engine.name + ' availability'"
+              class="inline-flex items-center gap-1
+                     rounded-full bg-slate-100 p-1"
+            >
+
+              <!-- ENABLE CHIP -->
+
+              <button
+                type="button"
+                (click)="!engine.available && toggle(engine.code, true)"
+                [attr.aria-pressed]="engine.available"
+                class="flex cursor-pointer items-center gap-1.5
+                       rounded-full px-3.5 py-2 text-xs
+                       font-semibold transition"
+                [class]="engine.available
+                  ? 'bg-green-600 text-white shadow-sm'
+                  : 'text-slate-500 hover:bg-white hover:text-green-700'"
+              >
+
+                <svg
+                  class="h-3.5 w-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="m5 12 4 4L19 6"/>
+                </svg>
+
+                Enable
+
+              </button>
+
+
+              <!-- DISABLE CHIP -->
+
+              <button
+                type="button"
+                (click)="engine.available && toggle(engine.code, false)"
+                [attr.aria-pressed]="!engine.available"
+                class="flex cursor-pointer items-center gap-1.5
+                       rounded-full px-3.5 py-2 text-xs
+                       font-semibold transition"
+                [class]="!engine.available
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'text-slate-500 hover:bg-white hover:text-red-700'"
+              >
+
+                <svg
+                  class="h-3.5 w-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+
+                Disable
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </article>
+
+      }
+
+    </div>
+
+
+    <!-- AVAILABILITY INFORMATION -->
+
+    <div
+      class="flex items-start gap-3 rounded-xl border
+             border-blue-200 bg-blue-50 p-4"
+    >
+
+      <svg
+        class="mt-0.5 h-5 w-5 shrink-0 text-blue-600"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        viewBox="0 0 24 24"
+      >
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 11v6M12 7h.01"/>
+      </svg>
+
+      <div>
+
+        <p class="text-sm font-semibold text-blue-800">
+          Global engine availability
+        </p>
+
+        <p class="mt-1 text-xs leading-relaxed text-blue-700">
+          Disabling an engine restricts effective access without
+          removing existing partner grants. These changes apply
+          to the frontend preview only.
+        </p>
+
+      </div>
+
+    </div>
+
+  } @else {
+
+
+    <!-- ========================================== -->
+    <!-- GENERAL SETTINGS                           -->
+    <!-- ========================================== -->
+
+    <form
+      #f="ngForm"
+      (ngSubmit)="save()"
+      class="space-y-5"
+    >
+
+      <!-- GENERAL CONFIGURATION -->
+
+      <div
+        class="overflow-hidden rounded-xl border
+               border-slate-200 bg-white shadow-sm"
+      >
+
+        <div class="border-b border-slate-200 p-5">
+
+          <h2 class="text-base font-semibold text-slate-900">
+            Platform Configuration
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Basic platform identification and contact information.
+          </p>
+
+        </div>
+
+
+        <div class="grid grid-cols-1 gap-6 p-5 lg:grid-cols-2">
+
+          <label class="block">
+
+            <span class="text-sm font-semibold text-slate-700">
+              Platform display name *
+            </span>
+
+            <input
+              name="name"
+              type="text"
+              required
+              maxlength="100"
+              [(ngModel)]="draft.platformName"
+              class="mt-2 w-full rounded-lg border border-slate-300
+                     px-3 py-2.5 text-sm outline-none
+                     focus:border-blue-500 focus:ring-2
+                     focus:ring-blue-500/20"
+            />
+
+          </label>
+
+
+          <label class="block">
+
+            <span class="text-sm font-semibold text-slate-700">
+              Support email
+            </span>
+
+            <input
+              name="email"
+              type="email"
+              email
+              [(ngModel)]="draft.supportEmail"
+              placeholder="support@operate360.com"
+              class="mt-2 w-full rounded-lg border border-slate-300
+                     px-3 py-2.5 text-sm outline-none
+                     focus:border-blue-500 focus:ring-2
+                     focus:ring-blue-500/20"
+            />
+
+          </label>
+
+        </div>
+
+      </div>
+
+
+      <!-- SECURITY SETTINGS -->
+
+      <div
+        class="overflow-hidden rounded-xl border
+               border-slate-200 bg-white shadow-sm"
+      >
+
+        <div class="border-b border-slate-200 p-5">
+
+          <h2 class="font-semibold text-slate-900">
+            Session Configuration
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Configure the intended platform session timeout.
+          </p>
+
+        </div>
+
+        <div
+          class="flex flex-wrap items-center
+                 justify-between gap-4 p-5"
+        >
+
+          <div>
+
+            <p class="text-sm font-medium text-slate-800">
+              Session timeout
+            </p>
+
+            <p class="mt-1 text-xs text-slate-500">
+              Allowed range: 5–1440 minutes.
+            </p>
+
+          </div>
+
+          <div class="flex items-center gap-2">
+
+            <input
+              name="timeout"
+              type="number"
+              required
+              min="5"
+              max="1440"
+              step="1"
+              [(ngModel)]="draft.sessionTimeoutMinutes"
+              class="w-28 rounded-lg border border-slate-300
+                     px-3 py-2.5 text-sm outline-none
+                     focus:border-blue-500"
+            />
+
+            <span class="text-sm text-slate-500">
+              Minutes
+            </span>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- MAINTENANCE SETTINGS -->
+
+      <div
+        class="overflow-hidden rounded-xl border
+               border-slate-200 bg-white shadow-sm"
+      >
+
+        <div class="border-b border-slate-200 p-5">
+
+          <h2 class="font-semibold text-slate-900">
+            Platform Maintenance
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Configure the intended platform maintenance state.
+          </p>
+
+        </div>
+
+        <div
+          class="flex flex-wrap items-center
+                 justify-between gap-4 p-5"
+        >
+
+          <div>
+
+            <p class="text-sm font-semibold text-slate-800">
+              Maintenance mode
+            </p>
+
+            <p
+              class="mt-1 text-xs"
+              [class]="draft.maintenanceMode
+                ? 'text-amber-600'
+                : 'text-green-600'"
+            >
+
+              {{ draft.maintenanceMode
+                  ? 'Maintenance mode enabled'
+                  : 'Normal operation configured' }}
+
+            </p>
+
+          </div>
+
+
+          <!-- MAINTENANCE CHIPS -->
+
+          <div
+            role="group"
+            aria-label="Maintenance mode"
+            class="inline-flex gap-1 rounded-full bg-slate-100 p-1"
+          >
+
+            <button
+              type="button"
+              (click)="draft.maintenanceMode = false"
+              [attr.aria-pressed]="!draft.maintenanceMode"
+              class="cursor-pointer rounded-full px-4 py-2
+                     text-xs font-semibold transition"
+              [class]="!draft.maintenanceMode
+                ? 'bg-green-600 text-white shadow-sm'
+                : 'text-slate-500 hover:bg-white'"
+            >
+              Normal
+            </button>
+
+            <button
+              type="button"
+              (click)="draft.maintenanceMode = true"
+              [attr.aria-pressed]="draft.maintenanceMode"
+              class="cursor-pointer rounded-full px-4 py-2
+                     text-xs font-semibold transition"
+              [class]="draft.maintenanceMode
+                ? 'bg-amber-500 text-white shadow-sm'
+                : 'text-slate-500 hover:bg-white'"
+            >
+              Maintenance
+            </button>
+
+          </div>
+
+        </div>
+
+        <div
+          class="border-t border-slate-100 bg-slate-50
+                 px-5 py-3 text-xs text-slate-500"
+        >
+          Configuration preview only. Session timeout and maintenance
+          settings do not affect the running backend yet.
+        </div>
+
+      </div>
+
+
+      <!-- SAVE ACTIONS -->
+
+      <div
+        class="flex flex-wrap items-center justify-end gap-3
+               rounded-xl border border-slate-200
+               bg-white p-4 shadow-sm"
+      >
+
+        <button
+          type="button"
+          (click)="reset()"
+          class="cursor-pointer rounded-lg border border-slate-300
+                 px-5 py-2.5 text-sm font-medium text-slate-600
+                 transition hover:bg-slate-50"
+        >
+          Discard changes
+        </button>
+
+        <button
+          type="submit"
+          [disabled]="f.invalid"
+          class="cursor-pointer rounded-lg bg-blue-600
+                 px-5 py-2.5 text-sm font-semibold text-white
+                 transition hover:bg-blue-700
+                 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Save settings
+        </button>
+
+      </div>
+
+    </form>
+
+  }
+
+</section>
