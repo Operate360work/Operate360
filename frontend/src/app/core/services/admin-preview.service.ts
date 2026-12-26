@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { ENGINE_CODES } from './engine-access.service';
+import { ENGINE_CODES, PARTNER_ENGINE_CATALOG } from './engine-access.service';
 import { PartnerService } from './partner.service';
 
 export interface PlatformRole { id: string; name: string; description: string; permissions: string[]; protected: boolean; }
@@ -30,7 +30,7 @@ const defaultRoles = (): PlatformRole[] => [
   { id:'super-admin', name:'Super Admin', description:'Protected platform role', permissions:[...ALL_ADMIN_PERMISSIONS], protected:true },
   { id:'viewer', name:'Viewer', description:'Read-only preview role', permissions:ALL_ADMIN_PERMISSIONS.filter(p=>p.endsWith('.view')), protected:false }
 ];
-const defaultCatalog = (): EngineCatalogItem[] => ENGINE_CODES.map(code => ({code, name:ENGINE_NAMES[code] ?? code, available:true}));
+const defaultCatalog = (): EngineCatalogItem[] => ENGINE_CODES.map(code => ({code, name:ENGINE_NAMES[code] ?? code, available:PARTNER_ENGINE_CATALOG.some(e=>e.code===code && e.implemented)}));
 const defaultConfig = (): PlatformConfig => ({platformName:'Operate360', supportEmail:'', maintenanceMode:false, sessionTimeoutMinutes:60});
 const today = () => new Date().toISOString().slice(0,10);
 const snapshot = (value: unknown): unknown => value == null ? null : JSON.parse(JSON.stringify(value));
@@ -133,6 +133,7 @@ export class AdminPreviewService {
   setEngineAvailability(code: string, available: boolean): void {
     const engine=this.catalog().find(e=>e.code===code);
     if (!engine) throw new Error('Unknown engine.');
+    if (available && !PARTNER_ENGINE_CATALOG.some(e=>e.code===code&&e.implemented)) throw new Error('This engine is coming soon.');
     const next={...engine,available};
     this._catalog.update(items=>items.map(e=>e.code===code?next:e));
     this.record('Platform settings','Engine availability updated',engine.name,engine,next);

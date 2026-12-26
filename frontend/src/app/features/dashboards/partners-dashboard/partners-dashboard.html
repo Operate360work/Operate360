@@ -1,872 +1,123 @@
-<div class="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
-
-  <!-- ======================================== -->
-  <!-- SIDEBAR                                  -->
-  <!-- ======================================== -->
-
-  <aside
-    class="flex w-full shrink-0 flex-col
-           bg-slate-900 text-white lg:w-64"
-  >
-
-    <!-- Branding -->
-
+<div class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+  <aside class="flex shrink-0 flex-col bg-slate-900 text-white lg:sticky lg:top-0 lg:h-screen lg:w-64">
     <div class="border-b border-slate-700 p-6">
-
-      <h1 class="text-2xl font-bold tracking-tight">
-        Operate<span class="text-blue-400">360</span>
-      </h1>
-
-      <p class="mt-1 text-sm text-slate-400">
-        Partner Portal
-      </p>
-
+      <h1 class="text-2xl font-bold tracking-tight">Operate<span class="text-blue-400">360</span></h1>
+      <p class="mt-1 text-sm text-slate-400">Partner Portal</p>
     </div>
-
-
-    <!-- Partner Organization -->
-
     <div class="border-b border-slate-700 p-4">
-
-      <div
-        class="flex items-center gap-3 rounded-xl
-               border border-slate-700 bg-slate-800 p-3"
-      >
-
-        <div
-          class="flex h-10 w-10 shrink-0 items-center
-                 justify-center rounded-lg bg-blue-600
-                 text-lg font-bold text-white"
-        >
-          {{ partner().companyName.charAt(0) }}
-        </div>
-
-        <div class="min-w-0">
-
-          <p class="truncate text-sm font-semibold">
-            {{ partner().companyName }}
-          </p>
-
-          <p class="text-xs text-slate-400">
-            Implementation Partner
-          </p>
-
-        </div>
-
+      <div class="flex items-center gap-3 rounded-lg bg-slate-800 p-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 font-semibold">{{partnerName().slice(0,2).toUpperCase()}}</span>
+        <div class="min-w-0"><p class="truncate text-sm font-semibold">{{partnerName()}}</p><p class="text-xs text-slate-400">Implementation partner</p></div>
       </div>
-
     </div>
-
-
-    <!-- ====================================== -->
-    <!-- NAVIGATION                             -->
-    <!-- ====================================== -->
-
-    <nav class="flex-1 space-y-2 p-4">
-
-      <p
-        class="mb-4 px-3 text-xs font-semibold
-               uppercase tracking-wider text-slate-500"
-      >
-        Workspace
-      </p>
-
-
-      <!-- Dashboard -->
-
-      <button
-        type="button"
-        aria-current="page"
-        class="flex w-full items-center gap-3
-               rounded-lg bg-blue-600 px-4 py-3
-               text-left text-sm font-medium"
-      >
-
-        <svg
-          class="h-5 w-5 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          viewBox="0 0 24 24"
-        >
-
-          <rect x="3" y="3" width="7" height="7" rx="1" />
-
-          <rect x="14" y="3" width="7" height="7" rx="1" />
-
-          <rect x="3" y="14" width="7" height="7" rx="1" />
-
-          <rect x="14" y="14" width="7" height="7" rx="1" />
-
-        </svg>
-
-        Dashboard
-
-      </button>
-
-
-      <!-- Upcoming Navigation Items -->
-
-      @for (item of menuItems; track item) {
-
-        <button
-          type="button"
-          disabled
-          class="flex w-full items-center justify-between
-                 gap-2 rounded-lg px-4 py-3 text-left
-                 text-sm text-slate-400
-                 disabled:cursor-not-allowed"
-        >
-
-          <span>{{ item }}</span>
-
-          <span
-            class="rounded bg-slate-800 px-2 py-1
-                   text-[10px] text-slate-500"
-          >
-            Soon
-          </span>
-
-        </button>
-
-      }
-
+    <nav class="flex flex-1 flex-wrap gap-2 p-4 lg:block lg:space-y-2">
+      <button type="button" (click)="menu.set('dashboard')" [class]="menu()==='dashboard'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'" class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">Dashboard</button>
+      <button type="button" (click)="menu.set('organizations')" [class]="menu()==='organizations'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'" class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">Organization Management</button>
     </nav>
-
-
-    <!-- ====================================== -->
-    <!-- SIDEBAR PROFILE                        -->
-    <!-- ====================================== -->
-
-    <div class="border-t border-slate-700 p-4">
-
-      <div class="mb-4 flex items-center gap-3">
-
-        <div
-          class="flex h-10 w-10 shrink-0 items-center
-                 justify-center rounded-full
-                 bg-blue-600 font-semibold text-white"
-        >
-          {{ partner().initials }}
-        </div>
-
-        <div class="min-w-0">
-
-          <p class="truncate text-sm font-semibold">
-            {{ partner().name }}
-          </p>
-
-          <p class="truncate text-xs text-slate-400">
-            {{ partner().designation }}
-          </p>
-
-        </div>
-
-      </div>
-
-
-      <!-- Logout -->
-
-      <button
-        type="button"
-        (click)="logout()"
-        class="flex w-full cursor-pointer items-center
-               gap-3 rounded-lg px-4 py-3 text-left
-               text-sm text-slate-300 transition
-               hover:bg-red-600 hover:text-white"
-      >
-
-        <svg
-          class="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          viewBox="0 0 24 24"
-        >
-
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0
-               0 1 2 2v14a2 2 0 0 1-2 2h-7"
-          />
-
-        </svg>
-
-        Logout
-
-      </button>
-
+    <div class="flex items-center justify-between gap-3 border-t border-slate-700 p-4 lg:flex-col lg:items-start">
+      <div><p class="text-sm font-medium">{{userName()}}</p><p class="text-xs text-slate-400">{{auth.currentUser()?.email}}</p></div>
+      <button type="button" [disabled]="busy()" (click)="logout()" class="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-200 hover:bg-red-700 disabled:opacity-50">Sign out</button>
     </div>
-
   </aside>
-
-
-  <!-- ======================================== -->
-  <!-- MAIN CONTENT                             -->
-  <!-- ======================================== -->
-
   <main class="min-w-0 flex-1">
-
-    <!-- ====================================== -->
-    <!-- HEADER                                 -->
-    <!-- ====================================== -->
-
-    <header
-      class="flex items-center justify-between gap-4
-             border-b border-slate-200 bg-white
-             px-4 py-4 sm:px-6"
-    >
-
-      <div class="min-w-0">
-
-        <h2 class="text-xl font-semibold text-slate-900">
-          Partner Dashboard
-        </h2>
-
-        <p class="text-xs text-slate-500 sm:text-sm">
-
-          {{ partner().companyName }} / Partner Workspace
-
-        </p>
-
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-8">
+      <h2 class="font-semibold">{{menu()==='dashboard'?'Partner Dashboard':'Organization Management'}}</h2>
+      <div class="flex items-center gap-2 text-sm"><span class="text-slate-500">Active client:</span><strong>{{selected()?.name || 'None selected'}}</strong>
+        @if(selected()&&independent()){<button type="button" [disabled]="busy()||loading()" (click)="selectClient(null)" class="text-xs font-semibold text-blue-600 disabled:opacity-40">Clear</button>}
       </div>
-
-
-      <!-- Header Profile -->
-
-      <div class="flex shrink-0 items-center gap-3">
-
-        <div class="hidden text-right sm:block">
-
-          <p class="text-sm font-semibold text-slate-900">
-            {{ partner().name }}
-          </p>
-
-          <p class="text-xs text-slate-500">
-            {{ partner().role }}
-          </p>
-
-        </div>
-
-        <div
-          class="flex h-10 w-10 shrink-0 items-center
-                 justify-center rounded-full
-                 bg-blue-100 font-semibold text-blue-700"
-        >
-          {{ partner().initials }}
-        </div>
-
-      </div>
-
     </header>
-
-
-    <!-- ====================================== -->
-    <!-- DASHBOARD CONTENT                      -->
-    <!-- ====================================== -->
-
-    <div class="space-y-6 p-4 sm:p-6">
-
-
-      <!-- Development Notice -->
-
-      <div
-        class="flex items-center gap-2 rounded-lg
-               border border-amber-200 bg-amber-50
-               px-4 py-3 text-xs text-amber-700
-               sm:text-sm"
-      >
-
-        <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500">
-        </span>
-
-        Development environment — displaying sample data.
-
-      </div>
-
-
-      <!-- ==================================== -->
-      <!-- WELCOME SECTION                      -->
-      <!-- ==================================== -->
-
-      <section
-        class="relative overflow-hidden rounded-2xl
-               bg-slate-900 p-6 text-white sm:p-8"
-      >
-
-        <!-- Background Decorations -->
-
-        <div
-          class="pointer-events-none absolute
-                 -right-20 -top-20 h-64 w-64
-                 rounded-full bg-blue-600/20 blur-3xl"
-        ></div>
-
-        <div
-          class="pointer-events-none absolute
-                 -bottom-20 right-20 h-64 w-64
-                 rounded-full bg-indigo-600/10 blur-3xl"
-        ></div>
-
-
-        <div
-          class="relative flex flex-wrap items-center
-                 justify-between gap-6"
-        >
-
-          <div>
-
-            <div
-              class="mb-4 inline-flex items-center gap-2
-                     rounded-full border border-blue-400/20
-                     bg-blue-500/10 px-3 py-1
-                     text-xs font-medium text-blue-300"
-            >
-
-              <span class="h-2 w-2 rounded-full bg-blue-400">
-              </span>
-
-              Implementation Partner Workspace
-
-            </div>
-
-            <h2
-              class="text-2xl font-bold tracking-tight
-                     sm:text-3xl"
-            >
-              Welcome, {{ partner().name }}!
-            </h2>
-
-            <p
-              class="mt-3 max-w-xl text-sm
-                     leading-relaxed text-slate-400"
-            >
-
-              Manage customer implementations, design
-              enterprise applications and deliver tailored
-              business solutions using Operate360.
-
-            </p>
-
-            <p class="mt-4 text-sm font-medium text-blue-300">
-
-              {{ partner().companyName }} ·
-              {{ partner().designation }}
-
-            </p>
-
-          </div>
-
-
-          <!-- Partner License -->
-
-          <div
-            class="min-w-48 rounded-xl border
-                   border-slate-700 bg-slate-800/80 p-4"
-          >
-
-            <p class="text-xs text-slate-400">
-              Partner ID
-            </p>
-
-            <p class="mt-1 text-sm font-semibold">
-              {{ partner().id }}
-            </p>
-
-            <p class="mt-4 text-xs text-slate-400">
-              License
-            </p>
-
-            <p class="mt-1 text-sm font-semibold">
-              {{ partner().licenseType }}
-            </p>
-
-            <div class="mt-4 flex items-center gap-2">
-
-              <span
-                class="h-2 w-2 rounded-full bg-emerald-400"
-              ></span>
-
-              <span class="text-xs text-emerald-400">
-                {{ partner().status }}
-              </span>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      <!-- ==================================== -->
-      <!-- DASHBOARD STATISTICS                 -->
-      <!-- ==================================== -->
-
-      <section
-        class="grid grid-cols-1 gap-4
-               sm:grid-cols-2 xl:grid-cols-4"
-      >
-
-        @for (stat of dashboardStats; track stat.title) {
-
-          <div
-            class="rounded-xl border border-slate-200
-                   bg-white p-5 shadow-sm
-                   transition hover:shadow-md"
-          >
-
-            <p class="text-sm font-medium text-slate-500">
-
-              {{ stat.title }}
-
-            </p>
-
-            <h3
-              class="mt-3 text-3xl font-bold
-                     tracking-tight text-slate-900"
-            >
-
-              {{ stat.value }}
-
-            </h3>
-
-            <p class="mt-2 text-xs text-slate-400">
-
-              {{ stat.description }}
-
-            </p>
-
-          </div>
-
-        }
-
-      </section>
-
-
-      <!-- ==================================== -->
-      <!-- CUSTOMER ORGANIZATIONS               -->
-      <!-- ==================================== -->
-
-      <section
-        class="overflow-hidden rounded-2xl
-               border border-slate-200 bg-white"
-      >
-
-        <!-- Section Heading -->
-
-        <div
-          class="flex flex-wrap items-center
-                 justify-between gap-3
-                 border-b border-slate-200 p-5"
-        >
-
-          <div>
-
-            <h2 class="text-lg font-semibold text-slate-900">
-              Customer Organizations
-            </h2>
-
-            <p class="mt-1 text-sm text-slate-500">
-
-              Organizations assigned to {{ partner().companyName }}
-
-            </p>
-
-          </div>
-
-          <span
-            class="rounded-lg bg-blue-50 px-3 py-2
-                   text-xs font-semibold text-blue-700"
-          >
-
-            {{ customers().length }} Customers
-
-          </span>
-
-        </div>
-
-
-        <!-- Customer Table -->
-
-        <div class="overflow-x-auto">
-
-          <table class="w-full min-w-187.5 text-left">
-
-            <thead class="bg-slate-50">
-
-              <tr
-                class="border-b border-slate-200
-                       text-xs font-semibold
-                       uppercase tracking-wide text-slate-500"
-              >
-
-                <th class="px-5 py-4">
-                  Organization
-                </th>
-
-                <th class="px-5 py-4">
-                  Industry
-                </th>
-
-                <th class="px-5 py-4">
-                  Applications
-                </th>
-
-                <th class="px-5 py-4">
-                  Published
-                </th>
-
-                <th class="px-5 py-4">
-                  Status
-                </th>
-
-                <th class="px-5 py-4">
-                  Action
-                </th>
-
-              </tr>
-
-            </thead>
-
-
-            <tbody class="divide-y divide-slate-100">
-
-              @for (customer of customers(); track customer.id) {
-
-                <tr class="transition hover:bg-slate-50">
-
-                  <!-- Organization -->
-
-                  <td class="px-5 py-4">
-
-                    <div class="flex items-center gap-3">
-
-                      <div
-                        class="flex h-10 w-10 shrink-0
-                               items-center justify-center
-                               rounded-lg bg-blue-50
-                               font-semibold text-blue-600"
-                      >
-
-                        {{ customer.name.charAt(0) }}
-
-                      </div>
-
-                      <div>
-
-                        <p
-                          class="whitespace-nowrap text-sm
-                                 font-semibold text-slate-900"
-                        >
-
-                          {{ customer.name }}
-
-                        </p>
-
-                        <p class="mt-1 text-xs text-slate-400">
-
-                          {{ customer.id }}
-
-                        </p>
-
-                      </div>
-
-                    </div>
-
-                  </td>
-
-
-                  <!-- Industry -->
-
-                  <td class="px-5 py-4 text-sm text-slate-600">
-
-                    {{ customer.industry }}
-
-                  </td>
-
-
-                  <!-- Total Applications -->
-
-                  <td
-                    class="px-5 py-4 text-sm
-                           font-medium text-slate-700"
-                  >
-
-                    {{ customer.totalApplications }}
-
-                  </td>
-
-
-                  <!-- Published Applications -->
-
-                  <td
-                    class="px-5 py-4 text-sm
-                           font-medium text-slate-700"
-                  >
-
-                    {{ customer.publishedApplications }}
-
-                  </td>
-
-
-                  <!-- Status -->
-
-                  <td class="px-5 py-4">
-
-                    <span
-                      class="inline-flex whitespace-nowrap
-                             rounded-full px-3 py-1
-                             text-xs font-medium"
-
-                      [class]="getStatusClass(customer.status)"
-                    >
-
-                      {{ customer.status }}
-
-                    </span>
-
-                  </td>
-
-
-                  <!-- Configure Action -->
-
-                  <td class="px-5 py-4">
-
-                    <button
-                      type="button"
-                      disabled
-                      title="Customer configuration is coming soon"
-                      class="cursor-not-allowed rounded-lg
-                             border border-slate-200
-                             bg-slate-50 px-3 py-2 text-xs
-                             font-medium text-slate-400"
-                    >
-
-                      Configure
-
-                    </button>
-
-                  </td>
-
-                </tr>
-
-              }
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </section>
-
-
-      <!-- ==================================== -->
-      <!-- LOW-CODE STUDIO                      -->
-      <!-- ==================================== -->
-
-      <section
-        class="rounded-2xl border border-slate-200
-               bg-white p-5 sm:p-6"
-      >
-
-        <!-- Studio Heading -->
-
-        <div
-          class="flex flex-wrap items-center
-                 justify-between gap-3"
-        >
-
-          <div>
-
-            <h2 class="text-lg font-semibold text-slate-900">
-
-              Low-Code Studio
-
-            </h2>
-
-            <p
-              class="mt-2 max-w-2xl text-sm
-                     leading-relaxed text-slate-500"
-            >
-
-              Design and configure enterprise business
-              solutions for your customer organizations.
-
-            </p>
-
-          </div>
-
-          <span
-            class="rounded-full bg-amber-50 px-3 py-1
-                   text-xs font-medium text-amber-700"
-          >
-
-            Under Development
-
-          </span>
-
-        </div>
-
-
-        <!-- Development Tools -->
-
-        <div
-          class="mt-6 grid grid-cols-1 gap-4
-                 sm:grid-cols-2 xl:grid-cols-4"
-        >
-
-          @if (accessError()) { <div role="alert" class="col-span-full rounded-lg bg-red-50 p-3 text-red-700">{{accessError()}} <button type="button" class="underline" (click)="loadAccess()">Retry</button></div> }
-          @if (statsError()) { <p role="alert" class="col-span-full text-amber-700">{{statsError()}}</p> }
-          @for (tool of studioTools; track tool.name) {
-
-            <div
-              class="flex flex-col rounded-xl
-                     border border-slate-200
-                     bg-slate-50 p-4"
-            >
-
-              <div
-                class="mb-4 flex h-10 w-10 items-center
-                       justify-center rounded-lg
-                       bg-blue-100 text-blue-600"
-              >
-
-                <svg
-                  class="h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  viewBox="0 0 24 24"
-                >
-
-                  <rect
-                    x="3"
-                    y="3"
-                    width="18"
-                    height="18"
-                    rx="3"
-                  />
-
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M12 8v8m-4-4h8"
-                  />
-
-                </svg>
-
-              </div>
-
-
-              <p class="text-sm font-semibold text-slate-800">
-
-                {{ tool.name }}
-
-              </p>
-
-              <p
-                class="mt-2 flex-1 text-xs
-                       leading-relaxed text-slate-500"
-              >
-
-                {{ tool.description }}
-
-              </p>
-
-              <div class="mt-4 border-t border-slate-200 pt-3">
-
-                <span class="text-xs text-slate-400">
-
-                  @if (accessLoading()) { Loading access... } @else if (accessError()) { Access unavailable } @else if (tool.name === 'Form Builder' && canOpenFormBuilder()) { <button type="button" (click)="openFormBuilder()" class="rounded-lg bg-blue-600 px-3 py-2 text-white">Open engine</button> } @else if (
-  tool.name === 'Data Model Designer' &&
-  assigned(tool.name)
-) {
-
-  <button
-    type="button"
-    (click)="openDataModelDesigner()"
-    class="rounded-lg bg-blue-600 px-3 py-2 text-white"
-  >
-    Open Engine
-  </button>
-
-} @else { {{ assigned(tool.name) ? (tool.name === 'Form Builder' ? 'View permission required' : 'Assigned · Not available yet') : 'Access not assigned' }} }
-
-                </span>
-
-              </div>
-
-            </div>
-
+    <div class="mx-auto max-w-[1500px] space-y-6 p-5 sm:p-8">
+      @if(loading()){<p role="status" class="rounded-lg border bg-white p-4 text-sm text-slate-500">Loading partner workspace...</p>}
+      @if(error()&&!modal()){<p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}} <button type="button" [disabled]="busy()" (click)="load()" class="ml-2 underline">Retry</button></p>}
+      @if(feedback()){<p role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-700">{{feedback()}}</p>}
+      @if(menu()==='dashboard'){
+        <div><h1 class="text-2xl font-bold">Welcome, {{userName()}}</h1><p class="mt-1 text-sm text-slate-500">Build systems for your customer organizations.</p></div>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          @for(stat of [{label:'Customer organizations',value:organizations().length},{label:'Assigned engines',value:tools().length},{label:'Client forms',value:formCount()??'—'},{label:'Published forms',value:publishedCount()??'—'}];track stat.label){
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{stat.label}}</p><p class="mt-2 text-3xl font-bold">{{stat.value}}</p></div>
           }
-
         </div>
-
-
-        <!-- Open Studio -->
-
-        <button
-          type="button"
-          disabled
-          class="mt-6 inline-flex cursor-not-allowed
-                 items-center gap-2 rounded-lg
-                 bg-blue-600 px-5 py-2.5 text-sm
-                 font-medium text-white opacity-50"
-        >
-
-          Open Low-Code Studio
-
-          <svg
-            class="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-          >
-
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M5 12h14m-7-7 7 7-7 7"
-            />
-
-          </svg>
-
-        </button>
-
-      </section>
-
-
-      <!-- ==================================== -->
-      <!-- FOOTER                               -->
-      <!-- ==================================== -->
-
-      <footer
-        class="flex flex-wrap items-center justify-between
-               gap-2 border-t border-slate-200
-               py-4 text-xs text-slate-400"
-      >
-
-        <span>
-
-          &copy; 2026 Operate360. All rights reserved.
-
-        </span>
-
-        <span>
-
-          Partner Portal · Development Version
-
-        </span>
-
-      </footer>
-
+        <section class="rounded-xl border border-slate-200 bg-white p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="font-semibold">Customer organization</h2><p class="mt-1 text-sm text-slate-500">{{selected()?.name || 'Select an active customer to build its systems.'}}</p></div>
+            <button type="button" (click)="menu.set('organizations')" class="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">Manage organizations</button>
+          </div>
+          @if(independent()&&organizations().length){
+            <label class="mt-4 block text-sm font-medium">Switch client
+              <select #customer [value]="selected()?.id??''" [disabled]="busy()||loading()" (change)="selectById(customer.value)" class="mt-1 w-full max-w-md rounded-lg border border-slate-300 p-2">
+                <option value="">Select customer</option>
+                @for(o of organizations();track o.id){<option [value]="o.id" [disabled]="o.status!=='Active'">{{o.name}} ({{o.status}})</option>}
+              </select>
+            </label>
+          }
+        </section>
+        <section class="space-y-4">
+          <h2 class="text-lg font-semibold">Your engines</h2>
+          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            @for(e of tools();track e.code){
+              <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>
+                </div>
+                <h3 class="font-semibold">{{e.name}}</h3>
+                <p class="mt-1 text-sm text-slate-500">{{e.code==='form_builder'?'Design and publish business forms.':'Design entities, fields and relationships.'}}</p>
+                <button type="button" (click)="openEngine(e.route)" [disabled]="busy()||loading()||selected()?.status!=='Active'" class="mt-5 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Open engine</button>
+              </div>
+            }@empty{
+              @if(!loading()){<p class="col-span-full rounded-lg border bg-white p-5 text-sm text-slate-500">No engines assigned. Contact the platform administrator.</p>}
+            }
+          </div>
+          @if(tools().length&&!selected()){<p class="text-sm text-amber-700">Choose a customer organization before opening an engine.</p>}
+        </section>
+      }@else{
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div><h1 class="text-2xl font-bold">Organization Management</h1><p class="mt-1 text-sm text-slate-500">Create and manage your customer organizations.</p></div>
+          @if(independent()){<button type="button" [disabled]="busy()||loading()" (click)="openCreate()" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">+ Add organization</button>}
+        </div>
+        @if(!independent()){<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Legacy membership account. Contact your administrator for an independent partner account to register customers.</p>}
+        <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div class="border-b p-4"><input #q type="search" placeholder="Search organization..." [value]="search()" (input)="search.set(q.value)" class="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm"/></div>
+          <div class="overflow-x-auto"><table class="w-full min-w-[750px] text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>@for(h of ['Organization','Owner','Workspace','Status','Actions'];track h){<th class="p-4">{{h}}</th>}</tr></thead>
+            <tbody class="divide-y">
+              @for(o of filtered();track o.id){
+                <tr><td class="p-4"><p class="font-semibold">{{o.name}}</p>@if(selected()?.id===o.id){<span class="text-xs text-blue-600">Selected client</span>}</td>
+                  <td class="p-4">{{o.owner||'—'}}<p class="text-xs text-slate-500">{{o.email}}</p></td><td class="p-4">{{o.workspace}}</td>
+                  <td class="p-4"><span class="rounded-full px-2 py-1 text-xs font-semibold" [class]="o.status==='Active'?'bg-green-50 text-green-700':'bg-amber-50 text-amber-700'">{{o.status}}</span></td>
+                  <td class="p-4">@if(independent()){<button type="button" [disabled]="busy()||loading()||o.status!=='Active'||selected()?.id===o.id" (click)="selectClient(o)" class="mr-3 font-medium text-blue-600 disabled:opacity-40">{{selected()?.id===o.id?'Selected':'Select'}}</button><button type="button" [disabled]="busy()||loading()" (click)="openEdit(o)" class="font-medium text-slate-600 disabled:opacity-40">Manage</button>}</td>
+                </tr>
+              }@empty{<tr><td colspan="5" class="p-10 text-center text-slate-500">No customer organizations found.</td></tr>}
+            </tbody>
+          </table></div>
+        </div>
+      }
     </div>
-
   </main>
-
 </div>
+
+@if(modal()){
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <section role="dialog" aria-modal="true" aria-labelledby="organization-title" class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+      <div class="mb-5 flex justify-between"><h2 id="organization-title" class="text-xl font-bold">{{modal()==='create'?'Add customer organization':'Manage customer organization'}}</h2><button type="button" [disabled]="busy()" (click)="close()" class="text-sm text-slate-600">Close</button></div>
+      @if(error()){<p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
+      <form #f="ngForm" (ngSubmit)="save()" class="space-y-4">
+        <fieldset [disabled]="busy()" class="grid gap-4 sm:grid-cols-2">
+          <label class="text-sm font-medium sm:col-span-2">Organization name *<input name="name" required maxlength="255" [(ngModel)]="draft.organizationName" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+          <label class="text-sm font-medium">Workspace *<input name="workspace" required minlength="3" maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*" [(ngModel)]="draft.workspace" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/><span class="text-xs text-slate-500">Lowercase letters, numbers and hyphens.</span></label>
+          @if(modal()==='create'){
+            <label class="text-sm font-medium">Client owner name *<input name="owner" required maxlength="150" [(ngModel)]="draft.fullName" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            <label class="text-sm font-medium sm:col-span-2">Client owner email *<input type="email" name="email" required email maxlength="254" [(ngModel)]="draft.email" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            <label class="text-sm font-medium">Owner password *<input type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password" [(ngModel)]="draft.password" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            <label class="text-sm font-medium">Confirm password *<input type="password" name="confirmPassword" required maxlength="128" autocomplete="new-password" [(ngModel)]="draft.confirmPassword" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+          }@else{
+            <label class="text-sm font-medium">Status<select name="status" [(ngModel)]="status" class="mt-1 w-full rounded-lg border border-slate-300 p-2"><option>Active</option><option>Pending</option><option>Suspended</option></select></label>
+          }
+        </fieldset>
+        @if(modal()==='create'){
+          <p class="text-xs text-slate-500">The customer owner receives a separate organization login. This does not change the partner account.</p>
+        }@else{<p class="text-xs text-slate-500">Suspending a client disables organization login and engine work. Existing records are preserved.</p>}
+        <div class="flex justify-end gap-2 border-t pt-4"><button type="button" [disabled]="busy()" (click)="close()" class="rounded-lg border px-4 py-2 text-sm">Cancel</button><button type="submit" [disabled]="busy()||f.invalid||(modal()==='create'&&draft.password!==draft.confirmPassword)" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{busy()?'Saving...':'Save organization'}}</button></div>
+      </form>
+    </section>
+  </div>
+}

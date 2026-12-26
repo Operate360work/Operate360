@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import BuilderForm
 from .services import (form_membership, form_schema, form_payload, owned_form,
-                       editable, publish, lifecycle_action, version_payload)
+                       editable, publish, lifecycle_action, version_payload, owner_fields)
 
 
 @method_decorator(never_cache, name='dispatch')
@@ -18,13 +18,13 @@ class FormAPIView(APIView):
 class BuilderFormsView(FormAPIView):
     def get(self, request):
         member = form_membership(request, 'view')
-        forms = BuilderForm.objects.filter(membership=member, is_del=False).order_by('-updated_at')
+        forms = BuilderForm.objects.filter(**owner_fields(member), is_del=False).order_by('-updated_at')
         return Response([form_payload(f) for f in forms])
 
     @transaction.atomic
     def post(self, request):
         member = form_membership(request, 'create', lock=True)
-        form = BuilderForm.objects.create(membership=member, schema=form_schema(request.data))
+        form = BuilderForm.objects.create(**owner_fields(member), schema=form_schema(request.data))
         return Response(form_payload(form), status=201)
 
 
@@ -61,7 +61,7 @@ class BuilderFormLifecycleView(FormAPIView):
 
     @transaction.atomic
     def post(self, request, form_id):
-        form = owned_form(form_membership(request, 'publish', lock=True), form_id, lock=True)
+        form = owned_form(form_membership(request, self.action if self.action in ('archive', 'restore') else 'publish', lock=True), form_id, lock=True)
         return Response(form_payload(lifecycle_action(form, self.action)))
 
 

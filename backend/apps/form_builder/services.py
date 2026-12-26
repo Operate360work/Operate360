@@ -1,22 +1,20 @@
 from copy import deepcopy
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from apps.access_management.services import engine_payload, partner_membership
-from apps.organizations.models import OrganizationMembership
+from apps.access_management.services import engine_context
+from apps.organizations.models import PartnerOrganization
 from .models import BuilderForm, FormVersion
 from .validation import validate_schema
 
 
 def form_membership(request, action, *, lock=False):
-    member = partner_membership(request)
-    if lock:
-        # Serialize writes for a membership, including admin permission changes.
-        OrganizationMembership.objects.select_for_update().get(pk=member.pk)
-        member = partner_membership(request)
-    permissions = engine_payload(member).get('form_builder', [])
-    if not isinstance(permissions, list) or 'view' not in permissions or action not in permissions:
-        raise PermissionDenied('Form Builder permission required.')
-    return member
+    return engine_context(request, "form_builder", action, lock=lock)
+
+
+def owner_fields(context):
+    if isinstance(context, PartnerOrganization):
+        return {"partner_client": context, "membership": None}
+    return {"membership": context, "partner_client": None}
 
 
 def form_schema(data, *, publishing=False):
@@ -48,7 +46,7 @@ def version_payload(version, *, include_schema=False):
 
 
 def owned_form(member, form_id, *, lock=False):
-    qs = BuilderForm.objects.filter(membership=member, is_del=False)
+    qs = BuilderForm.objects.filter(**owner_fields(member), is_del=False)
     if lock:
         qs = qs.select_for_update()
     return get_object_or_404(qs, pk=form_id)
@@ -66,7 +64,7 @@ def publish(form, user):
         return form  # safe retries do not create duplicate versions
     code = schema['metadata']['code'].strip().casefold()
     # Membership row is locked by the caller. Draft duplicates are allowed; live codes are unique per owner.
-    for snapshot in BuilderForm.objects.filter(membership=form.membership, is_published=True, is_del=False).exclude(pk=form.pk).values_list('published_schema', flat=True):
+    for snapshot in BuilderForm.objects.filter(membership_id=form.membership_id, partner_client_id=form.partner_client_id, is_published=True, is_del=False).exclude(pk=form.pk).values_list('published_schema', flat=True):
         if isinstance(snapshot, dict) and isinstance(snapshot.get('metadata'), dict):
             existing = snapshot['metadata'].get('code')
             if isinstance(existing, str) and existing.strip().casefold() == code:

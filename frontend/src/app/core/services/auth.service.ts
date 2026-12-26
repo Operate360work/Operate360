@@ -154,7 +154,7 @@ export class AuthService {
 
     this.currentScope() === 'partner' &&
 
-    this.currentOrganization()?.status === 'Active'
+    (!!this.session()?.partnerId || this.currentOrganization()?.status === 'Active')
 
   );
 
@@ -179,6 +179,7 @@ export class AuthService {
     // Invalidate any previously started requests.
 
     this.sessionVersion++;
+    this.api.setEngineClient(null);
 
     this.pendingSessionRequest = null;
 
@@ -194,6 +195,8 @@ export class AuthService {
   private setSession(
     session: AuthSession
   ): void {
+
+    this.api.setEngineClient(session.authenticated && session.scope === "partner" ? session.organization?.id ?? null : null);
 
     if (!session.authenticated) {
 
@@ -232,9 +235,7 @@ export class AuthService {
 
     if (
 
-      session.scope === 'organization' ||
-
-      session.scope === 'partner'
+      session.scope === 'organization'
 
     ) {
 
@@ -242,6 +243,7 @@ export class AuthService {
 
     }
 
+    if (session.scope === 'partner') return !!session.partnerId || !!session.organization;
     return session.scope === 'platform';
 
   }
@@ -341,6 +343,22 @@ export class AuthService {
 
   }
 
+
+
+  async selectPartnerClient(organizationId: string | null): Promise<AuthSession> {
+    const current = this.session();
+    if (!current?.authenticated || current.scope !== 'partner' || !current.partnerId) {
+      throw new Error('Independent partner login required.');
+    }
+    const version = this.sessionVersion;
+    const result = await this.api.post<AuthSession>('/partner/organizations/select/', {organizationId});
+    if (version !== this.sessionVersion || current !== this.session() || result.partnerId !== current.partnerId) {
+      throw new Error('The session changed. Sign in again.');
+    }
+    this.invalidateSession();
+    this.setSession(result);
+    return result;
+  }
 
   // ==========================================
   // PLATFORM ADMINISTRATOR LOGIN
@@ -456,6 +474,7 @@ export class AuthService {
 
     if (forceRefresh) {
 
+      this.api.setEngineClient(null);
       this.sessionState.set(null);
 
     }
@@ -502,6 +521,7 @@ export class AuthService {
 
         if (version === this.sessionVersion) {
 
+          this.api.setEngineClient(null);
           this.sessionState.set(null);
 
         }

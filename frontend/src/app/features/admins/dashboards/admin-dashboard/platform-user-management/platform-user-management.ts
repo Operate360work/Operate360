@@ -1,26 +1,47 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DatePipe } from '@angular/common';
-import { AdminPreviewService } from '../../../../../core/services/admin-preview.service';
-import type { PlatformUser } from '../../../../../core/services/admin-preview.service';
-type Draft=Pick<PlatformUser,'name'|'email'|'roleId'|'active'>;
-@Component({selector:'app-platform-user-management',imports:[FormsModule,DatePipe],templateUrl:'./platform-user-management.html'})
-export class PlatformUserManagement{
-  readonly admin=inject(AdminPreviewService);
+import { PlatformUserService } from '../../../../../core/services/platform-user.service';
+import type { PlatformAccount } from '../../../../../core/services/platform-user.service';
+
+@Component({selector:'app-platform-user-management',imports:[FormsModule],templateUrl:'./platform-user-management.html'})
+export class PlatformUserManagement {
+  readonly service=inject(PlatformUserService);
   readonly search=signal('');
   readonly status=signal('All');
   readonly modal=signal(false);
   readonly editingId=signal('');
   readonly error=signal('');
   readonly feedback=signal('');
-  readonly filtered=computed(()=>this.admin.users().filter(u=>
+  readonly busy=signal(false);
+  readonly filtered=computed(()=>this.service.users().filter(u=>
     (this.status()==='All'||u.active===(this.status()==='Active')) &&
-    [u.name,u.email,this.roleName(u.roleId)].join(' ').toLowerCase().includes(this.search().trim().toLowerCase())));
-  draft:Draft={name:'',email:'',roleId:'',active:true};
-  roleName(id:string){return this.admin.roles().find(r=>r.id===id)?.name??'Unknown';}
-  open(u?:PlatformUser){this.error.set('');this.feedback.set('');this.editingId.set(u?.id??'');this.draft=u?{name:u.name,email:u.email,roleId:u.roleId,active:u.active}:{name:'',email:'',roleId:this.admin.roles().find(r=>!r.protected)?.id??'',active:true};this.modal.set(true);}
-  close(){this.modal.set(false);this.error.set('');}
-  save(){this.error.set('');try{this.admin.saveUser(this.draft,this.editingId()||undefined);this.modal.set(false);this.feedback.set('Platform user saved in preview.');}catch(e){this.error.set(e instanceof Error?e.message:'Unable to save user.');}}
-  toggle(u:PlatformUser){if(!window.confirm(u.active?'Deactivate this preview user?':'Activate this preview user?'))return;this.error.set('');this.feedback.set('');try{this.admin.saveUser({...u,active:!u.active},u.id);this.feedback.set('Status updated in preview.');}catch(e){this.error.set(e instanceof Error?e.message:'Unable to update user.');}}
-  invite(u:PlatformUser){this.error.set('');this.feedback.set('');try{this.admin.prepareUserInvitation(u.id);this.feedback.set('Invitation prepared; no email was sent.');}catch(e){this.error.set(e instanceof Error?e.message:'Unable to prepare invitation.');}}
+    [u.name,u.email,u.role].join(' ').toLowerCase().includes(this.search().trim().toLowerCase())));
+  draft={name:'',email:'',active:true,password:'',confirmPassword:''};
+  async ngOnInit(){this.busy.set(true);try{await this.service.load();}catch(e){this.error.set(this.service.errorMessage(e));}finally{this.busy.set(false);}}
+  open(u?:PlatformAccount){
+    if(this.busy()||!this.service.canManage()||u?.protected)return;
+    this.error.set('');this.feedback.set('');this.editingId.set(u?.id??'');
+    this.draft={name:u?.name??'',email:u?.email??'',active:u?.active??true,password:'',confirmPassword:''};
+    this.modal.set(true);
+  }
+  close(){if(this.busy())return;this.clearPasswords();this.modal.set(false);this.error.set('');}
+  clearPasswords(){this.draft.password='';this.draft.confirmPassword='';}
+  async save(){
+    if(this.busy())return;
+    this.error.set('');this.feedback.set('');
+    const {password,confirmPassword,...profile}=this.draft;
+    if(password!==confirmPassword){this.error.set('Passwords do not match.');return;}
+    this.busy.set(true);
+    try{
+      await this.service.save({...profile,...(password?{password,confirmPassword}:{})},this.editingId()||undefined);
+      this.modal.set(false);this.feedback.set('Platform account saved.');
+    }catch(e){this.error.set(this.service.errorMessage(e));}
+    finally{this.clearPasswords();this.busy.set(false);}
+  }
+  async toggle(u:PlatformAccount){
+    if(this.busy()||u.protected||!this.service.canManage()||!window.confirm(u.active?'Deactivate this account?':'Activate this account?'))return;
+    this.error.set('');this.feedback.set('');this.busy.set(true);
+    try{await this.service.save({active:!u.active},u.id);this.feedback.set('Account status updated.');}
+    catch(e){this.error.set(this.service.errorMessage(e));}finally{this.busy.set(false);}
+  }
 }

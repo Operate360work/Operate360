@@ -1,3 +1,4 @@
+import { AuthService } from '../../../../../core/services/auth.service';
 import {
   Component,
   ChangeDetectorRef,
@@ -12,6 +13,7 @@ import {
 } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
+import { EngineAccessService } from '../../../../../core/services/engine-access.service';
 import { DatePipe } from '@angular/common';
 
 import {
@@ -72,8 +74,13 @@ interface ConnectionSource {
   styleUrl: './data-model-designer.css'
 })
 export class DataModelDesigner {
+  readonly clientOrganization = inject(AuthService).currentOrganization;
 
   readonly service = inject(DataModelService);
+  private readonly access = inject(EngineAccessService);
+  canSave(): boolean { return this.access.hasPermission('data_model_designer', this.isNewModel(this.model) ? 'create' : 'edit'); }
+  canPublish(): boolean { return this.access.hasPermission('data_model_designer', 'publish') &&
+    ((!this.isNewModel(this.model) && !this.isDirty(this.model)) || this.canSave()); }
   private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly route = inject(ActivatedRoute);
@@ -1761,7 +1768,7 @@ export class DataModelDesigner {
 
 
   async saveDraft(): Promise<void> {
-    if (this.busy || this.loading || this.unavailable) return;
+    if (this.busy || this.loading || this.unavailable || !this.canSave()) return;
     this.busy = true;
     try {
       const previousId = this.model.id;
@@ -1773,7 +1780,7 @@ export class DataModelDesigner {
   }
 
   async review(): Promise<void> {
-    if (this.busy || this.loading || this.unavailable) return;
+    if (this.busy || this.loading || this.unavailable || !this.canPublish()) return;
     this.connectMode = false;
     this.connectionSource = null;
     this.errors = this.service.validate(this.model);
@@ -1786,7 +1793,7 @@ export class DataModelDesigner {
   }
 
   async publish(): Promise<void> {
-    if (this.busy || this.loading || this.unavailable) return;
+    if (this.busy || this.loading || this.unavailable || !this.canPublish()) return;
     this.errors = this.service.validate(this.model);
     if (this.errors.length) return;
     this.busy = true;

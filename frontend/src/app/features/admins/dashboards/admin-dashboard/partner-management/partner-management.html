@@ -1,7 +1,7 @@
 <section class="space-y-5">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div><h1 class="text-2xl font-bold text-slate-900">Partner Management</h1><p class="mt-1 text-sm text-slate-500">Manage internal and external partners.</p></div>
-    <button type="button" (click)="add()" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">+ Register partner</button>
+    <button type="button" (click)="add()" [disabled]="busy()" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">+ Register partner</button>
   </div>
   @if(error() && !mode()){<p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
   <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -22,7 +22,7 @@
               <td class="px-4 py-4">{{p.contactPerson}}<p class="text-xs text-slate-500">{{p.email}}</p></td>
               <td class="px-4 py-4">{{p.type}}</td><td class="px-4 py-4">{{p.registeredDate | date:'dd MMM yyyy'}}</td>
               <td class="px-4 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-medium" [class]="p.status==='Active'?'bg-green-50 text-green-700':p.status==='Pending'?'bg-amber-50 text-amber-700':'bg-slate-100 text-slate-700'">{{p.status}}</span></td>
-              <td class="px-4 py-4"><button type="button" (click)="open(p)" class="font-semibold text-blue-600 hover:underline">Manage</button><button type="button" [disabled]="busy()" (click)="lifecycle(p)" class="ml-3 text-slate-600 hover:underline disabled:opacity-50">{{p.status==='Archived'?'Restore':'Archive'}}</button></td>
+              <td class="px-4 py-4"><button type="button" (click)="open(p)" [disabled]="busy()" class="font-semibold text-blue-600 hover:underline">Manage</button><button type="button" [disabled]="busy()" (click)="lifecycle(p)" class="ml-3 text-slate-600 hover:underline disabled:opacity-50">{{p.status==='Archived'?'Restore':'Archive'}}</button></td>
             </tr>
           }@empty{<tr><td colspan="6" class="p-12 text-center text-slate-500">No matching partners.</td></tr>}
         </tbody>
@@ -39,7 +39,7 @@
     <section role="dialog" aria-modal="true" aria-labelledby="partner-title" class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-6">
       <div class="mb-5 flex items-start justify-between gap-4"><div><h2 id="partner-title" class="text-xl font-bold">{{mode()==='create'?'Register partner':selected()?.name}}</h2>@if(mode()==='manage'){<p class="text-sm text-slate-500">{{selected()?.code}} · {{selected()?.status}}</p>}</div><button type="button" (click)="close()" [disabled]="busy()" class="text-sm text-slate-600">Close</button></div>
       @if(mode()==='manage'){
-        <div class="mb-5 flex flex-wrap gap-1 border-b border-slate-200">@for(t of tabs;track t){<button type="button" (click)="selectTab(t)" class="rounded-t-lg px-3 py-2 text-sm font-medium" [class]="tab()===t?'border-b-2 border-blue-600 bg-blue-50 text-blue-700':'text-slate-600 hover:bg-slate-50'">{{t}}</button>}</div>
+        <div class="mb-5 flex flex-wrap gap-1 border-b border-slate-200">@for(t of tabs;track t){<button type="button" (click)="selectTab(t)" [disabled]="busy()" class="rounded-t-lg px-3 py-2 text-sm font-medium" [class]="tab()===t?'border-b-2 border-blue-600 bg-blue-50 text-blue-700':'text-slate-600 hover:bg-slate-50'">{{t}}</button>}</div>
       }
       @if(error()){<p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
       @if(feedback()){<p role="status" class="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{feedback()}}</p>}
@@ -51,7 +51,7 @@
             <label class="text-sm font-medium">Partner code *<input name="code" required maxlength="63" pattern="[a-zA-Z0-9]+([-_][a-zA-Z0-9]+)*" [(ngModel)]="draft.code" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
             <label class="text-sm font-medium">Partner type<select name="type" [(ngModel)]="draft.type" class="mt-1 w-full rounded-lg border border-slate-300 p-2"><option>External</option><option>Internal</option></select></label>
             <label class="text-sm font-medium sm:col-span-2">Contact person *<input name="contact" required maxlength="150" [(ngModel)]="draft.contactPerson" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
-            <label class="text-sm font-medium">Email *<input name="email" type="email" required email maxlength="254" [(ngModel)]="draft.email" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            <label class="text-sm font-medium">Email *<input name="email" type="email" required email maxlength="254" [(ngModel)]="draft.email" [readonly]="!!selected()?.accountCreated" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
             <label class="text-sm font-medium">Phone<input name="phone" type="tel" maxlength="20" [(ngModel)]="draft.phone" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
             @if(mode()==='manage'){
               <label class="text-sm font-medium">Status<select name="status" [(ngModel)]="draft.status" class="mt-1 w-full rounded-lg border border-slate-300 p-2">@if(selected()?.status==='Archived'){<option>Archived</option>}<option>Pending</option><option>Active</option><option>Suspended</option></select></label>
@@ -61,20 +61,49 @@
           <div class="flex justify-end border-t pt-4"><button type="submit" [disabled]="f.invalid||busy()||selected()?.status==='Archived'" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{busy()?'Saving...':mode()==='create'?'Register':'Save profile'}}</button></div>
         </form>
       }@else if(tab()==='Engine access'){
-        <p class="mb-4 text-sm text-slate-500">Grant engines at partner level. Global availability, partner status and assigned plan determine effective access in this preview.</p>
-        <div class="divide-y rounded-lg border border-slate-200">
-          @for(e of admin.catalog();track e.code){
-            <label class="flex items-center justify-between gap-3 p-3 text-sm"><span>{{e.name}} @if(!e.available){<span class="text-xs text-amber-600">Globally unavailable</span>}</span><input #check type="checkbox" [checked]="engineDraft.includes(e.code)" [disabled]="selected()?.status==='Archived'||(!e.available&&!engineDraft.includes(e.code))" (change)="toggleEngine(e.code,check.checked)" class="h-4 w-4 accent-blue-600"/></label>
-          }
-        </div>
-        <p class="mt-3 text-sm text-slate-500">Effective preview engines: {{admin.effectiveEngines(selectedId()).length}}</p>
-        <button type="button" [disabled]="selected()?.status==='Archived'" (click)="saveEngines()" class="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Save engine grants</button>
+        @if(!selected()?.accountCreated){
+          <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Create the partner login in Account before assigning engine permissions.</p>
+        }
+          <p class="mb-4 text-sm text-slate-500">Enable an engine to grant view access, then select its allowed actions.</p>
+          <div class="divide-y rounded-lg border border-slate-200">
+            @for(e of engines;track e.code){
+              <div class="space-y-3 p-4">
+                <label class="flex items-center gap-3 font-semibold text-slate-900">
+                  <input #engineCheck type="checkbox" [checked]="e.implemented && hasEngine(e.code)" [disabled]="!e.implemented||!selected()?.accountCreated||busy()||selected()?.status==='Archived'" (change)="toggleEngine(e.code,engineCheck.checked)" class="h-4 w-4 accent-blue-600"/>
+                  {{e.name}}
+                  @if(!e.implemented){<span class="ml-auto rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500">Coming Soon</span>}
+                </label>
+                @if(e.implemented&&hasEngine(e.code)){
+                  <div class="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-5">
+                    @for(a of actions;track a.code){
+                      <label class="flex items-center gap-2 text-sm text-slate-700">
+                        <input #actionCheck type="checkbox" [checked]="engineDraft[e.code].includes(a.code)" [disabled]="busy()||selected()?.status==='Archived'" (change)="togglePermission(e.code,a.code,actionCheck.checked)" class="h-4 w-4 accent-blue-600"/>
+                        {{a.label}}
+                      </label>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+          <button type="button" [disabled]="!selected()?.accountCreated||busy()||selected()?.status==='Archived'" (click)="saveEngines()" class="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Save engine permissions</button>
       }@else if(tab()==='Account'){
-        <h3 class="font-semibold">Partner owner invitation</h3><p class="mt-2 text-sm text-slate-600">Contact: {{selected()?.email}}</p>
-        @if(invitation();as invite){<p class="mt-2 text-sm text-slate-500">Prepared {{invite.preparedAt | date:'medium'}} · {{invite.count}} attempt(s) · {{invite.email}}</p>}
-        @else{<p class="mt-2 text-sm text-slate-500">No invitation prepared.</p>}
-        <p class="mt-2 text-xs text-slate-500">Preview only; no account, password or email is created.</p>
-        <button type="button" [disabled]="selected()?.status==='Archived'||selected()?.status==='Suspended'" (click)="prepareInvitation()" class="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{invitation()?'Prepare again':'Prepare invitation'}}</button>
+        <h3 class="font-semibold">Partner login account</h3>
+        <p class="mt-2 text-sm text-slate-600">Login email: <strong>{{selected()?.email}}</strong></p>
+        @if(selected()?.accountCreated){
+          <p class="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">Account created · {{selected()?.accountActive?'Active':'Login disabled'}}</p>
+          <p class="mt-2 text-xs text-slate-500">Passwords are stored securely and cannot be displayed. Share the credentials securely with the partner.</p>
+        }@else{
+          <form #accountForm="ngForm" (ngSubmit)="createAccount()" class="mt-4 space-y-4">
+            <fieldset [disabled]="busy()||selected()?.status==='Archived'||selected()?.status==='Suspended'" class="grid gap-4 sm:grid-cols-2">
+              <label class="text-sm font-medium">New password *<input name="password" type="password" autocomplete="new-password" [(ngModel)]="password" required minlength="8" maxlength="128" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+              <label class="text-sm font-medium">Confirm password *<input name="confirmPassword" type="password" autocomplete="new-password" [(ngModel)]="confirmPassword" required maxlength="128" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+            </fieldset>
+            @if(confirmPassword && password!==confirmPassword){<p class="text-xs text-red-600">Passwords do not match.</p>}
+            <p class="text-xs text-slate-500">Creating the account activates the partner. Use at least 8 characters; password strength is validated by the server.</p>
+            <button type="submit" [disabled]="accountForm.invalid||password!==confirmPassword||busy()||selected()?.status==='Archived'||selected()?.status==='Suspended'" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{busy()?'Creating...':'Create account'}}</button>
+          </form>
+        }
       }@else if(tab()==='Subscription'){
         @if(subscription();as sub){<dl class="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2"><div><dt class="text-slate-500">Plan</dt><dd class="font-semibold">{{plan()?.name}}</dd></div><div><dt class="text-slate-500">Status</dt><dd>{{admin.subscriptionStatus(sub)}}</dd></div><div><dt class="text-slate-500">Start</dt><dd>{{sub.startDate}}</dd></div><div><dt class="text-slate-500">End</dt><dd>{{sub.endDate}}</dd></div></dl>}@else{<p class="text-sm text-slate-500">No subscription assigned.</p>}
         <p class="mt-3 text-xs text-slate-500">Manage plans and assignments under Subscription Management.</p>

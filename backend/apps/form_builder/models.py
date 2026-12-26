@@ -7,7 +7,8 @@ from apps.organizations.models import OrganizationMembership
 
 
 class BuilderForm(BaseModel):
-    membership = models.ForeignKey(OrganizationMembership, on_delete=models.PROTECT)
+    membership = models.ForeignKey(OrganizationMembership, on_delete=models.PROTECT, null=True, blank=True)
+    partner_client = models.ForeignKey("organizations.PartnerOrganization", on_delete=models.PROTECT, null=True, blank=True)
     schema = models.JSONField()
     published_schema = models.JSONField(null=True, blank=True)
     version = models.PositiveIntegerField(default=0)
@@ -17,6 +18,9 @@ class BuilderForm(BaseModel):
     class Meta:
         db_table = 'ubos_builder_forms'
         constraints = [models.CheckConstraint(
+            condition=(models.Q(membership__isnull=False, partner_client__isnull=True) | models.Q(membership__isnull=True, partner_client__isnull=False)),
+            name='ubos_form_one_owner',
+        ), models.CheckConstraint(
             condition=models.Q(is_published=False) | models.Q(is_archived=False, published_schema__isnull=False, version__gt=0),
             name='ubos_form_active_publication',
         )]

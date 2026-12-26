@@ -43,9 +43,9 @@
 
       </div>
 
-      <h1 class="truncate text-sm font-bold tracking-tight sm:text-base">
+      <div class="min-w-0"><h1 class="truncate text-sm font-bold tracking-tight sm:text-base">
         Data Model Designer
-      </h1>
+      </h1><p class="truncate text-[11px] text-slate-500">Client: {{clientOrganization()?.name || "Not selected"}}</p></div>
 
     </div>
 
@@ -67,7 +67,7 @@
 
         <button
           type="button"
-          (click)="saveDraft()" [disabled]="busy"
+          (click)="saveDraft()" [disabled]="busy || !canSave()"
           class="cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
         >
           Save Draft
@@ -75,7 +75,7 @@
 
         <button
           type="button"
-          (click)="review()" [disabled]="busy"
+          (click)="review()" [disabled]="busy || !canPublish()"
           class="cursor-pointer rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
         >
           Review &amp; Publish
@@ -2256,7 +2256,7 @@
           <button
             type="button"
             (click)="publish()"
-            [disabled]="busy || errors.length > 0"
+            [disabled]="busy || errors.length > 0 || !canPublish()"
             class="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Publish
