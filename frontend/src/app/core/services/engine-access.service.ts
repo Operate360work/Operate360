@@ -43,6 +43,18 @@ export const ENGINE_CODES = [
 ];
 
 
+export const PARTNER_ENGINE_CATALOG = [
+  {code:'form_builder', name:'Form Builder', implemented:true, route:'/partner/engines/form-builder'},
+  {code:'data_model_designer', name:'Data Model Engine', implemented:true, route:'/partner/engines/data-model-designer'},
+  {code:'application_builder', name:'Application Builder', implemented:false, route:''},
+  {code:'dashboard_builder', name:'Dashboard Builder', implemented:false, route:''},
+  {code:'report_builder', name:'Report Builder', implemented:false, route:''},
+  {code:'workflow_designer', name:'Workflow Designer', implemented:false, route:''},
+  {code:'rule_engine', name:'Rule Engine', implemented:false, route:''},
+  {code:'access_management', name:'Access Management', implemented:false, route:''}
+] as const;
+
+
 // ==========================================
 // ENGINE ACCESS SERVICE
 // ==========================================
@@ -174,7 +186,7 @@ export class EngineAccessService {
 
       session.scope !== 'partner' ||
 
-      session.organization?.status !== 'Active'
+      (!session.partnerId && session.organization?.status !== 'Active')
 
     ) {
 

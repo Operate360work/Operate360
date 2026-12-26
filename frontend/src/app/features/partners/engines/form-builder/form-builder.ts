@@ -1,3 +1,4 @@
+import { AuthService } from '../../../../core/services/auth.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EngineAccessService } from '../../../../core/services/engine-access.service';
 import { FormRepositoryService } from '../../../../core/services/form-repository.service';
@@ -117,6 +118,7 @@ type ReferenceVisitor = (
   }
 })
 export class FormBuilder {
+  readonly clientOrganization = inject(AuthService).currentOrganization;
   private localRoute=inject(ActivatedRoute);
   private localRouter=inject(Router);
   private localAccess=inject(EngineAccessService);

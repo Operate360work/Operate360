@@ -10,7 +10,7 @@ from apps.identity.permissions import IsPlatformAdministrator
 from apps.identity.services import managed_users
 from apps.organizations.models import OrganizationMembership
 from .models import UserEngineAccess
-from .services import ENGINE_CODES, FORM_PERMISSIONS, DATA_MODEL_PERMISSIONS, engine_payload, partner_membership
+from .services import ENGINE_CODES, FORM_PERMISSIONS, DATA_MODEL_PERMISSIONS, engine_payload, current_engine_access
 
 
 class AdminEngineAccessView(APIView):
@@ -45,4 +45,4 @@ class PartnerEnginesView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response(engine_payload(partner_membership(request)))
+        return Response(current_engine_access(request))

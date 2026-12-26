@@ -25,6 +25,17 @@ export class ApiService {
   private readonly http = inject(HttpClient);
 
   private readonly baseUrl = '/api/v1';
+  private engineClient: string | null = null;
+
+  setEngineClient(clientId: string | null): void { this.engineClient = clientId; }
+
+  private engineOptions(endpoint: string): {headers?: Record<string,string>} {
+    // Capture the selected client at request creation, before async CSRF initialization.
+    if (this.engineClient && /^\/?partner\/(forms|data-models)\//.test(endpoint)) {
+      return {headers: {'X-UBOS-Client': this.engineClient}};
+    }
+    return {};
+  }
 
 
   // ==========================================
@@ -78,7 +89,7 @@ export class ApiService {
 
   get<T>(endpoint: string, timeoutMs = 0): Promise<T> {
 
-    const request = this.http.get<T>(this.buildUrl(endpoint));
+    const request = this.http.get<T>(this.buildUrl(endpoint), this.engineOptions(endpoint));
     return firstValueFrom(timeoutMs > 0 ? request.pipe(timeout(timeoutMs)) : request);
 
   }
@@ -93,11 +104,12 @@ export class ApiService {
     data: unknown
   ): Promise<T> {
 
+    const options = this.engineOptions(endpoint);
     return this.executeMutation<T>(() =>
 
       this.http.post<T>(
         this.buildUrl(endpoint),
-        data
+        data, options
       )
 
     );
@@ -114,11 +126,12 @@ export class ApiService {
     data: unknown
   ): Promise<T> {
 
+    const options = this.engineOptions(endpoint);
     return this.executeMutation<T>(() =>
 
       this.http.put<T>(
         this.buildUrl(endpoint),
-        data
+        data, options
       )
 
     );
@@ -135,11 +148,12 @@ export class ApiService {
     data: unknown
   ): Promise<T> {
 
+    const options = this.engineOptions(endpoint);
     return this.executeMutation<T>(() =>
 
       this.http.patch<T>(
         this.buildUrl(endpoint),
-        data
+        data, options
       )
 
     );
@@ -155,10 +169,11 @@ export class ApiService {
     endpoint: string
   ): Promise<T> {
 
+    const options = this.engineOptions(endpoint);
     return this.executeMutation<T>(() =>
 
       this.http.delete<T>(
-        this.buildUrl(endpoint)
+        this.buildUrl(endpoint), options
       )
 
     );

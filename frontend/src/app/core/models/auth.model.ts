@@ -53,7 +53,8 @@ export type OrganizationRole =
   'Owner' |
   'Admin' |
   'Manager' |
-  'Employee';
+  'Employee' |
+  'Partner';
 
 
 // ==========================================
@@ -88,5 +89,7 @@ export interface AuthSession {
   user?: AuthUser;
 
   organization?: AuthOrganization | null;
+  partnerId?: string;
+  partnerName?: string;
 
 }

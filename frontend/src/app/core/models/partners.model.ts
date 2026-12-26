@@ -18,6 +18,9 @@ export interface Partner {
   phone: string;
   status: PartnerStatus;
   registeredDate: string;
+  accountCreated: boolean;
+  accountActive: boolean;
+  engineAccess: PartnerEngineAccess;
 }
 
 export interface PartnerCreateRequest {
@@ -33,3 +36,4 @@ export interface PartnerUpdateRequest
   extends PartnerCreateRequest {
   status: PartnerStatus;
 }
+export type PartnerEngineAccess = Record<string, string[]>;

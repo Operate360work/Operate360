@@ -156,3 +156,40 @@ class OrganizationMembership(BaseModel):
             f"{self.organization.workspace} - "
             f"{self.role}"
         )
+
+
+class Partner(BaseModel):
+    """An independent implementation partner, not a business organization."""
+
+    class Status(models.TextChoices):
+        PENDING = "Pending", "Pending"
+        ACTIVE = "Active", "Active"
+        SUSPENDED = "Suspended", "Suspended"
+        ARCHIVED = "Archived", "Archived"
+
+    name = models.CharField(max_length=255)
+    code = models.CharField(max_length=63, unique=True)
+    type = models.CharField(max_length=10, choices=[("Internal", "Internal"), ("External", "External")])
+    contact_person = models.CharField(max_length=150)
+    email = models.EmailField(max_length=254, unique=True)
+    phone = models.CharField(max_length=20, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                on_delete=models.PROTECT, related_name="partner_profile")
+
+    class Meta:
+        db_table = "ubos_partners"
+        ordering = ["-created_at"]
+
+    
+
+class PartnerOrganization(BaseModel):
+    """Explicit assignment of a real customer to an implementation partner.
+    
+    Initially one managing partner per customer; a partner may manage many customers.
+    """
+    partner = models.ForeignKey(Partner, on_delete=models.PROTECT, related_name="clients")
+    organization = models.OneToOneField(Organization, on_delete=models.PROTECT, related_name="implementation_assignment")
+
+    class Meta:
+        db_table = "ubos_partner_organizations"

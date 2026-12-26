@@ -81,7 +81,7 @@
             </h1>
 
             <p class="text-xs text-slate-500">
-              Operate360 · Dynamic Form Engine
+              Client: {{ clientOrganization()?.name || "Not selected" }}
             </p>
 
           </div>
@@ -1067,8 +1067,11 @@
                       }
 
 
-                      <!-- RESTORE OR ARCHIVE -->
+                    }
 
+                    <!-- RESTORE OR ARCHIVE -->
+
+                    @if (f.isArchived ? permissions().includes('restore') : permissions().includes('archive')) {
                       @if (f.isArchived) {
 
                         <button

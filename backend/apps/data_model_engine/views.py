@@ -74,7 +74,7 @@ class ActionView(EngineView):
     action=''
     @transaction.atomic
     def post(self,request,model_id):
-        permission={'archive':'delete','restore':'edit','publish':'publish','migration-preview':'publish'}[self.action]
+        permission={'archive':'archive','restore':'restore','publish':'publish','migration-preview':'publish'}[self.action]
         _,qs=self.scope(request,permission,True); m=get_object_or_404(qs,pk=model_id)
         if self.action=='restore': m.archived=False; m.save(); return Response(payload(m))
         if self.action=='archive':

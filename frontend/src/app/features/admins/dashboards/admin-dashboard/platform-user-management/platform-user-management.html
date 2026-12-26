@@ -1,27 +1,39 @@
 <section class="space-y-5">
-  <div class="flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-2xl font-bold text-slate-900">Platform User Management</h1><p class="mt-1 text-sm text-slate-500">Manage platform-level accounts, not client or partner employees.</p></div><button type="button" (click)="open()" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">+ Add platform user</button></div>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div><h1 class="text-2xl font-bold text-slate-900">Platform User Management</h1><p class="mt-1 text-sm text-slate-500">Manage administrator login accounts.</p></div>
+    @if(service.canManage()){<button type="button" [disabled]="busy()" (click)="open()" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">+ Add platform user</button>}
+  </div>
+  @if(!service.canManage()){<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Only a super administrator can create or manage platform administrators.</p>}
   @if(!modal()&&error()){<p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
   @if(feedback()){<p role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-700">{{feedback()}}</p>}
   <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
     <div class="flex flex-wrap gap-3 border-b p-4"><input #q type="search" aria-label="Search platform users" placeholder="Search name, email or role" (input)="search.set(q.value)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-80"/><select #s aria-label="Status" (change)="status.set(s.value)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option>All</option><option>Active</option><option>Inactive</option></select></div>
     <div class="overflow-x-auto"><table class="w-full min-w-190 text-left text-sm">
-      <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>@for(h of ['Name / email','Role','Status','Invitation','Actions'];track h){<th scope="col" class="p-4">{{h}}</th>}</tr></thead>
-      <tbody class="divide-y">@for(u of filtered();track u.id){<tr><td class="p-4"><p class="font-semibold">{{u.name}}</p><p class="text-xs text-slate-500">{{u.email}}</p></td><td class="p-4">{{roleName(u.roleId)}}</td><td class="p-4"><span class="rounded-full px-2 py-1 text-xs" [class]="u.active?'bg-green-50 text-green-700':'bg-slate-100 text-slate-600'">{{u.active?'Active':'Inactive'}}</span></td><td class="p-4 text-xs">{{u.invitationPreparedAt?(u.invitationPreparedAt|date:'mediumDate'):'Not prepared'}}</td><td class="p-4"><button type="button" (click)="open(u)" class="text-blue-600">View / edit</button><button type="button" (click)="toggle(u)" class="ml-3 text-slate-600">{{u.active?'Deactivate':'Activate'}}</button><button type="button" (click)="invite(u)" [disabled]="!u.active" class="ml-3 text-blue-600 disabled:opacity-40">Prepare invitation</button></td></tr>}@empty{<tr><td colspan="5" class="p-12 text-center text-slate-500">No matching preview users.</td></tr>}</tbody>
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>@for(h of ['Name / email','Role','Status','Actions'];track h){<th scope="col" class="p-4">{{h}}</th>}</tr></thead>
+      <tbody class="divide-y">@for(u of filtered();track u.id){<tr>
+        <td class="p-4"><p class="font-semibold">{{u.name}}</p><p class="text-xs text-slate-500">{{u.email}}</p></td>
+        <td class="p-4">{{u.role}}</td><td class="p-4"><span class="rounded-full px-2 py-1 text-xs" [class]="u.active?'bg-green-50 text-green-700':'bg-slate-100 text-slate-600'">{{u.active?'Active':'Inactive'}}</span></td>
+        <td class="p-4">@if(u.protected){<span class="text-xs text-slate-500">Protected</span>}@else if(service.canManage()){<button type="button" [disabled]="busy()" (click)="open(u)" class="text-blue-600">Edit</button><button type="button" [disabled]="busy()" (click)="toggle(u)" class="ml-3 text-slate-600">{{u.active?'Deactivate':'Activate'}}</button>}</td>
+      </tr>}@empty{<tr><td colspan="4" class="p-12 text-center text-slate-500">No matching platform users.</td></tr>}</tbody>
     </table></div>
   </div>
 </section>
 @if(modal()){
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
     <section role="dialog" aria-modal="true" aria-labelledby="platform-user-title" class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-      <div class="mb-5 flex justify-between"><h2 id="platform-user-title" class="text-xl font-bold">{{editingId()?'View / edit platform user':'Add platform user'}}</h2><button type="button" (click)="close()" class="text-sm text-slate-500">Close</button></div>
+      <div class="mb-5 flex justify-between"><h2 id="platform-user-title" class="text-xl font-bold">{{editingId()?'Edit platform user':'Add platform user'}}</h2><button type="button" [disabled]="busy()" (click)="close()" class="text-sm text-slate-500">Close</button></div>
       @if(error()){<p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
       <form #f="ngForm" (ngSubmit)="save()" class="space-y-4">
-        <label class="block text-sm font-medium">Full name *<input name="name" [(ngModel)]="draft.name" required maxlength="150" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
-        <label class="block text-sm font-medium">Email *<input name="email" [(ngModel)]="draft.email" type="email" required email maxlength="254" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
-        <label class="block text-sm font-medium">Role *<select name="role" [(ngModel)]="draft.roleId" required class="mt-1 w-full rounded-lg border border-slate-300 p-2"><option value="">Choose role</option>@for(r of admin.roles();track r.id){<option [value]="r.id">{{r.name}}</option>}</select></label>
-        <label class="flex items-center gap-2 text-sm"><input name="active" type="checkbox" [(ngModel)]="draft.active" class="accent-blue-600"/>Active preview account</label>
-        <p class="text-xs text-slate-500">This does not create a real administrator login or grant access.</p>
-        <div class="flex justify-end gap-2 border-t pt-4"><button type="button" (click)="close()" class="rounded-lg border px-4 py-2 text-sm">Cancel</button><button type="submit" [disabled]="f.invalid" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Save</button></div>
+        <fieldset [disabled]="busy()" class="space-y-4">
+          <label class="block text-sm font-medium">Full name *<input name="name" [(ngModel)]="draft.name" required maxlength="150" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+          <label class="block text-sm font-medium">Email *<input name="email" [(ngModel)]="draft.email" type="email" required email maxlength="254" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+          <div class="rounded-lg bg-slate-50 p-3 text-sm"><strong>Role:</strong> Platform Administrator (full platform access)</div>
+          <label class="block text-sm font-medium">New password {{editingId()?'(optional)':'*'}}<input name="password" type="password" autocomplete="new-password" [(ngModel)]="draft.password" [required]="!editingId()" minlength="8" maxlength="128" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+          <label class="block text-sm font-medium">Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" [(ngModel)]="draft.confirmPassword" [required]="!editingId()||!!draft.password" maxlength="128" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+          <label class="flex items-center gap-2 text-sm"><input name="active" type="checkbox" [(ngModel)]="draft.active" class="accent-blue-600"/>Active account</label>
+        </fieldset>
+        @if(draft.confirmPassword && draft.password!==draft.confirmPassword){<p class="text-xs text-red-600">Passwords do not match.</p>}
+        <div class="flex justify-end gap-2 border-t pt-4"><button type="button" [disabled]="busy()" (click)="close()" class="rounded-lg border px-4 py-2 text-sm">Cancel</button><button type="submit" [disabled]="f.invalid||busy()||draft.password!==draft.confirmPassword" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{busy()?'Saving...':'Save account'}}</button></div>
       </form>
     </section>
   </div>

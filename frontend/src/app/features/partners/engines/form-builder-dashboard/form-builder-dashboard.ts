@@ -1,3 +1,4 @@
+import { AuthService } from '../../../../core/services/auth.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -8,6 +9,7 @@ type FormAction = 'view' | 'delete' | 'publish' | 'unpublish' | 'archive' | 'res
 
 @Component({selector: 'app-form-builder-dashboard', imports: [RouterLink, DatePipe, JsonPipe], templateUrl: './form-builder-dashboard.html'})
 export class FormBuilderDashboard {
+  readonly clientOrganization = inject(AuthService).currentOrganization;
   private access = inject(EngineAccessService);
   private repo = inject(FormRepositoryService);
   readonly forms = signal<FormRecord[]>([]);

@@ -14,7 +14,7 @@
       <div class="mx-auto max-w-[1600px] space-y-5">
         @if(loading()){<p role="status" class="rounded-xl border bg-white p-6 text-sm text-slate-500">Loading administrator session...</p>}
         @else if(ready()){
-          <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">Frontend preview — new management records, permissions, invitations and subscriptions are temporary. Existing authentication remains connected.</div>
+          <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">Partner Management and Platform Users are connected to Django. Roles, subscriptions, platform settings and activity logs remain frontend previews.</div>
           @switch(activeMenu()){
             @case('partners'){<app-partner-management/>}
             @case('platform-users'){<app-platform-user-management/>}

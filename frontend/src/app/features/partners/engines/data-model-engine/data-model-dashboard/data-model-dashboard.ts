@@ -1,3 +1,4 @@
+import { AuthService } from '../../../../../core/services/auth.service';
 import {
   Component,
   computed,
@@ -29,9 +30,14 @@ import {
   styleUrl: './data-model-dashboard.css'
 })
 export class DataModelDashboard {
+  readonly clientOrganization = inject(AuthService).currentOrganization;
 
   readonly service = inject(DataModelService);
   readonly access = inject(EngineAccessService);
+  readonly canCreate = computed(() => this.access.hasPermission("data_model_designer", "create"));
+  readonly canEdit = computed(() => this.access.hasPermission("data_model_designer", "edit"));
+  readonly canPublish = computed(() => this.access.hasPermission("data_model_designer", "publish"));
+  canArchive(model: DataModel) { return this.access.hasPermission("data_model_designer", model.archived ? "restore" : "archive"); }
   readonly canDelete = computed(() => this.access.hasPermission("data_model_designer", "delete"));
 
   readonly models = this.service.models;
@@ -99,7 +105,7 @@ export class DataModelDashboard {
   }
 
   async archiveModel(model: DataModel): Promise<void> {
-    if (this.busy()) return;
+    if (this.busy() || !this.canArchive(model)) return;
 
     const action = model.archived
       ? 'restore'

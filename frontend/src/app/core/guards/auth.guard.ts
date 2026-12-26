@@ -120,7 +120,7 @@ export const partnerGuard: CanActivateFn = async () => {
   try {
     const session = await auth.getSession();
     if (session.authenticated && session.scope === 'partner' &&
-        session.organization?.status === 'Active') return true;
+        (!!session.partnerId || session.organization?.status === 'Active')) return true;
   } catch { /* Reject unavailable sessions. */ }
   return router.createUrlTree(['/admin/login']);
 };

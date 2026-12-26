@@ -68,9 +68,9 @@
 
           </div>
 
-          <h1 class="truncate text-sm font-bold tracking-tight sm:text-base">
+          <div class="min-w-0"><h1 class="truncate text-sm font-bold tracking-tight sm:text-base">
             Data Models
-          </h1>
+          </h1><p class="truncate text-[11px] text-slate-500">Client: {{clientOrganization()?.name || "Not selected"}}</p></div>
 
         </div>
 
@@ -78,6 +78,7 @@
 
 
       <!-- CREATE MODEL BUTTON -->
+      @if(canCreate()){
 
       <a
         routerLink="create"
@@ -100,6 +101,7 @@
         Create Model
 
       </a>
+      }
 
     </div>
 
@@ -624,7 +626,7 @@
                           <path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/>
                         </svg>
 
-                        Edit
+                        {{canEdit() ? "Edit" : "View"}}
 
                       </a>
 
@@ -633,6 +635,7 @@
                     @if (canDelete() && !model.versions.length) {
                       <button type="button" (click)="deleteModel(model)" [disabled]="busy()" class="rounded-md border border-red-200 px-2.5 py-1.5 text-[11px] font-semibold text-red-600">Delete</button>
                     }
+                    @if(canArchive(model)){
                     <button
                       type="button"
                       (click)="archiveModel(model)" [disabled]="busy()"
@@ -647,6 +650,7 @@
                       {{ model.archived ? 'Restore' : 'Archive' }}
 
                     </button>
+                    }
 
                   </div>
 
@@ -693,6 +697,7 @@
                       Create a new model or adjust your search filters.
                     </p>
 
+                    @if(canCreate()){
                     <a
                       routerLink="create"
         [state]="{ fromDataModelDashboard: true }"
@@ -700,6 +705,7 @@
                     >
                       + Create Model
                     </a>
+                    }
 
                   </div>
 

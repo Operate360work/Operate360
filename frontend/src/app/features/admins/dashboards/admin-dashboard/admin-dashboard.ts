@@ -5,6 +5,7 @@ import { SideNavigationBar } from '../../../../shared/reusable-components/side-n
 import type { NavigationItem, SidebarProfile } from '../../../../shared/reusable-components/side-navigation-bar/side-navigation-bar';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ApiService } from '../../../../core/services/api.service';
+import { PlatformUserService } from '../../../../core/services/platform-user.service';
 import { PartnerService } from '../../../../core/services/partner.service';
 import { AdminPreviewService } from '../../../../core/services/admin-preview.service';
 import { PartnerManagement } from './partner-management/partner-management';
@@ -24,6 +25,7 @@ export class AdminDashboard implements OnInit{
   private readonly api=inject(ApiService);
   private readonly router=inject(Router);
   readonly partnerService=inject(PartnerService);
+  readonly platformUsers=inject(PlatformUserService);
   readonly admin=inject(AdminPreviewService);
   readonly sidebarCollapsed=signal(false);
   readonly mobileSidebarOpen=signal(false);
@@ -50,7 +52,7 @@ export class AdminDashboard implements OnInit{
     {label:'Active partners',value:this.partners().filter(p=>p.status==='Active').length,color:'text-green-600',menu:'partners'},
     {label:'Pending partners',value:this.partners().filter(p=>p.status==='Pending').length,color:'text-amber-600',menu:'partners'},
     {label:'Suspended partners',value:this.partners().filter(p=>p.status==='Suspended').length,color:'text-red-600',menu:'partners'},
-    {label:'Platform users',value:this.admin.users().length,color:'text-indigo-600',menu:'platform-users'},
+    {label:'Platform users',value:this.platformUsers.users().length,color:'text-indigo-600',menu:'platform-users'},
     {label:'Available engines',value:this.admin.availableEngines(),color:'text-blue-600',menu:'platform-settings'}
   ]);
   readonly internalCount=computed(()=>this.partners().filter(p=>p.type==='Internal').length);
@@ -65,6 +67,8 @@ export class AdminDashboard implements OnInit{
       this.sidebarProfile.set({name,role:'Platform Administrator',initials:name.split(/\s+/).filter(Boolean).slice(0,2).map(s=>s.charAt(0)).join('').toUpperCase()});
       this.admin.setActor(name);
       this.ready.set(true);
+      const results=await Promise.allSettled([this.partnerService.load(),this.platformUsers.load()]);
+      if(results.some(r=>r.status==='rejected'))this.dashboardError.set('Unable to load some management records. Retry from the dashboard.');
     }catch(e){this.dashboardError.set(this.api.getErrorMessage(e,'Unable to load administrator session.'));}
     finally{this.loading.set(false);}
   }
@@ -74,7 +78,7 @@ export class AdminDashboard implements OnInit{
   onMenuSelected(item:NavigationItem){this.navigate(item.id);}
   navigate(id:string){if(this.menuItems.some(m=>m.id===id)){this.activeMenu.set(id);this.closeMobileSidebar();}}
   async logout():Promise<void>{
-    try{await this.auth.logout();this.ready.set(false);this.partnerService.resetPreview();this.admin.resetPreview();await this.router.navigate(['/admin/login']);}
+    try{await this.auth.logout();this.ready.set(false);this.partnerService.resetPreview();this.platformUsers.reset();this.admin.resetPreview();await this.router.navigate(['/admin/login']);}
     catch(e){this.dashboardError.set(this.api.getErrorMessage(e,'Unable to log out.'));}
   }
 }
