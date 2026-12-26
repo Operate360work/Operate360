@@ -1,0 +1,25 @@
+<section class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-2xl font-bold text-slate-900">Roles &amp; Permissions</h1><p class="mt-1 text-sm text-slate-500">Define platform administrator permission sets.</p></div><button type="button" (click)="open()" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">+ Create role</button></div>
+  @if(error()&&!modal()){<p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
+  <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b p-4"><input #q type="search" placeholder="Search roles..." aria-label="Search roles" (input)="search.set(q.value)" class="w-full rounded-lg border border-slate-300 p-2 text-sm sm:w-80"/></div>
+    <div class="overflow-x-auto"><table class="w-full min-w-150 text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>@for(h of ['Role','Permissions','Users assigned','Actions'];track h){<th scope="col" class="p-4">{{h}}</th>}</tr></thead>
+      <tbody class="divide-y">@for(r of filtered();track r.id){<tr><td class="p-4"><p class="font-semibold">{{r.name}} @if(r.protected){<span class="rounded bg-slate-100 px-2 py-1 text-xs text-slate-500">Protected</span>}</p><p class="text-xs text-slate-500">{{r.description}}</p></td><td class="p-4">{{r.permissions.length}}</td><td class="p-4">{{count(r.id)}}</td><td class="p-4"><button type="button" (click)="open(r)" class="text-blue-600">{{r.protected?'View':'Edit'}}</button><button type="button" (click)="remove(r)" [disabled]="r.protected||count(r.id)>0" class="ml-4 text-red-600 disabled:opacity-30">Delete</button></td></tr>}@empty{<tr><td colspan="4" class="p-10 text-center text-slate-500">No roles found.</td></tr>}</tbody></table></div>
+  </div>
+</section>
+@if(modal()){
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="role-title" class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+    <div class="mb-5 flex justify-between"><h2 id="role-title" class="text-xl font-bold">{{selected()?.protected?'View protected role':selectedId()?'Edit role':'Create role'}}</h2><button type="button" (click)="close()" class="text-sm text-slate-500">Close</button></div>
+    @if(error()){<p role="alert" class="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
+    <form #f="ngForm" (ngSubmit)="save()" class="space-y-4">
+      <fieldset [disabled]="selected()?.protected" class="space-y-4">
+        <label class="block text-sm font-medium">Role name *<input name="name" required maxlength="100" [(ngModel)]="draft.name" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
+        <label class="block text-sm font-medium">Description<textarea name="description" [(ngModel)]="draft.description" rows="2" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 p-2"></textarea></label>
+        <div class="flex flex-wrap justify-between gap-2"><p class="font-medium">{{draft.permissions.length}} permissions selected</p><div class="flex gap-3"><button type="button" (click)="selectAll(true)" class="text-sm text-blue-600">Select all</button><button type="button" (click)="selectAll(false)" class="text-sm text-blue-600">Clear</button></div></div>
+        <div class="divide-y rounded-lg border border-slate-200">@for(g of groups;track g.key){<div class="p-3"><p class="mb-2 text-sm font-semibold">{{g.label}}</p><div class="flex flex-wrap gap-x-5 gap-y-2">@for(a of g.actions;track a){<label class="flex items-center gap-2 text-sm text-slate-700"><input #c type="checkbox" [checked]="draft.permissions.includes(g.key+'.'+a)" (change)="toggle(g.key+'.'+a,c.checked)" class="accent-blue-600"/>{{a}}</label>}</div></div>}</div>
+      </fieldset>
+      <p class="text-xs text-slate-500">Permission definitions are preview configuration only. Django must enforce real authorization.</p>
+      <div class="flex justify-end gap-2"><button type="button" (click)="close()" class="rounded-lg border px-4 py-2 text-sm">Close</button>@if(!selected()?.protected){<button type="submit" [disabled]="f.invalid" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Save role</button>}</div>
+    </form>
+  </section></div>
+}

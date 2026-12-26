@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MultiTenantDashboard } from './multi-tenant-dashboard';
+import { PlatformSettings } from './platform-settings';
 
-describe('MultiTenantDashboard', () => {
-  let component: MultiTenantDashboard;
-  let fixture: ComponentFixture<MultiTenantDashboard>;
+describe('PlatformSettings', () => {
+  let component: PlatformSettings;
+  let fixture: ComponentFixture<PlatformSettings>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MultiTenantDashboard],
+      imports: [PlatformSettings],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(MultiTenantDashboard);
+    fixture = TestBed.createComponent(PlatformSettings);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

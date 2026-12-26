@@ -1,0 +1,14 @@
+<section class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-2xl font-bold text-slate-900">Audit Logs</h1><p class="mt-1 text-sm text-slate-500">Review administrative activity from this preview session.</p></div><button type="button" [disabled]="!filtered().length" (click)="exportCsv()" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-40">Export filtered CSV</button></div>
+  <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="flex flex-wrap gap-3 border-b p-4"><input #q type="search" aria-label="Search audit logs" placeholder="Search actor, action or resource" (input)="search.set(q.value)" class="w-full rounded-lg border border-slate-300 p-2 text-sm sm:w-80"/><select #s aria-label="Module" (change)="module.set(s.value)" class="rounded-lg border border-slate-300 p-2 text-sm"><option>All</option>@for(m of modules();track m){<option>{{m}}</option>}</select></div>
+    <div class="overflow-x-auto"><table class="w-full min-w-205 text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>@for(h of ['Timestamp','Actor','Module','Action','Resource','Details'];track h){<th scope="col" class="p-4">{{h}}</th>}</tr></thead><tbody class="divide-y">@for(e of filtered();track e.id){<tr><td class="whitespace-nowrap p-4 text-xs">{{e.at | date:'medium'}}</td><td class="p-4">{{e.actor}}</td><td class="p-4">{{e.module}}</td><td class="p-4 font-medium">{{e.action}}</td><td class="p-4">{{e.resource}}</td><td class="p-4"><button type="button" (click)="selected.set(e)" class="text-blue-600">View</button></td></tr>}@empty{<tr><td colspan="6" class="p-12 text-center text-slate-500">No matching preview activity.</td></tr>}</tbody></table></div>
+  </div>
+  <p class="text-xs text-slate-500">These logs are temporary and are not tamper-resistant production audit records.</p>
+</section>
+@if(selected();as e){
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="log-title" class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+    <div class="mb-4 flex justify-between gap-3"><div><h2 id="log-title" class="text-xl font-bold">{{e.action}}</h2><p class="text-sm text-slate-500">{{e.resource}} · {{e.actor}} · {{e.at | date:'medium'}}</p></div><button type="button" (click)="selected.set(null)" class="text-sm text-slate-600">Close</button></div>
+    <div class="grid gap-3 sm:grid-cols-2"><div class="min-w-0"><h3 class="mb-2 text-sm font-semibold">Previous value</h3><pre class="overflow-auto rounded-lg bg-slate-100 p-3 text-xs">{{e.before | json}}</pre></div><div class="min-w-0"><h3 class="mb-2 text-sm font-semibold">New value</h3><pre class="overflow-auto rounded-lg bg-slate-100 p-3 text-xs">{{e.after | json}}</pre></div></div>
+  </section></div>
+}

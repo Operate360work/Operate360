@@ -71,8 +71,8 @@ export const routes: Routes = [
 
         loadComponent: () =>
           import(
-            './features/dashboards/multi-tenant-dashboard/multi-tenant-dashboard'
-          ).then(m => m.MultiTenantDashboard),
+            './features/admins/dashboards/admin-dashboard/admin-dashboard'
+          ).then(m => m.AdminDashboard),
 
         title: 'Admin Dashboard | Operate360'
       }
