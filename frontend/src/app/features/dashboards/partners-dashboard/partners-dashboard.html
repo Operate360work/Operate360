@@ -1,123 +1,2129 @@
+
 <div class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+
+  <!-- SIDEBAR -->
+
   <aside class="flex shrink-0 flex-col bg-slate-900 text-white lg:sticky lg:top-0 lg:h-screen lg:w-64">
+
     <div class="border-b border-slate-700 p-6">
-      <h1 class="text-2xl font-bold tracking-tight">Operate<span class="text-blue-400">360</span></h1>
-      <p class="mt-1 text-sm text-slate-400">Partner Portal</p>
+
+      <h1 class="text-2xl font-bold tracking-tight">
+        Operate<span class="text-blue-400">360</span>
+      </h1>
+
+      <p class="mt-1 text-sm text-slate-400">
+        {{portalTitle()}} Portal
+      </p>
+
     </div>
+
     <div class="border-b border-slate-700 p-4">
+
       <div class="flex items-center gap-3 rounded-lg bg-slate-800 p-3">
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 font-semibold">{{partnerName().slice(0,2).toUpperCase()}}</span>
-        <div class="min-w-0"><p class="truncate text-sm font-semibold">{{partnerName()}}</p><p class="text-xs text-slate-400">Implementation partner</p></div>
+
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 font-semibold">
+          {{partnerName().slice(0,2).toUpperCase()}}
+        </span>
+
+        <div class="min-w-0">
+
+          <p class="truncate text-sm font-semibold">
+            {{partnerName()}}
+          </p>
+
+          <p class="text-xs text-slate-400">
+            {{team()?.actorDesignation || 'Implementation partner'}}
+          </p>
+
+        </div>
+
       </div>
+
     </div>
-    <nav class="flex flex-1 flex-wrap gap-2 p-4 lg:block lg:space-y-2">
-      <button type="button" (click)="menu.set('dashboard')" [class]="menu()==='dashboard'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'" class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">Dashboard</button>
-      <button type="button" (click)="menu.set('organizations')" [class]="menu()==='organizations'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'" class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">Organization Management</button>
-    </nav>
-    <div class="flex items-center justify-between gap-3 border-t border-slate-700 p-4 lg:flex-col lg:items-start">
-      <div><p class="text-sm font-medium">{{userName()}}</p><p class="text-xs text-slate-400">{{auth.currentUser()?.email}}</p></div>
-      <button type="button" [disabled]="busy()" (click)="logout()" class="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-200 hover:bg-red-700 disabled:opacity-50">Sign out</button>
-    </div>
-  </aside>
-  <main class="min-w-0 flex-1">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-8">
-      <h2 class="font-semibold">{{menu()==='dashboard'?'Partner Dashboard':'Organization Management'}}</h2>
-      <div class="flex items-center gap-2 text-sm"><span class="text-slate-500">Active client:</span><strong>{{selected()?.name || 'None selected'}}</strong>
-        @if(selected()&&independent()){<button type="button" [disabled]="busy()||loading()" (click)="selectClient(null)" class="text-xs font-semibold text-blue-600 disabled:opacity-40">Clear</button>}
-      </div>
-    </header>
-    <div class="mx-auto max-w-[1500px] space-y-6 p-5 sm:p-8">
-      @if(loading()){<p role="status" class="rounded-lg border bg-white p-4 text-sm text-slate-500">Loading partner workspace...</p>}
-      @if(error()&&!modal()){<p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}} <button type="button" [disabled]="busy()" (click)="load()" class="ml-2 underline">Retry</button></p>}
-      @if(feedback()){<p role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-700">{{feedback()}}</p>}
-      @if(menu()==='dashboard'){
-        <div><h1 class="text-2xl font-bold">Welcome, {{userName()}}</h1><p class="mt-1 text-sm text-slate-500">Build systems for your customer organizations.</p></div>
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          @for(stat of [{label:'Customer organizations',value:organizations().length},{label:'Assigned engines',value:tools().length},{label:'Client forms',value:formCount()??'—'},{label:'Published forms',value:publishedCount()??'—'}];track stat.label){
-            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">{{stat.label}}</p><p class="mt-2 text-3xl font-bold">{{stat.value}}</p></div>
-          }
-        </div>
-        <section class="rounded-xl border border-slate-200 bg-white p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 class="font-semibold">Customer organization</h2><p class="mt-1 text-sm text-slate-500">{{selected()?.name || 'Select an active customer to build its systems.'}}</p></div>
-            <button type="button" (click)="menu.set('organizations')" class="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">Manage organizations</button>
-          </div>
-          @if(independent()&&organizations().length){
-            <label class="mt-4 block text-sm font-medium">Switch client
-              <select #customer [value]="selected()?.id??''" [disabled]="busy()||loading()" (change)="selectById(customer.value)" class="mt-1 w-full max-w-md rounded-lg border border-slate-300 p-2">
-                <option value="">Select customer</option>
-                @for(o of organizations();track o.id){<option [value]="o.id" [disabled]="o.status!=='Active'">{{o.name}} ({{o.status}})</option>}
-              </select>
-            </label>
-          }
-        </section>
-        <section class="space-y-4">
-          <h2 class="text-lg font-semibold">Your engines</h2>
-          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            @for(e of tools();track e.code){
-              <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                  <svg class="h-6 w-6" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>
-                </div>
-                <h3 class="font-semibold">{{e.name}}</h3>
-                <p class="mt-1 text-sm text-slate-500">{{e.code==='form_builder'?'Design and publish business forms.':'Design entities, fields and relationships.'}}</p>
-                <button type="button" (click)="openEngine(e.route)" [disabled]="busy()||loading()||selected()?.status!=='Active'" class="mt-5 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Open engine</button>
-              </div>
-            }@empty{
-              @if(!loading()){<p class="col-span-full rounded-lg border bg-white p-5 text-sm text-slate-500">No engines assigned. Contact the platform administrator.</p>}
-            }
-          </div>
-          @if(tools().length&&!selected()){<p class="text-sm text-amber-700">Choose a customer organization before opening an engine.</p>}
-        </section>
-      }@else{
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div><h1 class="text-2xl font-bold">Organization Management</h1><p class="mt-1 text-sm text-slate-500">Create and manage your customer organizations.</p></div>
-          @if(independent()){<button type="button" [disabled]="busy()||loading()" (click)="openCreate()" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">+ Add organization</button>}
-        </div>
-        @if(!independent()){<p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Legacy membership account. Contact your administrator for an independent partner account to register customers.</p>}
-        <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div class="border-b p-4"><input #q type="search" placeholder="Search organization..." [value]="search()" (input)="search.set(q.value)" class="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm"/></div>
-          <div class="overflow-x-auto"><table class="w-full min-w-[750px] text-left text-sm">
-            <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>@for(h of ['Organization','Owner','Workspace','Status','Actions'];track h){<th class="p-4">{{h}}</th>}</tr></thead>
-            <tbody class="divide-y">
-              @for(o of filtered();track o.id){
-                <tr><td class="p-4"><p class="font-semibold">{{o.name}}</p>@if(selected()?.id===o.id){<span class="text-xs text-blue-600">Selected client</span>}</td>
-                  <td class="p-4">{{o.owner||'—'}}<p class="text-xs text-slate-500">{{o.email}}</p></td><td class="p-4">{{o.workspace}}</td>
-                  <td class="p-4"><span class="rounded-full px-2 py-1 text-xs font-semibold" [class]="o.status==='Active'?'bg-green-50 text-green-700':'bg-amber-50 text-amber-700'">{{o.status}}</span></td>
-                  <td class="p-4">@if(independent()){<button type="button" [disabled]="busy()||loading()||o.status!=='Active'||selected()?.id===o.id" (click)="selectClient(o)" class="mr-3 font-medium text-blue-600 disabled:opacity-40">{{selected()?.id===o.id?'Selected':'Select'}}</button><button type="button" [disabled]="busy()||loading()" (click)="openEdit(o)" class="font-medium text-slate-600 disabled:opacity-40">Manage</button>}</td>
-                </tr>
-              }@empty{<tr><td colspan="5" class="p-10 text-center text-slate-500">No customer organizations found.</td></tr>}
-            </tbody>
-          </table></div>
-        </div>
+
+
+    <!-- DYNAMIC SIDEBAR MENU -->
+
+    <nav class="flex flex-1 flex-wrap gap-2 p-4 lg:block lg:space-y-2 lg:overflow-y-auto">
+
+      <button
+        type="button"
+        (click)="menu.set('dashboard')"
+        [class]="menu()==='dashboard'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+        class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
+        Dashboard
+      </button>
+
+      <button
+        type="button"
+        (click)="menu.set('organizations')"
+        [class]="menu()==='organizations'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+        class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
+
+        {{canManageOrganizations()
+          ? 'Organization Management'
+          : 'My Organizations'}}
+
+      </button>
+
+      @if(canManageUsers()){
+
+        <button
+          type="button"
+          (click)="menu.set('team')"
+          [class]="menu()==='team'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+          class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
+
+          Partner User Management
+
+        </button>
+
+        <button
+          type="button"
+          (click)="menu.set('hierarchy')"
+          [class]="menu()==='hierarchy'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+          class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
+
+          Reporting Hierarchy
+
+        </button>
+
       }
+
+      @if(isOwner()){
+
+        <button
+          type="button"
+          (click)="menu.set('roles')"
+          [class]="menu()==='roles'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+          class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
+
+          Roles &amp; Permissions
+
+        </button>
+
+      }
+
+    </nav>
+
+
+    <!-- USER PROFILE -->
+
+    <div class="flex items-center justify-between gap-3 border-t border-slate-700 p-4 lg:flex-col lg:items-start">
+
+      <div>
+
+        <p class="text-sm font-medium">
+          {{userName()}}
+        </p>
+
+        <p class="text-xs text-slate-400">
+          {{auth.currentUser()?.email}}
+        </p>
+
+      </div>
+
+      <button
+        type="button"
+        [disabled]="busy() || teamBusy()"
+        (click)="logout()"
+        class="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-200 hover:bg-red-700 disabled:opacity-50">
+
+        Sign out
+
+      </button>
+
     </div>
+
+  </aside>
+
+
+  <!-- MAIN CONTENT -->
+
+  <main class="min-w-0 flex-1">
+
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-8">
+
+      <h2 class="font-semibold">
+        {{menuTitle()}}
+      </h2>
+
+      <div class="flex items-center gap-2 text-sm">
+
+        <span class="text-slate-500">
+          Active client:
+        </span>
+
+        <strong>
+          {{selected()?.name || 'None selected'}}
+        </strong>
+
+        @if(selected() && independent()){
+
+          <button
+            type="button"
+            [disabled]="busy() || loading()"
+            (click)="selectClient(null)"
+            class="text-xs font-semibold text-blue-600 disabled:opacity-40">
+
+            Clear
+
+          </button>
+
+        }
+
+      </div>
+
+    </header>
+
+
+    <div class="mx-auto max-w-375 space-y-6 p-5 sm:p-8">
+
+      <!-- STATUS MESSAGES -->
+
+      @if(loading()){
+
+        <p role="status" class="rounded-lg border bg-white p-4 text-sm text-slate-500">
+          Loading partner workspace...
+        </p>
+
+      }
+
+      @if(error() && !modal()){
+
+        <p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+
+          {{error()}}
+
+          <button
+            type="button"
+            [disabled]="busy()"
+            (click)="load()"
+            class="ml-2 underline">
+
+            Retry
+
+          </button>
+
+        </p>
+
+      }
+
+      @if(feedback()){
+
+        <p role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+          {{feedback()}}
+        </p>
+
+      }
+
+
+      <!-- ====================================== -->
+      <!-- DASHBOARD                              -->
+      <!-- ====================================== -->
+
+      @if(menu()==='dashboard'){
+
+        <div>
+
+          <h1 class="text-2xl font-bold">
+            Welcome, {{userName()}}
+          </h1>
+
+          <p class="mt-1 text-sm text-slate-500">
+            Build systems for your customer organizations.
+          </p>
+
+        </div>
+
+        @if(isOwner() && !teamApiReady){
+
+          <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+
+            Team management and role assignment are in frontend preview.
+            Existing organization and engine features remain connected.
+
+          </p>
+
+        }
+
+
+        <!-- DASHBOARD STATISTICS -->
+
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+          @for(stat of [
+            {
+              label:'Customer organizations',
+              value:organizations().length
+            },
+            {
+              label:'Assigned engines',
+              value:tools().length
+            },
+            {
+              label:'Client forms',
+              value:formCount()??'—'
+            },
+            {
+              label:'Published forms',
+              value:publishedCount()??'—'
+            }
+          ]; track stat.label){
+
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
+              <p class="text-sm text-slate-500">
+                {{stat.label}}
+              </p>
+
+              <p class="mt-2 text-3xl font-bold">
+                {{stat.value}}
+              </p>
+
+            </div>
+
+          }
+
+        </div>
+
+
+        <!-- CUSTOMER SELECTION -->
+
+        <section class="rounded-xl border border-slate-200 bg-white p-5">
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+
+            <div>
+
+              <h2 class="font-semibold">
+                Customer organization
+              </h2>
+
+              <p class="mt-1 text-sm text-slate-500">
+
+                {{selected()?.name ||
+                  'Select an active customer to build its systems.'}}
+
+              </p>
+
+            </div>
+
+            <button
+              type="button"
+              (click)="menu.set('organizations')"
+              class="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">
+
+              {{canManageOrganizations()
+                ? 'Manage organizations'
+                : 'View my organizations'}}
+
+            </button>
+
+          </div>
+
+          @if(independent() && organizations().length){
+
+            <label class="mt-4 block text-sm font-medium">
+
+              Switch client
+
+              <select
+                #customer
+                [value]="selected()?.id??''"
+                [disabled]="busy() || loading()"
+                (change)="selectById(customer.value)"
+                class="mt-1 w-full max-w-md rounded-lg border border-slate-300 p-2">
+
+                <option value="">
+                  Select customer
+                </option>
+
+                @for(o of organizations(); track o.id){
+
+                  <option
+                    [value]="o.id"
+                    [disabled]="o.status!=='Active'">
+
+                    {{o.name}} ({{o.status}})
+
+                  </option>
+
+                }
+
+              </select>
+
+            </label>
+
+          }
+
+        </section>
+
+
+        <!-- ENGINE CARDS -->
+
+        <section class="space-y-4">
+
+          <h2 class="text-lg font-semibold">
+            Your engines
+          </h2>
+
+          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+            @for(e of tools(); track e.code){
+
+              <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
+                <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+
+                  <svg
+                    class="h-6 w-6"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    fill="none"
+                    stroke-width="1.7">
+
+                    <rect
+                      x="3"
+                      y="3"
+                      width="18"
+                      height="18"
+                      rx="2"/>
+
+                    <path d="M3 9h18M9 9v12"/>
+
+                  </svg>
+
+                </div>
+
+                <h3 class="font-semibold">
+                  {{e.name}}
+                </h3>
+
+                <p class="mt-1 text-sm text-slate-500">
+
+                  {{e.code==='form_builder'
+                    ? 'Design and publish business forms.'
+                    : 'Design entities, fields and relationships.'}}
+
+                </p>
+
+                <button
+                  type="button"
+                  (click)="openEngine(e.route)"
+                  [disabled]="busy() || loading() || selected()?.status!=='Active'"
+                  class="mt-5 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
+
+                  Open engine
+
+                </button>
+
+              </div>
+
+            } @empty {
+
+              @if(!loading()){
+
+                <p class="col-span-full rounded-lg border bg-white p-5 text-sm text-slate-500">
+
+                  {{!isOwner() && independent() && !selected()
+                    ? 'Select one of your assigned organizations to see its engines.'
+                    : 'No engines assigned. Contact your administrator.'}}
+
+                </p>
+
+              }
+
+            }
+
+          </div>
+
+          @if(tools().length && !selected()){
+
+            <p class="text-sm text-amber-700">
+              Choose a customer organization before opening an engine.
+            </p>
+
+          }
+
+        </section>
+
+      }
+
+
+      <!-- ====================================== -->
+      <!-- PARTNER USER MANAGEMENT                -->
+      <!-- ====================================== -->
+
+      @else if(menu()==='team' && canManageUsers()){
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+
+          <div>
+
+            <h1 class="text-2xl font-bold">
+              Partner User Management
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+
+              Manage team members, reporting managers and client-wise access.
+
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            (click)="openMember()"
+            [disabled]="!canDelegate() || loading() || teamBusy()"
+            class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">
+
+            + Add partner user
+
+          </button>
+
+        </div>
+
+        @if(!teamApiReady){
+
+          <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+
+            Frontend preview: changes are temporary.
+            No real accounts, invitations or backend permission changes are created.
+
+          </p>
+
+        }
+
+
+        <!-- TEAM STATISTICS -->
+
+        <div class="grid gap-4 sm:grid-cols-3">
+
+          @for(stat of [
+            {
+              label:'Team members',
+              value:members().length
+            },
+            {
+              label:'Active members',
+              value:activeMemberCount()
+            },
+            {
+              label:'Custom roles',
+              value:roles().length
+            }
+          ]; track stat.label){
+
+            <div class="rounded-xl border border-slate-200 bg-white p-5">
+
+              <p class="text-sm text-slate-500">
+                {{stat.label}}
+              </p>
+
+              <p class="mt-2 text-3xl font-bold">
+                {{stat.value}}
+              </p>
+
+            </div>
+
+          }
+
+        </div>
+
+
+        <!-- USER TABLE -->
+
+        <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+
+          <div class="border-b p-4">
+
+            <input
+              #teamQuery
+              type="search"
+              placeholder="Search name, email, designation or role..."
+              [value]="teamSearch()"
+              (input)="teamSearch.set(teamQuery.value)"
+              class="w-full max-w-md rounded-lg border border-slate-300 p-2 text-sm"/>
+
+          </div>
+
+          <div class="overflow-x-auto">
+
+            <table class="w-full min-w-225 text-left text-sm">
+
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+
+                <tr>
+
+                  @for(h of [
+                    'User',
+                    'Designation / Role',
+                    'Reports to',
+                    'Clients',
+                    'Status',
+                    'Actions'
+                  ]; track h){
+
+                    <th class="p-4">
+                      {{h}}
+                    </th>
+
+                  }
+
+                </tr>
+
+              </thead>
+
+              <tbody class="divide-y">
+
+                @for(m of teamFiltered(); track m.id){
+
+                  <tr>
+
+                    <td class="p-4">
+
+                      <p class="font-semibold">
+                        {{m.fullName}}
+                      </p>
+
+                      <p class="text-xs text-slate-500">
+                        {{m.email}}
+                      </p>
+
+                    </td>
+
+                    <td class="p-4">
+
+                      {{m.designation}}
+
+                      <p class="text-xs text-slate-500">
+                        {{roleName(m.roleId)}}
+                      </p>
+
+                    </td>
+
+                    <td class="p-4">
+                      {{managerName(m.managerId)}}
+                    </td>
+
+                    <td class="p-4">
+                      {{effectiveGrants(m).length}}
+                    </td>
+
+                    <td class="p-4">
+
+                      <span
+                        class="rounded-full px-2 py-1 text-xs font-semibold"
+                        [class]="m.status==='Active'
+                          ? 'bg-green-50 text-green-700'
+                          : 'bg-amber-50 text-amber-700'">
+
+                        {{m.status}}
+
+                      </span>
+
+                    </td>
+
+                    <td class="space-x-3 p-4">
+
+                      @if(canEditMember(m)){
+
+                        <button
+                          type="button"
+                          (click)="openMember(m)"
+                          class="font-semibold text-blue-600">
+
+                          Manage
+
+                        </button>
+
+                      }
+
+                      <button
+                        type="button"
+                        (click)="previewMemberId.set(m.id)"
+                        class="font-semibold text-slate-600">
+
+                        View access
+
+                      </button>
+
+                    </td>
+
+                  </tr>
+
+                } @empty {
+
+                  <tr>
+
+                    <td colspan="6" class="p-10 text-center text-slate-500">
+
+                      No team members found.
+
+                    </td>
+
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+
+        <!-- PARTNER USER DASHBOARD PREVIEW -->
+
+        @if(previewMember(); as m){
+
+          <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+
+            <div class="flex items-start justify-between gap-3">
+
+              <div>
+
+                <h2 class="font-semibold">
+
+                  Partner User Dashboard — {{m.fullName}}
+
+                </h2>
+
+                <p class="mt-1 text-sm text-slate-500">
+
+                  {{m.designation}} · {{roleName(m.roleId)}}
+                  · Read-only access preview
+
+                </p>
+
+              </div>
+
+              <button
+                type="button"
+                (click)="previewMemberId.set(null)"
+                class="text-sm font-semibold text-slate-600">
+
+                Close
+
+              </button>
+
+            </div>
+
+
+            <!-- MANAGEMENT RIGHTS -->
+
+            <div class="flex flex-wrap gap-2">
+
+              @for(p of effectiveCapabilities(m); track p){
+
+                <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+
+                  {{managementLabel(p)}}
+
+                </span>
+
+              } @empty {
+
+                <span class="text-sm text-slate-500">
+                  No management rights.
+                </span>
+
+              }
+
+            </div>
+
+
+            <!-- ASSIGNED CLIENTS AND ENGINES -->
+
+            <div class="grid gap-4 md:grid-cols-2">
+
+              @for(g of effectiveGrants(m); track g.organizationId){
+
+                <div class="rounded-lg border border-slate-200 p-4">
+
+                  <h3 class="font-semibold">
+                    {{clientName(g.organizationId)}}
+                  </h3>
+
+                  @if(g.delegateClient){
+
+                    <p class="mt-1 text-xs font-medium text-blue-600">
+
+                      Can delegate this client
+
+                    </p>
+
+                  }
+
+                  @for(e of g.engines; track e.engine){
+
+                    <div class="mt-3 border-t pt-3">
+
+                      <p class="text-sm font-semibold">
+                        {{engineName(e.engine)}}
+                      </p>
+
+                      <p class="mt-1 text-xs text-slate-600">
+                        {{e.actions.join(', ')}}
+                      </p>
+
+                      @if(e.delegableActions.length){
+
+                        <p class="mt-1 text-xs text-blue-600">
+
+                          Can delegate:
+                          {{e.delegableActions.join(', ')}}
+
+                        </p>
+
+                      }
+
+                    </div>
+
+                  } @empty {
+
+                    <p class="mt-2 text-sm text-slate-500">
+                      No engines assigned.
+                    </p>
+
+                  }
+
+                </div>
+
+              } @empty {
+
+                <p class="text-sm text-slate-500">
+                  No effective client access.
+                </p>
+
+              }
+
+            </div>
+
+          </section>
+
+        }
+
+      }
+
+
+      <!-- ====================================== -->
+      <!-- ROLES AND PERMISSIONS                  -->
+      <!-- ====================================== -->
+
+      @else if(menu()==='roles' && isOwner()){
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+
+          <div>
+
+            <h1 class="text-2xl font-bold">
+              Roles &amp; Permissions
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+
+              Define reusable management roles.
+              Engine permissions are assigned separately per client and per person.
+
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            (click)="openRole()"
+            [disabled]="loading() || teamBusy()"
+            class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">
+
+            + Create role
+
+          </button>
+
+        </div>
+
+        @if(!teamApiReady){
+
+          <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+
+            Frontend preview — roles are not saved to the server.
+
+          </p>
+
+        }
+
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+
+          @for(r of roles(); track r.id){
+
+            <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
+              <div class="flex items-center justify-between gap-2">
+
+                <h2 class="font-semibold">
+                  {{r.name}}
+                </h2>
+
+                <button
+                  type="button"
+                  (click)="openRole(r)"
+                  class="text-sm font-semibold text-blue-600">
+
+                  Edit
+
+                </button>
+
+              </div>
+
+              <ul class="mt-4 space-y-2 text-sm text-slate-600">
+
+                @for(p of r.permissions; track p){
+
+                  <li class="flex items-start gap-2">
+
+                    <span class="font-bold text-green-600">
+                      ✓
+                    </span>
+
+                    {{managementLabel(p)}}
+
+                  </li>
+
+                } @empty {
+
+                  <li>
+                    No management rights. Engine work only.
+                  </li>
+
+                }
+
+              </ul>
+
+            </article>
+
+          } @empty {
+
+            <p class="text-sm text-slate-500">
+              No roles created.
+            </p>
+
+          }
+
+        </div>
+
+      }
+
+
+      <!-- ====================================== -->
+      <!-- REPORTING HIERARCHY                    -->
+      <!-- ====================================== -->
+
+      @else if(menu()==='hierarchy' && canManageUsers()){
+
+        <div>
+
+          <h1 class="text-2xl font-bold">
+            Reporting Hierarchy
+          </h1>
+
+          <p class="mt-1 text-sm text-slate-500">
+
+            Reporting relationships are determined by each member's reporting manager, not their designation.
+
+          </p>
+
+        </div>
+
+        <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white p-5">
+
+          <div class="min-w-130 space-y-2">
+
+            <!-- ROOT USER -->
+
+            <div class="flex items-center gap-3 rounded-lg bg-slate-900 p-4 text-white">
+
+              <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold">
+
+                {{userName().slice(0,2).toUpperCase()}}
+
+              </span>
+
+              <div>
+
+                <p class="font-semibold">
+                  {{userName()}}
+                </p>
+
+                <p class="text-xs text-slate-300">
+                  {{team()?.actorDesignation}}
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <!-- SUBORDINATE USERS -->
+
+            @for(row of hierarchy(); track row.member.id){
+
+              <div
+                class="flex items-center gap-3 border-l-2 border-blue-200 pl-3"
+                [style.margin-left.px]="hierarchyIndent(row.depth)">
+
+                <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3">
+
+                  <div>
+
+                    <p class="font-semibold">
+                      {{row.member.fullName}}
+                    </p>
+
+                    <p class="text-xs text-slate-500">
+
+                      {{row.member.designation}}
+
+                      · {{roleName(row.member.roleId)}}
+
+                      · {{row.member.status}}
+
+                    </p>
+
+                  </div>
+
+                  @if(canEditMember(row.member)){
+
+                    <button
+                      type="button"
+                      (click)="openMember(row.member)"
+                      class="text-sm font-semibold text-blue-600">
+
+                      Manage
+
+                    </button>
+
+                  }
+
+                </div>
+
+              </div>
+
+            } @empty {
+
+              <p class="p-4 text-sm text-slate-500">
+
+                No direct or indirect reports yet.
+
+              </p>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
+
+
+      <!-- ====================================== -->
+      <!-- ORGANIZATION MANAGEMENT                -->
+      <!-- ====================================== -->
+
+      @else if(menu()==='organizations'){
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+
+          <div>
+
+            <h1 class="text-2xl font-bold">
+
+              {{canManageOrganizations()
+                ? 'Organization Management'
+                : 'My Organizations'}}
+
+            </h1>
+
+            <p class="mt-1 text-sm text-slate-500">
+
+              {{canManageOrganizations()
+                ? 'Create and manage your customer organizations.'
+                : 'Access your assigned customer organizations.'}}
+
+            </p>
+
+          </div>
+
+          @if(canManageOrganizations()){
+
+            <button
+              type="button"
+              [disabled]="busy() || loading()"
+              (click)="openCreate()"
+              class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">
+
+              + Add organization
+
+            </button>
+
+          }
+
+        </div>
+
+        @if(!independent()){
+
+          <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+
+            Legacy membership account.
+            Contact your administrator for an independent partner account to register customers.
+
+          </p>
+
+        }
+
+        <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+
+          <div class="border-b p-4">
+
+            <input
+              #q
+              type="search"
+              placeholder="Search organization..."
+              [value]="search()"
+              (input)="search.set(q.value)"
+              class="w-full max-w-sm rounded-lg border border-slate-300 p-2 text-sm"/>
+
+          </div>
+
+          <div class="overflow-x-auto">
+
+            <table class="w-full min-w-187.5 text-left text-sm">
+
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+
+                <tr>
+
+                  @for(h of [
+                    'Organization',
+                    'Owner',
+                    'Workspace',
+                    'Status',
+                    'Actions'
+                  ]; track h){
+
+                    <th class="p-4">
+                      {{h}}
+                    </th>
+
+                  }
+
+                </tr>
+
+              </thead>
+
+              <tbody class="divide-y">
+
+                @for(o of filtered(); track o.id){
+
+                  <tr>
+
+                    <td class="p-4">
+
+                      <p class="font-semibold">
+                        {{o.name}}
+                      </p>
+
+                      @if(selected()?.id===o.id){
+
+                        <span class="text-xs text-blue-600">
+                          Selected client
+                        </span>
+
+                      }
+
+                    </td>
+
+                    <td class="p-4">
+
+                      {{o.owner||'—'}}
+
+                      <p class="text-xs text-slate-500">
+                        {{o.email}}
+                      </p>
+
+                    </td>
+
+                    <td class="p-4">
+                      {{o.workspace}}
+                    </td>
+
+                    <td class="p-4">
+
+                      <span
+                        class="rounded-full px-2 py-1 text-xs font-semibold"
+                        [class]="o.status==='Active'
+                          ? 'bg-green-50 text-green-700'
+                          : 'bg-amber-50 text-amber-700'">
+
+                        {{o.status}}
+
+                      </span>
+
+                    </td>
+
+                    <td class="p-4">
+
+                      @if(independent()){
+
+                        <button
+                          type="button"
+                          [disabled]="busy() || loading() || o.status!=='Active' || selected()?.id===o.id"
+                          (click)="selectClient(o)"
+                          class="mr-3 font-medium text-blue-600 disabled:opacity-40">
+
+                          {{selected()?.id===o.id
+                            ? 'Selected'
+                            : 'Select'}}
+
+                        </button>
+
+                      }
+
+                      @if(canManageOrganizations()){
+
+                        <button
+                          type="button"
+                          [disabled]="busy() || loading()"
+                          (click)="openEdit(o)"
+                          class="font-medium text-slate-600 disabled:opacity-40">
+
+                          Manage
+
+                        </button>
+
+                      }
+
+                    </td>
+
+                  </tr>
+
+                } @empty {
+
+                  <tr>
+
+                    <td colspan="5" class="p-10 text-center text-slate-500">
+
+                      No customer organizations found.
+
+                    </td>
+
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+      }
+
+    </div>
+
   </main>
+
 </div>
 
+
+<!-- ========================================== -->
+<!-- ORGANIZATION CREATE / EDIT MODAL           -->
+<!-- ========================================== -->
+
 @if(modal()){
+
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-    <section role="dialog" aria-modal="true" aria-labelledby="organization-title" class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-      <div class="mb-5 flex justify-between"><h2 id="organization-title" class="text-xl font-bold">{{modal()==='create'?'Add customer organization':'Manage customer organization'}}</h2><button type="button" [disabled]="busy()" (click)="close()" class="text-sm text-slate-600">Close</button></div>
-      @if(error()){<p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{error()}}</p>}
-      <form #f="ngForm" (ngSubmit)="save()" class="space-y-4">
-        <fieldset [disabled]="busy()" class="grid gap-4 sm:grid-cols-2">
-          <label class="text-sm font-medium sm:col-span-2">Organization name *<input name="name" required maxlength="255" [(ngModel)]="draft.organizationName" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
-          <label class="text-sm font-medium">Workspace *<input name="workspace" required minlength="3" maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*" [(ngModel)]="draft.workspace" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/><span class="text-xs text-slate-500">Lowercase letters, numbers and hyphens.</span></label>
+
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="organization-title"
+      class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+
+      <div class="mb-5 flex justify-between">
+
+        <h2 id="organization-title" class="text-xl font-bold">
+
+          {{modal()==='create'
+            ? 'Add customer organization'
+            : 'Manage customer organization'}}
+
+        </h2>
+
+        <button
+          type="button"
+          [disabled]="busy()"
+          (click)="close()"
+          class="text-sm text-slate-600">
+
+          Close
+
+        </button>
+
+      </div>
+
+      @if(error()){
+
+        <p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {{error()}}
+        </p>
+
+      }
+
+      <form
+        #f="ngForm"
+        (ngSubmit)="save()"
+        class="space-y-4">
+
+        <fieldset
+          [disabled]="busy()"
+          class="grid gap-4 sm:grid-cols-2">
+
+          <label class="text-sm font-medium sm:col-span-2">
+
+            Organization name *
+
+            <input
+              name="name"
+              required
+              maxlength="255"
+              [(ngModel)]="draft.organizationName"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+          </label>
+
+          <label class="text-sm font-medium">
+
+            Workspace *
+
+            <input
+              name="workspace"
+              required
+              minlength="3"
+              maxlength="63"
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              [(ngModel)]="draft.workspace"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+            <span class="text-xs text-slate-500">
+              Lowercase letters, numbers and hyphens.
+            </span>
+
+          </label>
+
           @if(modal()==='create'){
-            <label class="text-sm font-medium">Client owner name *<input name="owner" required maxlength="150" [(ngModel)]="draft.fullName" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
-            <label class="text-sm font-medium sm:col-span-2">Client owner email *<input type="email" name="email" required email maxlength="254" [(ngModel)]="draft.email" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
-            <label class="text-sm font-medium">Owner password *<input type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password" [(ngModel)]="draft.password" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
-            <label class="text-sm font-medium">Confirm password *<input type="password" name="confirmPassword" required maxlength="128" autocomplete="new-password" [(ngModel)]="draft.confirmPassword" class="mt-1 w-full rounded-lg border border-slate-300 p-2"/></label>
-          }@else{
-            <label class="text-sm font-medium">Status<select name="status" [(ngModel)]="status" class="mt-1 w-full rounded-lg border border-slate-300 p-2"><option>Active</option><option>Pending</option><option>Suspended</option></select></label>
+
+            <label class="text-sm font-medium">
+
+              Client owner name *
+
+              <input
+                name="owner"
+                required
+                maxlength="150"
+                [(ngModel)]="draft.fullName"
+                class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+            </label>
+
+            <label class="text-sm font-medium sm:col-span-2">
+
+              Client owner email *
+
+              <input
+                type="email"
+                name="email"
+                required
+                email
+                maxlength="254"
+                [(ngModel)]="draft.email"
+                class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+            </label>
+
+            <label class="text-sm font-medium">
+
+              Owner password *
+
+              <input
+                type="password"
+                name="password"
+                required
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password"
+                [(ngModel)]="draft.password"
+                class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+            </label>
+
+            <label class="text-sm font-medium">
+
+              Confirm password *
+
+              <input
+                type="password"
+                name="confirmPassword"
+                required
+                maxlength="128"
+                autocomplete="new-password"
+                [(ngModel)]="draft.confirmPassword"
+                class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+            </label>
+
+          } @else {
+
+            <label class="text-sm font-medium">
+
+              Status
+
+              <select
+                name="status"
+                [(ngModel)]="status"
+                class="mt-1 w-full rounded-lg border border-slate-300 p-2">
+
+                <option>Active</option>
+                <option>Pending</option>
+                <option>Suspended</option>
+
+              </select>
+
+            </label>
+
           }
+
         </fieldset>
+
         @if(modal()==='create'){
-          <p class="text-xs text-slate-500">The customer owner receives a separate organization login. This does not change the partner account.</p>
-        }@else{<p class="text-xs text-slate-500">Suspending a client disables organization login and engine work. Existing records are preserved.</p>}
-        <div class="flex justify-end gap-2 border-t pt-4"><button type="button" [disabled]="busy()" (click)="close()" class="rounded-lg border px-4 py-2 text-sm">Cancel</button><button type="submit" [disabled]="busy()||f.invalid||(modal()==='create'&&draft.password!==draft.confirmPassword)" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{{busy()?'Saving...':'Save organization'}}</button></div>
+
+          <p class="text-xs text-slate-500">
+
+            The customer owner receives a separate organization login.
+            This does not change the partner account.
+
+          </p>
+
+        } @else {
+
+          <p class="text-xs text-slate-500">
+
+            Suspending a client disables organization login and engine work.
+            Existing records are preserved.
+
+          </p>
+
+        }
+
+        <div class="flex justify-end gap-2 border-t pt-4">
+
+          <button
+            type="button"
+            [disabled]="busy()"
+            (click)="close()"
+            class="rounded-lg border px-4 py-2 text-sm">
+
+            Cancel
+
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="busy() || f.invalid || (modal()==='create' && draft.password!==draft.confirmPassword)"
+            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+
+            {{busy()
+              ? 'Saving...'
+              : 'Save organization'}}
+
+          </button>
+
+        </div>
+
       </form>
+
     </section>
+
   </div>
+
+}
+
+
+<!-- ========================================== -->
+<!-- PARTNER USER CREATE / EDIT MODAL           -->
+<!-- ========================================== -->
+
+@if(memberModal()){
+
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="member-title"
+      class="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+
+      <div class="mb-5 flex items-center justify-between gap-3">
+
+        <div>
+
+          <h2 id="member-title" class="text-xl font-bold">
+
+            {{memberEditId()
+              ? 'Manage partner user'
+              : 'Add partner user'}}
+
+          </h2>
+
+          <p class="mt-1 text-sm text-slate-500">
+
+            Assign role, reporting manager, clients and specific engine permissions.
+
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          (click)="closeMember()"
+          [disabled]="teamBusy()"
+          class="text-sm font-semibold text-slate-600">
+
+          Close
+
+        </button>
+
+      </div>
+
+      @if(teamError()){
+
+        <p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+
+          {{teamError()}}
+
+        </p>
+
+      }
+
+      <form
+        #memberForm="ngForm"
+        (ngSubmit)="saveMember()"
+        class="space-y-5">
+
+
+        <!-- USER INFORMATION -->
+
+        <fieldset
+          [disabled]="teamBusy()"
+          class="grid gap-4 sm:grid-cols-2">
+
+          <label class="text-sm font-medium">
+
+            Full name *
+
+            <input
+              required
+              name="memberName"
+              maxlength="150"
+              [(ngModel)]="memberDraft.fullName"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+          </label>
+
+          <label class="text-sm font-medium">
+
+            Email *
+
+            <input
+              required
+              email
+              type="email"
+              name="memberEmail"
+              maxlength="254"
+              [(ngModel)]="memberDraft.email"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+          </label>
+
+          <label class="text-sm font-medium">
+
+            Designation *
+
+            <input
+              required
+              name="memberDesignation"
+              maxlength="100"
+              [(ngModel)]="memberDraft.designation"
+              placeholder="e.g. Product Owner, Manager, Developer"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+          </label>
+
+          <label class="text-sm font-medium">
+
+            Account status
+
+            <select
+              name="memberStatus"
+              [(ngModel)]="memberDraft.status"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2">
+
+              <option value="Active">
+                Active
+              </option>
+
+              <option value="Suspended">
+                Suspended
+              </option>
+
+            </select>
+
+          </label>
+
+
+          <!-- REPORTING MANAGER -->
+
+          <label class="text-sm font-medium">
+
+            Reporting manager *
+
+            <select
+              required
+              name="memberManager"
+              [ngModel]="memberDraft.managerId"
+              (ngModelChange)="changeManager($event)"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2">
+
+              <option value="">
+                Select manager
+              </option>
+
+              @for(m of managerOptions(); track m.id){
+
+                <option [value]="m.id">
+                  {{m.name}}
+                </option>
+
+              }
+
+            </select>
+
+            <span class="mt-1 block text-xs text-slate-500">
+
+              Changing the manager clears the draft role and client grants.
+
+            </span>
+
+          </label>
+
+
+          <!-- ROLE -->
+
+          <label class="text-sm font-medium">
+
+            Role *
+
+            <select
+              required
+              name="memberRole"
+              [ngModel]="memberDraft.roleId"
+              (ngModelChange)="changeRole($event)"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2">
+
+              <option value="">
+                Select role
+              </option>
+
+              @for(r of assignableRoles(); track r.id){
+
+                <option [value]="r.id">
+                  {{r.name}}
+                </option>
+
+              }
+
+            </select>
+
+            <span class="mt-1 block text-xs text-slate-500">
+
+              Only roles within the manager's delegation scope appear.
+
+            </span>
+
+          </label>
+
+        </fieldset>
+
+
+        <!-- ================================== -->
+        <!-- CLIENT-WISE ENGINE ASSIGNMENT      -->
+        <!-- ================================== -->
+
+        <fieldset
+          [disabled]="teamBusy() || !memberDraft.roleId"
+          class="space-y-4 rounded-xl border border-slate-200 p-4">
+
+          <legend class="px-2 font-semibold">
+
+            Client-wise engine permissions
+
+          </legend>
+
+          <div class="flex flex-wrap items-end gap-2">
+
+            <label class="min-w-50 flex-1 text-sm font-medium">
+
+              Customer organization
+
+              <select
+                [value]="grantClientId()"
+                #grantSelect
+                (change)="grantClientId.set(grantSelect.value)"
+                class="mt-1 w-full rounded-lg border border-slate-300 p-2">
+
+                <option value="">
+                  Choose client
+                </option>
+
+                @for(o of availableClients(); track o.id){
+
+                  <option [value]="o.id">
+                    {{o.name}}
+                  </option>
+
+                }
+
+              </select>
+
+            </label>
+
+            <button
+              type="button"
+              (click)="addGrantClient()"
+              [disabled]="!grantClientId()"
+              class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+
+              + Assign client
+
+            </button>
+
+          </div>
+
+
+          <!-- ASSIGNED CUSTOMER CARDS -->
+
+          @for(g of memberDraft.grants; track g.organizationId){
+
+            <div class="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+
+                <h3 class="font-semibold">
+
+                  {{clientName(g.organizationId)}}
+
+                </h3>
+
+                <button
+                  type="button"
+                  (click)="removeGrantClient(g.organizationId)"
+                  class="text-sm font-semibold text-red-600">
+
+                  Remove client
+
+                </button>
+
+              </div>
+
+
+              <!-- CLIENT DELEGATION -->
+
+              <label class="flex items-center gap-2 text-sm">
+
+                <input
+                  #clientDelegate
+                  type="checkbox"
+                  [checked]="g.delegateClient"
+                  [disabled]="!draftCanDelegate()"
+                  (change)="toggleClientDelegation(g,clientDelegate.checked)"
+                  class="h-4 w-4 accent-blue-600"/>
+
+                Allow user to delegate this client
+
+              </label>
+
+
+              <!-- AVAILABLE ENGINES -->
+
+              @for(allowed of allowedEngines(g.organizationId); track allowed.engine){
+
+                <div class="rounded-lg border border-slate-200 bg-white p-3">
+
+                  <label class="flex items-center gap-2 text-sm font-semibold">
+
+                    <input
+                      #engineCheck
+                      type="checkbox"
+                      [checked]="!!engineGrant(g,allowed.engine)"
+                      (change)="toggleEngine(g,allowed.engine,engineCheck.checked)"
+                      class="h-4 w-4 accent-blue-600"/>
+
+                    {{engineName(allowed.engine)}}
+
+                  </label>
+
+
+                  @if(engineGrant(g,allowed.engine); as assigned){
+
+                    <div class="mt-3 space-y-3 pl-6">
+
+
+                      <!-- WORK PERMISSIONS -->
+
+                      <div>
+
+                        <p class="mb-2 text-xs font-semibold uppercase text-slate-500">
+
+                          Work permissions
+
+                        </p>
+
+                        <div class="flex flex-wrap gap-x-4 gap-y-2">
+
+                          @for(action of allowed.delegableActions; track action){
+
+                            <label class="flex items-center gap-1.5 text-sm capitalize">
+
+                              <input
+                                #workAction
+                                type="checkbox"
+                                [checked]="assigned.actions.includes(action)"
+                                [disabled]="action==='view'"
+                                (change)="toggleAction(
+                                  g,
+                                  allowed.engine,
+                                  action,
+                                  workAction.checked
+                                )"
+                                class="h-4 w-4 accent-blue-600"/>
+
+                              {{action.replaceAll('_',' ')}}
+
+                            </label>
+
+                          }
+
+                        </div>
+
+                      </div>
+
+
+                      <!-- DELEGATION PERMISSIONS -->
+
+                      @if(g.delegateClient && draftCanDelegate()){
+
+                        <div>
+
+                          <p class="mb-2 text-xs font-semibold uppercase text-slate-500">
+
+                            Can delegate to subordinates
+
+                          </p>
+
+                          <div class="flex flex-wrap gap-x-4 gap-y-2">
+
+                            @for(action of allowed.delegableActions; track action){
+
+                              <label class="flex items-center gap-1.5 text-sm capitalize">
+
+                                <input
+                                  #delegateAction
+                                  type="checkbox"
+                                  [checked]="assigned.delegableActions.includes(action)"
+                                  [disabled]="!assigned.actions.includes(action)"
+                                  (change)="toggleAction(
+                                    g,
+                                    allowed.engine,
+                                    action,
+                                    delegateAction.checked,
+                                    true
+                                  )"
+                                  class="h-4 w-4 accent-blue-600"/>
+
+                                {{action.replaceAll('_',' ')}}
+
+                              </label>
+
+                            }
+
+                          </div>
+
+                        </div>
+
+                      }
+
+                    </div>
+
+                  }
+
+                </div>
+
+              } @empty {
+
+                <p class="text-sm text-slate-500">
+
+                  No engines are available for delegation on this client.
+
+                </p>
+
+              }
+
+
+              <!-- REVOKED ENGINE PERMISSIONS -->
+
+              @for(existing of g.engines; track existing.engine){
+
+                @if(!isDraftEngineAllowed(g.organizationId,existing.engine)){
+
+                  <div class="flex items-center justify-between gap-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
+
+                    <span>
+
+                      {{engineName(existing.engine)}} is no longer delegable.
+
+                    </span>
+
+                    <button
+                      type="button"
+                      (click)="removeDraftEngine(g,existing.engine)"
+                      class="font-semibold">
+
+                      Remove
+
+                    </button>
+
+                  </div>
+
+                }
+
+              }
+
+            </div>
+
+          } @empty {
+
+            <p class="text-sm text-slate-500">
+
+              Assign at least one client to configure its engine permissions,
+              or leave the user without client work.
+
+            </p>
+
+          }
+
+        </fieldset>
+
+        <p class="text-xs text-slate-500">
+
+          If existing engine actions are no longer permitted,
+          uncheck and reassign that engine or remove its client.
+
+        </p>
+
+        <p class="text-xs text-slate-500">
+
+          {{teamApiReady
+            ? 'Account invitations and access changes are handled by the server.'
+            : 'Preview only: no account or password will be created.'}}
+
+        </p>
+
+
+        <!-- MEMBER FORM ACTIONS -->
+
+        <div class="flex justify-end gap-2 border-t pt-4">
+
+          <button
+            type="button"
+            (click)="closeMember()"
+            [disabled]="teamBusy()"
+            class="rounded-lg border px-4 py-2 text-sm font-semibold">
+
+            Cancel
+
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="memberForm.invalid || teamBusy() || !canDelegate()"
+            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+
+            {{teamBusy()
+              ? 'Saving...'
+              : 'Save user'}}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+  </div>
+
+}
+
+
+<!-- ========================================== -->
+<!-- ROLE CREATE / EDIT MODAL                   -->
+<!-- ========================================== -->
+
+@if(roleModal()){
+
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="role-title"
+      class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+
+      <div class="mb-5 flex items-center justify-between">
+
+        <h2 id="role-title" class="text-xl font-bold">
+
+          {{roleEditId()
+            ? 'Edit role'
+            : 'Create role'}}
+
+        </h2>
+
+        <button
+          type="button"
+          (click)="closeRole()"
+          [disabled]="teamBusy()"
+          class="text-sm font-semibold text-slate-600">
+
+          Close
+
+        </button>
+
+      </div>
+
+      @if(teamError()){
+
+        <p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+
+          {{teamError()}}
+
+        </p>
+
+      }
+
+      <form
+        #roleForm="ngForm"
+        (ngSubmit)="saveRole()"
+        class="space-y-4">
+
+        <label class="block text-sm font-medium">
+
+          Role name *
+
+          <input
+            name="roleName"
+            required
+            maxlength="80"
+            [(ngModel)]="roleDraft.name"
+            [disabled]="teamBusy()"
+            class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
+        </label>
+
+
+        <!-- ROLE MANAGEMENT PERMISSIONS -->
+
+        <fieldset
+          [disabled]="teamBusy()"
+          class="space-y-3 rounded-lg border p-4">
+
+          <legend class="px-2 text-sm font-semibold">
+
+            Management permissions
+
+          </legend>
+
+          @for(p of managementPermissions; track p.code){
+
+            <label class="flex items-start gap-2 text-sm">
+
+              <input
+                #roleCheck
+                type="checkbox"
+                [checked]="roleDraft.permissions.includes(p.code)"
+                (change)="toggleRolePermission(p.code,roleCheck.checked)"
+                class="mt-0.5 h-4 w-4 accent-blue-600"/>
+
+              {{p.label}}
+
+            </label>
+
+          }
+
+        </fieldset>
+
+        <p class="text-xs text-slate-500">
+
+          Editing a role affects all members with that role,
+          subject to their reporting hierarchy.
+          Client and engine grants remain separate.
+
+        </p>
+
+        <div class="flex justify-end gap-2 border-t pt-4">
+
+          <button
+            type="button"
+            (click)="closeRole()"
+            [disabled]="teamBusy()"
+            class="rounded-lg border px-4 py-2 text-sm font-semibold">
+
+            Cancel
+
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="roleForm.invalid || teamBusy()"
+            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
+
+            {{teamBusy()
+              ? 'Saving...'
+              : 'Save role'}}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+  </div>
+
 }
