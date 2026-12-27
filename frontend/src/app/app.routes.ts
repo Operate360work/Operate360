@@ -1,6 +1,7 @@
-import { engineAccessGuard } from './core/guards/engine-access.guard';
 
 import { Routes } from '@angular/router';
+
+import { engineAccessGuard } from './core/guards/engine-access.guard';
 
 import {
   adminGuard,
@@ -96,6 +97,11 @@ export const routes: Routes = [
         pathMatch: 'full'
       },
 
+
+      // ======================================
+      // PARTNER ADMIN DASHBOARD
+      // ======================================
+
       {
         path: 'dashboard',
 
@@ -106,7 +112,25 @@ export const routes: Routes = [
             './features/dashboards/partners-dashboard/partners-dashboard'
           ).then(m => m.PartnersDashboard),
 
-        title: 'Partner Dashboard | Operate360'
+        title: 'Partner Admin Dashboard | Operate360'
+      },
+
+
+      // ======================================
+      // PARTNER USER DASHBOARD
+      // ======================================
+
+      {
+        path: 'user-dashboard',
+
+        canActivate: [partnerGuard],
+
+        loadComponent: () =>
+          import(
+            './features/dashboards/partner-users-dashboard/partner-users-dashboard'
+          ).then(m => m.PartnerUserDashboard),
+
+        title: 'Partner User Dashboard | Operate360'
       },
 
 
@@ -118,6 +142,7 @@ export const routes: Routes = [
         path: 'engines',
 
         canActivate: [partnerGuard],
+
         canActivateChild: [partnerGuard],
 
         children: [
@@ -130,7 +155,7 @@ export const routes: Routes = [
 
 
           // ==================================
-          // DYNAMIC FORM BUILDER
+          // DYNAMIC FORM BUILDER DASHBOARD
           // ==================================
 
           {
@@ -145,6 +170,9 @@ export const routes: Routes = [
 
             title: 'Form Builder Dashboard | Operate360'
           },
+
+
+          // CREATE FORM
 
           {
             path: 'form-builder/create',
@@ -162,6 +190,9 @@ export const routes: Routes = [
 
             title: 'Create Form | Operate360'
           },
+
+
+          // EDIT FORM
 
           {
             path: 'form-builder/edit/:id',
@@ -185,12 +216,18 @@ export const routes: Routes = [
           // DATA MODEL ENGINE
           // ==================================
 
+
           // DATA MODEL DASHBOARD
 
           {
             path: 'data-model-designer',
+
             canActivate: [engineAccessGuard],
-            data: { engine: 'data_model_designer', permission: 'view' },
+
+            data: {
+              engine: 'data_model_designer',
+              permission: 'view'
+            },
 
             loadComponent: () =>
               import(
@@ -205,8 +242,13 @@ export const routes: Routes = [
 
           {
             path: 'data-model-designer/create',
+
             canActivate: [engineAccessGuard],
-            data: { engine: 'data_model_designer', permission: 'create' },
+
+            data: {
+              engine: 'data_model_designer',
+              permission: 'create'
+            },
 
             loadComponent: () =>
               import(
@@ -221,8 +263,13 @@ export const routes: Routes = [
 
           {
             path: 'data-model-designer/edit/:id',
+
             canActivate: [engineAccessGuard],
-            data: { engine: 'data_model_designer', permission: 'view' },
+
+            data: {
+              engine: 'data_model_designer',
+              permission: 'view'
+            },
 
             loadComponent: () =>
               import(
