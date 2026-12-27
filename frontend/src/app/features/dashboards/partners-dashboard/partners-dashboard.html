@@ -46,6 +46,12 @@
 
     <nav class="flex flex-1 flex-wrap gap-2 p-4 lg:block lg:space-y-2 lg:overflow-y-auto">
 
+      @if(auth.session()?.partnerRole === 'partner-user'){
+        <button type="button" (click)="goToUserDashboard()" class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-slate-800">
+          Back to my dashboard
+        </button>
+      }
+
       <button
         type="button"
         (click)="menu.set('dashboard')"
@@ -1057,7 +1063,7 @@
 
           </div>
 
-          @if(canManageOrganizations()){
+          @if(canManageOrganizations() && isOwner()){
 
             <button
               type="button"
@@ -1596,6 +1602,19 @@
           </label>
 
 
+          <label class="text-sm font-medium">
+            {{memberEditId() ? 'New password (optional)' : 'Password *'}}
+            <input type="password" name="memberPassword" autocomplete="new-password"
+              [required]="!memberEditId()" maxlength="128" [(ngModel)]="memberPassword"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+          </label>
+          <label class="text-sm font-medium">
+            Confirm password
+            <input type="password" name="memberConfirmPassword" autocomplete="new-password"
+              [required]="!memberEditId() || !!memberPassword" maxlength="128" [(ngModel)]="memberConfirmPassword"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+          </label>
+
           <!-- REPORTING MANAGER -->
 
           <label class="text-sm font-medium">
@@ -1948,7 +1967,7 @@
         <p class="text-xs text-slate-500">
 
           {{teamApiReady
-            ? 'Account invitations and access changes are handled by the server.'
+            ? 'The account and its access are saved on the server. Share initial credentials securely.'
             : 'Preview only: no account or password will be created.'}}
 
         </p>

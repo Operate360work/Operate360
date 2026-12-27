@@ -30,7 +30,7 @@ import type {
 // API CONFIGURATION
 // ==========================================
 
-const PARTNER_USER_API_READY = false;
+const PARTNER_USER_API_READY = true;
 
 
 // ==========================================
@@ -699,6 +699,18 @@ export class PartnerUserDashboard {
   // INITIALIZATION
   // ========================================
 
+  readonly canManageOrganizations = computed(() =>
+    this.workspace()?.capabilities.includes('manage_organizations') === true
+  );
+
+  openTeamManagement() {
+    if (this.canManageUsers() && this.canDelegate()) void this.router.navigate(['/partner/team-management']);
+  }
+
+  openClientManagement() {
+    if (this.canManageOrganizations()) void this.router.navigate(['/partner/client-management']);
+  }
+
   async ngOnInit() {
 
     await this.load();
@@ -795,7 +807,7 @@ export class PartnerUserDashboard {
 
         context.partnerId !== session.partnerId ||
 
-        !context.actorId
+        context.actorId !== session.user?.id
 
       ) {
 

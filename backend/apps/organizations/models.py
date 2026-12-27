@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 from django.core.validators import RegexValidator
 from apps.core.models import BaseModel
 
@@ -193,3 +194,29 @@ class PartnerOrganization(BaseModel):
 
     class Meta:
         db_table = "ubos_partner_organizations"
+
+
+class PartnerRole(BaseModel):
+    partner = models.ForeignKey(Partner, on_delete=models.PROTECT, related_name="team_roles")
+    name = models.CharField(max_length=100)
+    permissions = models.JSONField(default=list)
+
+    class Meta:
+        db_table = "ubos_partner_roles"
+        constraints = [
+            models.UniqueConstraint(Lower("name"), "partner", name="ubos_partner_role_name_ci"),
+        ]
+
+
+class PartnerMember(BaseModel):
+    """One independent partner login. The public member ID is its user ID."""
+    partner = models.ForeignKey(Partner, on_delete=models.PROTECT, related_name="team_members")
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="partner_member")
+    role = models.ForeignKey(PartnerRole, on_delete=models.PROTECT)
+    manager = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="partner_reports")
+    designation = models.CharField(max_length=100)
+    grants = models.JSONField(default=list)
+
+    class Meta:
+        db_table = "ubos_partner_members"
+        indexes = [models.Index(fields=["partner", "manager"], name="ubos_partner_manager_idx")]

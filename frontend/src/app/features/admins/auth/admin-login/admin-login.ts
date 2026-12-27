@@ -528,7 +528,8 @@ export class AdminLogin {
 
       const navigated = await this.router.navigate([
 
-        this.dashboardRoutes[portal]
+        portal === 'partner' && this.auth.session()?.partnerRole === 'partner-user'
+          ? '/partner/user-dashboard' : this.dashboardRoutes[portal]
 
       ]);
 

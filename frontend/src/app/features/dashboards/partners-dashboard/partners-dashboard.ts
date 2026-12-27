@@ -1,7 +1,7 @@
 
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -26,7 +26,7 @@ import type {
 // Enable only after backend APIs and
 // delegated partner authorization are ready.
 
-const PARTNER_TEAM_API_READY = false;
+const PARTNER_TEAM_API_READY = true;
 
 
 // ==========================================
@@ -142,6 +142,7 @@ export class PartnersDashboard {
   readonly auth = inject(AuthService);
 
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ApiService);
   private readonly accessService = inject(EngineAccessService);
   private readonly clients = inject(PartnerOrganizationService);
@@ -256,6 +257,8 @@ export class PartnersDashboard {
   readonly grantClientId = signal('');
 
   memberDraft: MemberDraft = EMPTY_MEMBER();
+  memberPassword = '';
+  memberConfirmPassword = '';
 
   roleDraft: RoleDraft = {
     name: '',
@@ -409,7 +412,7 @@ export class PartnersDashboard {
 
       if (
         context.partnerId !== partnerId ||
-        !context.actorId
+        context.actorId !== actorId
       ) {
         throw new Error('Invalid partner team context.');
       }
@@ -1239,6 +1242,8 @@ export class PartnersDashboard {
     }
 
     this.memberEditId.set(member?.id ?? null);
+    this.memberPassword = '';
+    this.memberConfirmPassword = '';
 
     this.memberDraft = member
 
@@ -1277,6 +1282,8 @@ export class PartnersDashboard {
 
     this.memberModal.set(false);
     this.memberDraft = EMPTY_MEMBER();
+    this.memberPassword = '';
+    this.memberConfirmPassword = '';
     this.teamError.set('');
 
   }
@@ -1289,6 +1296,12 @@ export class PartnersDashboard {
   private validateMember(): string {
 
     const draft = this.memberDraft;
+
+    if (!this.memberEditId() || this.memberPassword || this.memberConfirmPassword) {
+      if (!this.memberPassword || this.memberPassword !== this.memberConfirmPassword) {
+        return 'Enter a password and matching confirmation.';
+      }
+    }
 
     if (
       !draft.fullName.trim() ||
@@ -1477,7 +1490,7 @@ export class PartnersDashboard {
               '/partner/team/members/' +
               encodeURIComponent(editing.id) + '/',
 
-              payload
+              {...payload, password: this.memberPassword, confirmPassword: this.memberConfirmPassword}
 
             )
 
@@ -1485,7 +1498,7 @@ export class PartnersDashboard {
 
               '/partner/team/members/',
 
-              payload
+              {...payload, password: this.memberPassword, confirmPassword: this.memberConfirmPassword}
 
             );
 
@@ -1530,6 +1543,8 @@ export class PartnersDashboard {
       this.memberModal.set(false);
 
       this.memberDraft = EMPTY_MEMBER();
+      this.memberPassword = '';
+      this.memberConfirmPassword = '';
 
       this.feedback.set(
 
@@ -1786,8 +1801,14 @@ export class PartnersDashboard {
   // INITIALIZATION AND EXISTING DASHBOARD
   // ==========================================
 
+  goToUserDashboard() {
+    void this.router.navigate(['/partner/user-dashboard']);
+  }
+
   async ngOnInit() {
 
+    const section = this.route.snapshot.data['section'];
+    if (section === 'team' || section === 'organizations') this.menu.set(section);
     await this.load();
 
   }
@@ -2101,6 +2122,7 @@ export class PartnersDashboard {
 
   openCreate() {
 
+    if (!this.isOwner()) return;
     if (
       !this.canManageOrganizations() ||
       this.busy() ||
@@ -2202,6 +2224,7 @@ export class PartnersDashboard {
     this.busy.set(true);
 
     const creating = this.modal() === 'create';
+    if (creating && !this.isOwner()) { this.busy.set(false); return; }
 
     try {
 

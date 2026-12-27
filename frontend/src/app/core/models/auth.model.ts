@@ -91,5 +91,6 @@ export interface AuthSession {
   organization?: AuthOrganization | null;
   partnerId?: string;
   partnerName?: string;
+  partnerRole?: 'partner-admin' | 'partner-user';
 
 }

@@ -378,6 +378,9 @@
               My Clients
 
             </h1>
+            @if(canManageOrganizations()){
+              <button type="button" (click)="openClientManagement()" class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Manage assigned clients</button>
+            }
 
             <p class="mt-1 text-sm text-slate-500">
 
@@ -886,10 +889,11 @@
           <p class="mt-1 text-sm text-slate-500">
 
             View your authorized subordinate team.
-            Permission assignment will use the shared team
-            management feature when integrated.
 
           </p>
+          @if(canDelegate()){
+            <button type="button" (click)="openTeamManagement()" class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Manage team and permissions</button>
+          }
 
         </div>
 
