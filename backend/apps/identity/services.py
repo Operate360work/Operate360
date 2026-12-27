@@ -3,7 +3,7 @@ from django.contrib.auth import login
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from .models import User
-from apps.organizations.models import Organization, OrganizationMembership, Partner, PartnerOrganization
+from apps.organizations.models import Organization, OrganizationMembership, Partner, PartnerOrganization, PartnerMember
 from .serializers import UserSerializer, MANAGED_USER_ROLES
 
 
@@ -99,7 +99,7 @@ def managed_users():
     return User.objects.filter(is_del=False, is_platform_admin=False,
         is_staff=False, is_superuser=False).filter(
         memberships__role__in=MANAGED_USER_ROLES, memberships__is_del=False
-    ).exclude(partner_profile__isnull=False).exclude(memberships__role__in=['Owner', 'Admin']).distinct().order_by('full_name', 'pk')
+    ).exclude(partner_profile__isnull=False).exclude(partner_member__isnull=False).exclude(memberships__role__in=['Owner', 'Admin']).distinct().order_by('full_name', 'pk')
 
 
 def managed_user_payload(user):
@@ -168,7 +168,7 @@ def partner_memberships(user):
     if (not isinstance(user, User) or not user.is_active or user.is_del
             or user.is_platform_admin or user.is_staff or user.is_superuser):
         return OrganizationMembership.objects.none()
-    if Partner.objects.filter(user=user).exists():
+    if Partner.objects.filter(user=user).exists() or PartnerMember.objects.filter(user=user).exists():
         return OrganizationMembership.objects.none()
     if user.memberships.filter(is_del=False, role__in=["Owner", "Admin"]).exists():
         return OrganizationMembership.objects.none()
@@ -186,14 +186,26 @@ def active_partner(user):
                                   status=Partner.Status.ACTIVE, is_del=False).first()
 
 
+def partner_profile(user):
+    from apps.organizations.partner_team import active_team_partner
+    return active_partner(user) or active_team_partner(user)
+
+
 def independent_partner_session(request, profile, user=None):
     response = AuthenticationService.session_response(user or request.user, "partner")
     response["partnerId"] = str(profile.pk)
     response["partnerName"] = profile.name
+    actor = str((user or request.user).pk)
+    owner = actor == str(profile.user_id)
+    response["partnerRole"] = "partner-admin" if owner else "partner-user"
     org_id = request.session.get("organization_id")
     if org_id:
         assignment = PartnerOrganization.objects.filter(partner=profile, is_del=False, organization_id=org_id,
             organization__is_del=False, organization__status=Organization.Status.ACTIVE).select_related("organization").first()
+        if assignment and not owner:
+            from apps.organizations.partner_team import TeamGraph
+            if str(assignment.organization_id) not in TeamGraph(profile).client_ids(actor):
+                assignment = None
         if not assignment:
             request.session.pop("organization_id", None)
         if assignment:

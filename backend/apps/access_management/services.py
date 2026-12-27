@@ -1,6 +1,6 @@
 from .models import UserEngineAccess, PartnerEngineAccess
 from rest_framework.exceptions import PermissionDenied
-from apps.identity.services import partner_memberships, active_partner
+from apps.identity.services import partner_memberships, partner_profile
 from apps.organizations.models import Partner, PartnerOrganization, OrganizationMembership, Organization
 
 ENGINE_CODES = ("form_builder", "application_builder", "dashboard_builder", "report_builder", "workflow_designer", "rule_engine", "data_model_designer", "access_management")
@@ -34,20 +34,30 @@ def partner_membership(request):
 def independent_partner(request, lock=False):
     if request.session.get("auth_scope") != "partner":
         raise PermissionDenied("Partner session required.")
-    profile = active_partner(request.user)
+    profile = partner_profile(request.user)
     if profile is None or str(profile.pk) != request.session.get("partner_id"):
         raise PermissionDenied("Active independent partner account required.")
     if lock:
         Partner.objects.select_for_update().get(pk=profile.pk)
-        profile = active_partner(request.user)
+        profile = partner_profile(request.user)
         if profile is None or str(profile.pk) != request.session.get("partner_id"):
             raise PermissionDenied("Partner account unavailable.")
     return profile
 
 
+def effective_independent_access(request, partner):
+    if str(request.user.pk) == str(partner.user_id):
+        return independent_engine_payload(partner)
+    from apps.organizations.partner_team import TeamGraph
+    org_id = request.session.get("organization_id")
+    grant = next((g for g in TeamGraph(partner).effective(str(request.user.pk))[1]
+                  if g["organizationId"] == org_id), None)
+    return {e["engine"]: e["actions"] for e in grant["engines"]} if grant else {}
+
+
 def current_engine_access(request):
     if request.session.get("partner_id"):
-        access = independent_engine_payload(independent_partner(request))
+        access = effective_independent_access(request, independent_partner(request))
         return {code: sorted(set(perms) | ({"restore"} if "archive" in perms else set()))
                 for code, perms in access.items() if "view" in perms}
     access = engine_payload(partner_membership(request))
@@ -83,7 +93,7 @@ def engine_context(request, engine, action, lock=False):
             Organization.objects.select_for_update().get(pk=context.organization_id)
             if not Organization.objects.filter(pk=context.organization_id, is_del=False, status=Organization.Status.ACTIVE).exists():
                 raise PermissionDenied("Customer organization is unavailable.")
-        permissions = independent_engine_payload(partner).get(engine, [])
+        permissions = effective_independent_access(request, partner).get(engine, [])
         required = "archive" if action in ("archive", "restore") else action
     else:
         context = partner_membership(request)

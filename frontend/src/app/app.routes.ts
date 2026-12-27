@@ -6,7 +6,10 @@ import { engineAccessGuard } from './core/guards/engine-access.guard';
 import {
   adminGuard,
   organizationGuard,
-  partnerGuard
+  partnerGuard,
+  partnerAdminGuard,
+  partnerUserGuard,
+  partnerManagementGuard
 } from './core/guards/auth.guard';
 
 
@@ -105,7 +108,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
 
-        canActivate: [partnerGuard],
+        canActivate: [partnerAdminGuard],
 
         loadComponent: () =>
           import(
@@ -123,7 +126,7 @@ export const routes: Routes = [
       {
         path: 'user-dashboard',
 
-        canActivate: [partnerGuard],
+        canActivate: [partnerUserGuard],
 
         loadComponent: () =>
           import(
@@ -133,6 +136,21 @@ export const routes: Routes = [
         title: 'Partner User Dashboard | Operate360'
       },
 
+
+      {
+        path: 'team-management',
+        canActivate: [partnerManagementGuard],
+        data: { section: 'team' },
+        loadComponent: () => import('./features/dashboards/partners-dashboard/partners-dashboard').then(m => m.PartnersDashboard),
+        title: 'Partner Team Management | Operate360'
+      },
+      {
+        path: 'client-management',
+        canActivate: [partnerManagementGuard],
+        data: { section: 'organizations' },
+        loadComponent: () => import('./features/dashboards/partners-dashboard/partners-dashboard').then(m => m.PartnersDashboard),
+        title: 'Partner Client Management | Operate360'
+      },
 
       // ======================================
       // PARTNER ENGINES

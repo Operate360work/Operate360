@@ -11,10 +11,10 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.throttling import ScopedRateThrottle
 from apps.identity.models import User
-from apps.organizations.models import Organization, OrganizationMembership, Partner
+from apps.organizations.models import Organization, OrganizationMembership, Partner, PartnerMember
 from apps.identity.permissions import IsPlatformAdministrator, IsOrganizationMember
 from .serializers import AdminLoginSerializer, OrganizationLoginSerializer, AdminUserInputSerializer
-from .services import AuthenticationService, AdminUserService, managed_users, managed_user_payload, partner_memberships, active_partner, independent_partner_session
+from .services import AuthenticationService, AdminUserService, managed_users, managed_user_payload, partner_memberships, partner_profile, independent_partner_session
 
 
 class AdminLoginData(TypedDict):
@@ -143,7 +143,7 @@ class OrganizationLoginView(APIView):
             )
         }
 
-        if not isinstance(user, User) or not user.is_active or user.is_del or Partner.objects.filter(user=user).exists():
+        if not isinstance(user, User) or not user.is_active or user.is_del or Partner.objects.filter(user=user).exists() or PartnerMember.objects.filter(user=user).exists():
 
             return Response(
                 invalid_response,
@@ -215,7 +215,7 @@ class PartnerLoginView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         user = authenticate(request=request, email=data["email"], password=data["password"])
-        profile = active_partner(user)
+        profile = partner_profile(user)
         if profile is not None:
             AuthenticationService.create_session(request=request, user=user, scope="partner",
                 remember_me=data["rememberMe"])
@@ -262,7 +262,7 @@ class CurrentSessionView(APIView):
             )
 
         if scope == "partner" and request.session.get("partner_id"):
-            profile = active_partner(user)
+            profile = partner_profile(user)
             if profile and str(profile.pk) == request.session["partner_id"]:
                 return Response(independent_partner_session(request, profile))
             logout(request)

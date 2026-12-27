@@ -106,6 +106,8 @@ class PartnerListView(PartnerAdminView):
         data = dict(s.validated_data)
         data.pop("status", None)
         p = Partner.objects.create(**data)
+        from .partner_team import seed_roles
+        seed_roles(p)
         return Response(partner_payload(p), status=201)
 
 
