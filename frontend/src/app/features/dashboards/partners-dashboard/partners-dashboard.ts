@@ -1,17 +1,38 @@
+import {
+  Component,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 
-import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+
+import {
+  ActivatedRoute,
+  Router
+} from '@angular/router';
 
 import { ApiService } from '../../../core/services/api.service';
-import { AuthService } from '../../../core/services/auth.service';
+
+import {
+  AuthService,
+  type AuthSession
+} from '../../../core/services/auth.service';
+
 import {
   EngineAccessService,
   PARTNER_ENGINE_CATALOG,
   type EngineAccess
 } from '../../../core/services/engine-access.service';
-import { FormRepositoryService } from '../../../core/services/form-repository.service';
-import { PartnerOrganizationService } from '../../../core/services/partner-organization.service';
+
+import {
+  FormRepositoryService
+} from '../../../core/services/form-repository.service';
+
+import {
+  PartnerOrganizationService
+} from '../../../core/services/partner-organization.service';
+
 import type {
   Organization,
   OrganizationCreateRequest,
@@ -23,9 +44,6 @@ import type {
 // PARTNER TEAM API CONFIGURATION
 // ==========================================
 
-// Enable only after backend APIs and
-// delegated partner authorization are ready.
-
 const PARTNER_TEAM_API_READY = true;
 
 
@@ -34,18 +52,22 @@ const PARTNER_TEAM_API_READY = true;
 // ==========================================
 
 const MANAGEMENT_PERMISSIONS = [
+
   {
     code: 'manage_users',
     label: 'Create and manage subordinate users'
   },
+
   {
     code: 'delegate_permissions',
     label: 'Delegate client, engine and role permissions'
   },
+
   {
     code: 'manage_organizations',
     label: 'Create and manage customer organizations'
   }
+
 ] as const;
 
 type ManagementPermission =
@@ -93,6 +115,7 @@ interface TeamWorkspace {
 }
 
 type MemberDraft = Omit<PartnerMember, 'id'>;
+
 type RoleDraft = Omit<PartnerRole, 'id'>;
 
 const allManagementPermissions =
@@ -128,7 +151,7 @@ const blank = (): OrganizationCreateRequest => ({
 
 
 // ==========================================
-// PARTNER DASHBOARD
+// PARTNER DASHBOARD COMPONENT
 // ==========================================
 
 @Component({
@@ -139,14 +162,32 @@ const blank = (): OrganizationCreateRequest => ({
 })
 export class PartnersDashboard {
 
+
+  // ========================================
+  // SERVICES
+  // ========================================
+
   readonly auth = inject(AuthService);
 
   private readonly router = inject(Router);
+
   private readonly route = inject(ActivatedRoute);
+
   private readonly api = inject(ApiService);
-  private readonly accessService = inject(EngineAccessService);
-  private readonly clients = inject(PartnerOrganizationService);
-  private readonly forms = inject(FormRepositoryService);
+
+  private readonly accessService =
+    inject(EngineAccessService);
+
+  private readonly clients =
+    inject(PartnerOrganizationService);
+
+  private readonly forms =
+    inject(FormRepositoryService);
+
+
+  // ========================================
+  // DASHBOARD STATE
+  // ========================================
 
   readonly menu = signal<
     'dashboard' |
@@ -156,108 +197,199 @@ export class PartnersDashboard {
     'hierarchy'
   >('dashboard');
 
-  readonly organizations = signal<Organization[]>([]);
+  readonly organizations =
+    signal<Organization[]>([]);
 
-  readonly access = signal<EngineAccess>({});
+  readonly busy = signal(false);
 
-  readonly selected = computed(
-    () => this.auth.currentOrganization()
+  readonly loading = signal(true);
+
+  readonly error = signal('');
+
+  readonly feedback = signal('');
+
+  readonly search = signal('');
+
+  readonly formCount =
+    signal<number | null>(null);
+
+  readonly publishedCount =
+    signal<number | null>(null);
+
+  readonly modal =
+    signal<'create' | 'edit' | null>(null);
+
+  readonly editingId = signal('');
+
+  draft = blank();
+
+  status: OrganizationStatus = 'Active';
+
+
+  // Prevent outdated requests and duplicate loads.
+
+  private generation = 0;
+
+  private loadInProgress = false;
+
+
+  // ========================================
+  // CENTRALIZED AUTHENTICATION SIGNALS
+  // ========================================
+
+  readonly selected = computed(() =>
+
+    this.auth.currentOrganization()
+
   );
 
-  readonly independent = computed(
-    () => !!this.auth.session()?.partnerId
+  readonly independent = computed(() =>
+
+    !!this.auth.session()?.partnerId
+
   );
 
-  readonly partnerName = computed(
-    () => this.auth.session()?.partnerName ||
-      this.auth.currentUser()?.fullName ||
-      'Partner'
+  readonly partnerName = computed(() =>
+
+    this.auth.session()?.partnerName ||
+
+    this.auth.currentUser()?.fullName ||
+
+    'Partner'
+
   );
 
-  readonly userName = computed(
-    () => this.auth.currentUser()?.fullName || ''
+  readonly userName = computed(() =>
+
+    this.auth.currentUser()?.fullName || ''
+
+  );
+
+
+  // ========================================
+  // CENTRALIZED ENGINE ACCESS SIGNAL
+  // ========================================
+
+  readonly access = computed<EngineAccess>(() =>
+
+    !this.independent() || this.validTeam()
+
+      ? this.accessService.engineAccess() ?? {}
+
+      : {}
+
   );
 
   readonly tools = computed(() => {
 
     const selected = this.selected();
 
-    const root = this.isOwner() || !this.independent();
+    const root =
+      this.isOwner() || !this.independent();
 
-    return PARTNER_ENGINE_CATALOG.filter(e =>
-      e.implemented &&
-      this.access()[e.code]?.includes('view') &&
+    return PARTNER_ENGINE_CATALOG.filter(engine =>
+
+      engine.implemented &&
+
+      this.access()[engine.code]?.includes('view') &&
+
       (
+
         root ||
+
         (
+
           !!selected &&
-          this.team()?.actorGrants.some(g =>
-            g.organizationId === selected.id &&
-            g.engines.some(a =>
-              a.engine === e.code &&
-              a.actions.includes('view')
+
+          this.team()?.actorGrants.some(grant =>
+
+            grant.organizationId === selected.id &&
+
+            grant.engines.some(access =>
+
+              access.engine === engine.code &&
+
+              access.actions.includes('view')
+
             )
+
           )
+
         )
+
       )
+
     );
 
   });
 
-  readonly busy = signal(false);
-  readonly loading = signal(true);
-  readonly error = signal('');
-  readonly feedback = signal('');
-  readonly search = signal('');
+
+  // ========================================
+  // SEARCH ORGANIZATIONS
+  // ========================================
 
   readonly filtered = computed(() =>
 
-    this.organizations().filter(o =>
-      [o.name, o.workspace, o.email, o.owner]
+    this.organizations().filter(organization =>
+
+      [
+        organization.name,
+        organization.workspace,
+        organization.email,
+        organization.owner
+      ]
+
         .join(' ')
+
         .toLowerCase()
-        .includes(this.search().trim().toLowerCase())
+
+        .includes(
+          this.search().trim().toLowerCase()
+        )
+
     )
 
   );
 
-  readonly formCount = signal<number | null>(null);
-  readonly publishedCount = signal<number | null>(null);
 
-  readonly modal = signal<'create' | 'edit' | null>(null);
-  readonly editingId = signal('');
-
-  draft = blank();
-  status: OrganizationStatus = 'Active';
-
-  private generation = 0;
-
-
-  // ==========================================
+  // ========================================
   // PARTNER TEAM STATE
-  // ==========================================
+  // ========================================
 
-  readonly teamApiReady = PARTNER_TEAM_API_READY;
+  readonly teamApiReady =
+    PARTNER_TEAM_API_READY;
 
-  readonly managementPermissions = MANAGEMENT_PERMISSIONS;
+  readonly managementPermissions =
+    MANAGEMENT_PERMISSIONS;
 
-  readonly team = signal<TeamWorkspace | null>(null);
+  readonly team =
+    signal<TeamWorkspace | null>(null);
 
   readonly teamError = signal('');
+
   readonly teamBusy = signal(false);
+
   readonly teamSearch = signal('');
 
   readonly memberModal = signal(false);
+
   readonly roleModal = signal(false);
 
-  readonly memberEditId = signal<string | null>(null);
-  readonly roleEditId = signal<string | null>(null);
+  readonly memberEditId =
+    signal<string | null>(null);
 
-  readonly previewMemberId = signal<string | null>(null);
+  readonly roleEditId =
+    signal<string | null>(null);
+
+  readonly previewMemberId =
+    signal<string | null>(null);
+
   readonly grantClientId = signal('');
 
   memberDraft: MemberDraft = EMPTY_MEMBER();
+
   memberPassword = '';
+
   memberConfirmPassword = '';
 
   roleDraft: RoleDraft = {
@@ -265,61 +397,145 @@ export class PartnersDashboard {
     permissions: []
   };
 
-  readonly isOwner = computed(
-    () => this.team()?.isOwner === true
+
+  // ========================================
+  // VALIDATE PARTNER TEAM CONTEXT
+  // ========================================
+
+  private matchesTeam(
+    session: AuthSession | null,
+    context: TeamWorkspace | null
+  ): boolean {
+
+    return !!session?.authenticated &&
+
+      session.scope === 'partner' &&
+
+      !!session.partnerId &&
+
+      !!session.user?.id &&
+
+      !!context &&
+
+      context.partnerId === session.partnerId &&
+
+      context.actorId === session.user.id;
+
+  }
+
+  private readonly validTeam = computed(() =>
+
+    this.matchesTeam(
+      this.auth.session(),
+      this.team()
+    )
+
   );
 
-  readonly portalTitle = computed(
-    () => this.isOwner() ? 'Partner Admin' : 'Partner User'
+
+  // ========================================
+  // PARTNER MANAGEMENT PERMISSIONS
+  // ========================================
+
+  readonly isOwner = computed(() =>
+
+    this.validTeam() &&
+
+    this.team()?.isOwner === true
+
   );
 
-  readonly members = computed(
-    () => this.team()?.members ?? []
+  readonly portalTitle = computed(() =>
+
+    this.isOwner()
+
+      ? 'Partner Admin'
+
+      : 'Partner User'
+
   );
 
-  readonly activeMemberCount = computed(
-    () => this.members().filter(m => m.status === 'Active').length
+  readonly members = computed(() =>
+
+    this.validTeam()
+
+      ? this.team()?.members ?? []
+
+      : []
+
   );
 
-  readonly roles = computed(
-    () => this.team()?.roles ?? []
+  readonly activeMemberCount = computed(() =>
+
+    this.members().filter(
+      member => member.status === 'Active'
+    ).length
+
   );
 
-  readonly canManageUsers = computed(
-    () => this.canManage('manage_users')
+  readonly roles = computed(() =>
+
+    this.validTeam()
+
+      ? this.team()?.roles ?? []
+
+      : []
+
   );
 
-  readonly canDelegate = computed(
-    () => this.canManage('delegate_permissions')
+  readonly canManageUsers = computed(() =>
+
+    this.canManage('manage_users')
+
   );
 
-  readonly canManageOrganizations = computed(
-    () => this.independent() &&
-      this.canManage('manage_organizations')
+  readonly canDelegate = computed(() =>
+
+    this.canManage('delegate_permissions')
+
+  );
+
+  readonly canManageOrganizations = computed(() =>
+
+    this.independent() &&
+
+    this.canManage('manage_organizations')
+
   );
 
   readonly teamFiltered = computed(() => {
 
-    const q = this.teamSearch().trim().toLowerCase();
+    const query =
+      this.teamSearch().trim().toLowerCase();
 
-    return this.members().filter(m =>
+    return this.members().filter(member =>
+
       [
-        m.fullName,
-        m.email,
-        m.designation,
-        this.roleName(m.roleId)
+
+        member.fullName,
+
+        member.email,
+
+        member.designation,
+
+        this.roleName(member.roleId)
+
       ]
+
         .join(' ')
+
         .toLowerCase()
-        .includes(q)
+
+        .includes(query)
+
     );
 
   });
 
 
-  // ==========================================
+  // ========================================
   // DYNAMIC REPORTING HIERARCHY
-  // ==========================================
+  // ========================================
 
   readonly hierarchy = computed(() => {
 
@@ -330,25 +546,38 @@ export class PartnersDashboard {
 
     const visited = new Set<string>();
 
-    const walk = (parentId: string, depth: number) => {
+    const walk = (
+      parentId: string,
+      depth: number
+    ) => {
 
       for (const member of this.members().filter(
         m => m.managerId === parentId
       )) {
 
         if (visited.has(member.id)) {
+
           continue;
+
         }
 
         visited.add(member.id);
 
-        rows.push({ member, depth });
+        rows.push({
+          member,
+          depth
+        });
 
         walk(member.id, depth + 1);
+
       }
+
     };
 
-    walk(this.team()?.actorId ?? '', 0);
+    walk(
+      this.team()?.actorId ?? '',
+      0
+    );
 
     return rows;
 
@@ -357,140 +586,181 @@ export class PartnersDashboard {
   readonly previewMember = computed(() =>
 
     this.members().find(
-      m => m.id === this.previewMemberId()
+
+      member => member.id === this.previewMemberId()
+
     ) ?? null
 
   );
 
 
-  // ==========================================
+  // ========================================
   // MANAGEMENT PERMISSION VALIDATION
-  // ==========================================
+  // ========================================
 
-  canManage(permission: ManagementPermission): boolean {
+  canManage(
+    permission: ManagementPermission
+  ): boolean {
 
     const context = this.team();
 
-    return !!context &&
+    return this.validTeam() &&
+
+      !!context &&
+
       (
+
         context.isOwner ||
+
         context.capabilities.includes(permission)
+
       );
 
   }
 
 
-  // ==========================================
+  // ========================================
   // LOAD PARTNER TEAM
-  // ==========================================
+  // ========================================
 
   private async loadTeam(
+
     partnerId: string | undefined,
+
     actorId: string,
-    generation: number
-  ) {
+
+    session: AuthSession
+
+  ): Promise<TeamWorkspace | null> {
 
     if (!partnerId) {
 
-      this.team.set(null);
-
-      return;
+      return null;
 
     }
 
-    // LIVE BACKEND API
+
+    // ======================================
+    // LIVE API
+    // ======================================
 
     if (PARTNER_TEAM_API_READY) {
 
-      const context = await this.api.get<TeamWorkspace>(
-        '/partner/team/workspace/'
-      );
-
-      if (generation !== this.generation) {
-        return;
-      }
+      const context =
+        await this.api.get<TeamWorkspace>(
+          '/partner/team/workspace/'
+        );
 
       if (
+
+        this.auth.session() !== session ||
+
         context.partnerId !== partnerId ||
+
         context.actorId !== actorId
+
       ) {
-        throw new Error('Invalid partner team context.');
+
+        throw new Error(
+          'Invalid partner team context.'
+        );
+
       }
 
-      this.team.set(context);
-
-      return;
+      return context;
 
     }
 
-    // FRONTEND PREVIEW ONLY
+
+    // ======================================
+    // FRONTEND PREVIEW
+    // ======================================
 
     if (
+
       this.team()?.partnerId === partnerId &&
+
       this.team()?.actorId === actorId
+
     ) {
-      return;
+
+      return this.team();
+
     }
 
-    this.team.set({
+    return {
 
       partnerId,
+
       actorId,
 
       isOwner: true,
+
       actorDesignation: 'Partner Owner',
 
       capabilities: [...allManagementPermissions],
+
       delegableCapabilities: [...allManagementPermissions],
 
       actorGrants: [],
 
       roles: [
+
         {
           id: 'preview-user',
           name: 'Implementation User',
           permissions: []
         },
+
         {
           id: 'preview-manager',
           name: 'Team Manager',
+
           permissions: [
             'manage_users',
             'delegate_permissions'
           ]
         }
+
       ],
 
       members: []
 
-    });
+    };
 
   }
 
 
-  // ==========================================
+  // ========================================
   // DISPLAY HELPERS
-  // ==========================================
+  // ========================================
 
   menuTitle(): string {
 
     switch (this.menu()) {
 
       case 'dashboard':
+
         return this.portalTitle() + ' Dashboard';
 
       case 'organizations':
+
         return this.canManageOrganizations()
+
           ? 'Organization Management'
+
           : 'My Organizations';
 
       case 'team':
+
         return 'Partner User Management';
 
       case 'roles':
+
         return 'Roles & Permissions';
 
       case 'hierarchy':
+
         return 'Reporting Hierarchy';
 
     }
@@ -498,13 +768,15 @@ export class PartnersDashboard {
   }
 
   hierarchyIndent(depth: number): number {
+
     return Math.min(depth + 1, 12) * 24;
+
   }
 
   roleName(id: string) {
 
     return this.roles().find(
-      r => r.id === id
+      role => role.id === id
     )?.name ?? 'Unknown role';
 
   }
@@ -512,9 +784,11 @@ export class PartnersDashboard {
   managerName(id: string) {
 
     return id === this.team()?.actorId
+
       ? this.userName()
+
       : this.members().find(
-          m => m.id === id
+          member => member.id === id
         )?.fullName ?? 'Unavailable';
 
   }
@@ -522,7 +796,7 @@ export class PartnersDashboard {
   clientName(id: string) {
 
     return this.organizations().find(
-      o => o.id === id
+      organization => organization.id === id
     )?.name ?? 'Unavailable client';
 
   }
@@ -530,7 +804,7 @@ export class PartnersDashboard {
   engineName(code: string) {
 
     return PARTNER_ENGINE_CATALOG.find(
-      e => e.code === code
+      engine => engine.code === code
     )?.name ?? code;
 
   }
@@ -538,61 +812,84 @@ export class PartnersDashboard {
   managementLabel(code: ManagementPermission) {
 
     return MANAGEMENT_PERMISSIONS.find(
-      p => p.code === code
+      permission => permission.code === code
     )?.label ?? code;
 
   }
 
-  isDraftEngineAllowed(id: string, engine: string): boolean {
+  isDraftEngineAllowed(
+    id: string,
+    engine: string
+  ): boolean {
 
     return this.allowedEngines(id).some(
-      e => e.engine === engine
+      item => item.engine === engine
     );
 
   }
 
-  removeDraftEngine(grant: ClientGrant, engine: string) {
+  removeDraftEngine(
+    grant: ClientGrant,
+    engine: string
+  ) {
 
     grant.engines = grant.engines.filter(
-      e => e.engine !== engine
+      item => item.engine !== engine
     );
 
   }
 
 
-  // ==========================================
+  // ========================================
   // CURRENT ACTOR ENGINE ACCESS
-  // ==========================================
+  // ========================================
 
   private actorGrants(): ClientGrant[] {
 
     const context = this.team();
 
-    if (!context) {
+    if (
+
+      !context ||
+
+      !this.validTeam()
+
+    ) {
+
       return [];
+
     }
 
-    if (PARTNER_TEAM_API_READY || !context.isOwner) {
+    if (
+
+      PARTNER_TEAM_API_READY ||
+
+      !context.isOwner
+
+    ) {
 
       return context.actorGrants;
 
     }
 
-    // Existing platform-assigned partner engine access.
-    // This is used only for the owner preview.
-
     return this.organizations()
-      .filter(o => o.status === 'Active')
-      .map(o => ({
 
-        organizationId: o.id,
+      .filter(
+        organization => organization.status === 'Active'
+      )
+
+      .map(organization => ({
+
+        organizationId: organization.id,
 
         delegateClient: true,
 
         engines: Object.entries(this.access())
+
           .filter(([, actions]) =>
             actions.includes('view')
           )
+
           .map(([engine, actions]) => ({
 
             engine,
@@ -609,79 +906,112 @@ export class PartnersDashboard {
 
   private actorDelegableCapabilities(): ManagementPermission[] {
 
-    if (!this.canDelegate()) {
-      return [];
-    }
+    return this.canDelegate()
 
-    return this.team()?.delegableCapabilities ?? [];
+      ? this.team()?.delegableCapabilities ?? []
 
-  }
-
-
-  // ==========================================
-  // HIERARCHICAL MANAGEMENT PERMISSIONS
-  // ==========================================
-
-  effectiveCapabilities(
-    member: PartnerMember,
-    seen = new Set<string>()
-  ): ManagementPermission[] {
-
-    if (
-      member.status !== 'Active' ||
-      seen.has(member.id)
-    ) {
-      return [];
-    }
-
-    const next = new Set(seen).add(member.id);
-
-    const declared = this.roles().find(
-      r => r.id === member.roleId
-    )?.permissions ?? [];
-
-    const parent = this.members().find(
-      m => m.id === member.managerId
-    );
-
-    const allowed =
-      member.managerId === this.team()?.actorId
-        ? this.actorDelegableCapabilities()
-        : parent
-          ? this.effectiveCapabilities(parent, next)
-          : [];
-
-    const parentCanDelegate =
-      member.managerId === this.team()?.actorId
-        ? this.canDelegate()
-        : !!parent &&
-          allowed.includes('delegate_permissions');
-
-    return parentCanDelegate
-      ? declared.filter(p => allowed.includes(p))
       : [];
 
   }
 
 
-  // ==========================================
+  // ========================================
+  // HIERARCHICAL MANAGEMENT PERMISSIONS
+  // ========================================
+
+  effectiveCapabilities(
+
+    member: PartnerMember,
+
+    seen = new Set<string>()
+
+  ): ManagementPermission[] {
+
+    if (
+
+      member.status !== 'Active' ||
+
+      seen.has(member.id)
+
+    ) {
+
+      return [];
+
+    }
+
+    const next =
+      new Set(seen).add(member.id);
+
+    const declared = this.roles().find(
+
+      role => role.id === member.roleId
+
+    )?.permissions ?? [];
+
+    const parent = this.members().find(
+
+      item => item.id === member.managerId
+
+    );
+
+    const allowed =
+
+      member.managerId === this.team()?.actorId
+
+        ? this.actorDelegableCapabilities()
+
+        : parent
+
+          ? this.effectiveCapabilities(parent, next)
+
+          : [];
+
+    const parentCanDelegate =
+
+      member.managerId === this.team()?.actorId
+
+        ? this.canDelegate()
+
+        : !!parent &&
+          allowed.includes('delegate_permissions');
+
+    return parentCanDelegate
+
+      ? declared.filter(
+          permission => allowed.includes(permission)
+        )
+
+      : [];
+
+  }
+
+
+  // ========================================
   // CLIENT-WISE ENGINE PERMISSION VALIDATION
-  // ==========================================
+  // ========================================
 
   private intersectGrants(
+
     requested: ClientGrant[],
+
     ceiling: ClientGrant[]
+
   ): ClientGrant[] {
 
     return requested.flatMap(grant => {
 
-      const allowed = ceiling.find(c =>
-        c.organizationId === grant.organizationId &&
-        c.delegateClient
+      const allowed = ceiling.find(item =>
+
+        item.organizationId === grant.organizationId &&
+
+        item.delegateClient
+
       );
 
       if (!allowed) {
+
         return [];
+
       }
 
       return [{
@@ -689,40 +1019,58 @@ export class PartnersDashboard {
         organizationId: grant.organizationId,
 
         delegateClient:
-          grant.delegateClient && allowed.delegateClient,
+          grant.delegateClient &&
+          allowed.delegateClient,
 
         engines: grant.engines.flatMap(engine => {
 
           const upper = allowed.engines.find(
-            e => e.engine === engine.engine
+
+            item => item.engine === engine.engine
+
           );
 
           if (!upper) {
+
             return [];
+
           }
 
           const actions = engine.actions.filter(
-            a => upper.delegableActions.includes(a)
+
+            action => upper.delegableActions.includes(action)
+
           );
 
           if (!actions.includes('view')) {
+
             return [];
+
           }
 
           let delegableActions =
-            engine.delegableActions.filter(a =>
-              actions.includes(a) &&
-              upper.delegableActions.includes(a)
+            engine.delegableActions.filter(action =>
+
+              actions.includes(action) &&
+
+              upper.delegableActions.includes(action)
+
             );
 
           if (!delegableActions.includes('view')) {
+
             delegableActions = [];
+
           }
 
           return [{
+
             engine: engine.engine,
+
             actions,
+
             delegableActions
+
           }];
 
         })
@@ -735,49 +1083,76 @@ export class PartnersDashboard {
 
 
   effectiveGrants(
+
     member: PartnerMember,
+
     seen = new Set<string>()
+
   ): ClientGrant[] {
 
     if (
+
       member.status !== 'Active' ||
+
       seen.has(member.id)
+
     ) {
+
       return [];
+
     }
 
-    const next = new Set(seen).add(member.id);
+    const next =
+      new Set(seen).add(member.id);
 
     const parent = this.members().find(
-      m => m.id === member.managerId
+
+      item => item.id === member.managerId
+
     );
 
     const ceiling =
+
       member.managerId === this.team()?.actorId
+
         ? this.actorGrants()
+
         : parent
+
           ? this.effectiveGrants(parent, next)
+
           : [];
 
     const parentCanDelegate =
+
       member.managerId === this.team()?.actorId
+
         ? this.canDelegate()
+
         : !!parent &&
           this.effectiveCapabilities(parent)
             .includes('delegate_permissions');
 
     if (!parentCanDelegate) {
+
       return [];
+
     }
 
     const grants = this.intersectGrants(
-      member.grants,
-      ceiling
-    ).filter(g =>
 
-      this.organizations().some(o =>
-        o.id === g.organizationId &&
-        o.status === 'Active'
+      member.grants,
+
+      ceiling
+
+    ).filter(grant =>
+
+      this.organizations().some(organization =>
+
+        organization.id === grant.organizationId &&
+
+        organization.status === 'Active'
+
       )
 
     );
@@ -785,27 +1160,30 @@ export class PartnersDashboard {
     return this.effectiveCapabilities(member)
       .includes('delegate_permissions')
 
-      ? grants
+        ? grants
 
-      : grants.map(g => ({
+        : grants.map(grant => ({
 
-          ...g,
+            ...grant,
 
-          delegateClient: false,
+            delegateClient: false,
 
-          engines: g.engines.map(e => ({
-            ...e,
-            delegableActions: []
-          }))
+            engines: grant.engines.map(engine => ({
 
-        }));
+              ...engine,
+
+              delegableActions: []
+
+            }))
+
+          }));
 
   }
 
 
-  // ==========================================
+  // ========================================
   // REPORTING MANAGER VALIDATION
-  // ==========================================
+  // ========================================
 
   private descendants(id: string): Set<string> {
 
@@ -817,14 +1195,17 @@ export class PartnersDashboard {
 
       changed = false;
 
-      for (const m of this.members()) {
+      for (const member of this.members()) {
 
         if (
-          found.has(m.managerId) &&
-          !found.has(m.id)
+
+          found.has(member.managerId) &&
+
+          !found.has(member.id)
+
         ) {
 
-          found.add(m.id);
+          found.add(member.id);
 
           changed = true;
 
@@ -841,27 +1222,46 @@ export class PartnersDashboard {
   canEditMember(member: PartnerMember): boolean {
 
     return this.canManageUsers() &&
+
       this.canDelegate() &&
+
       member.id !== this.team()?.actorId &&
+
       (
+
         this.isOwner() ||
+
         this.descendants(
           this.team()?.actorId ?? ''
         ).has(member.id)
+
       );
 
   }
 
-  managerOptions(): { id: string; name: string }[] {
+  managerOptions(): {
+    id: string;
+    name: string;
+  }[] {
 
     const blocked = this.memberEditId()
+
       ? this.descendants(this.memberEditId()!)
+
       : new Set<string>();
 
     const actorId = this.team()?.actorId;
 
-    if (!actorId || !this.canDelegate()) {
+    if (
+
+      !actorId ||
+
+      !this.canDelegate()
+
+    ) {
+
       return [];
+
     }
 
     return [
@@ -871,28 +1271,34 @@ export class PartnersDashboard {
         name: this.userName() + ' (you)'
       },
 
-      ...this.members().filter(m =>
+      ...this.members().filter(member =>
 
-        m.status === 'Active' &&
+        member.status === 'Active' &&
 
-        m.id !== actorId &&
+        member.id !== actorId &&
 
-        !blocked.has(m.id) &&
+        !blocked.has(member.id) &&
 
-        this.effectiveCapabilities(m)
+        this.effectiveCapabilities(member)
           .includes('manage_users') &&
 
-        this.effectiveCapabilities(m)
+        this.effectiveCapabilities(member)
           .includes('delegate_permissions') &&
 
         (
+
           this.isOwner() ||
-          this.descendants(actorId).has(m.id)
+
+          this.descendants(actorId).has(member.id)
+
         )
 
-      ).map(m => ({
-        id: m.id,
-        name: m.fullName
+      ).map(member => ({
+
+        id: member.id,
+
+        name: member.fullName
+
       }))
 
     ];
@@ -901,33 +1307,46 @@ export class PartnersDashboard {
 
   private managerCapabilities(): ManagementPermission[] {
 
-    const allowed = this.actorDelegableCapabilities();
+    const allowed =
+      this.actorDelegableCapabilities();
 
     if (
-      this.memberDraft.managerId === this.team()?.actorId
+
+      this.memberDraft.managerId ===
+      this.team()?.actorId
+
     ) {
+
       return allowed;
+
     }
 
     const manager = this.members().find(
-      m => m.id === this.memberDraft.managerId
+
+      member => member.id === this.memberDraft.managerId
+
     );
 
     return manager
+
       ? this.effectiveCapabilities(manager)
-          .filter(p => allowed.includes(p))
+          .filter(permission => allowed.includes(permission))
+
       : [];
 
   }
 
   assignableRoles(): PartnerRole[] {
 
-    const allowed = this.managerCapabilities();
+    const allowed =
+      this.managerCapabilities();
 
-    return this.roles().filter(r =>
+    return this.roles().filter(role =>
 
-      r.permissions.every(
-        p => allowed.includes(p)
+      role.permissions.every(
+
+        permission => allowed.includes(permission)
+
       )
 
     );
@@ -937,55 +1356,76 @@ export class PartnersDashboard {
   private managerGrants(): ClientGrant[] {
 
     if (!this.canDelegate()) {
+
       return [];
+
     }
 
     const actor = this.actorGrants();
 
     if (
-      this.memberDraft.managerId === this.team()?.actorId
+
+      this.memberDraft.managerId ===
+      this.team()?.actorId
+
     ) {
 
-      return actor.filter(g => g.delegateClient);
+      return actor.filter(
+        grant => grant.delegateClient
+      );
 
     }
 
     const manager = this.members().find(
-      m => m.id === this.memberDraft.managerId
+
+      member => member.id === this.memberDraft.managerId
+
     );
 
     if (
+
       !manager ||
+
       !this.effectiveCapabilities(manager)
         .includes('delegate_permissions')
+
     ) {
+
       return [];
+
     }
 
     return this.intersectGrants(
+
       this.effectiveGrants(manager),
+
       actor
-    ).filter(g => g.delegateClient);
+
+    ).filter(grant => grant.delegateClient);
 
   }
 
 
-  // ==========================================
+  // ========================================
   // AVAILABLE CLIENTS AND ENGINES
-  // ==========================================
+  // ========================================
 
   availableClients(): Organization[] {
 
-    return this.organizations().filter(o =>
+    return this.organizations().filter(organization =>
 
-      o.status === 'Active' &&
+      organization.status === 'Active' &&
 
       this.managerGrants().some(
-        g => g.organizationId === o.id
+
+        grant => grant.organizationId === organization.id
+
       ) &&
 
       !this.memberDraft.grants.some(
-        g => g.organizationId === o.id
+
+        grant => grant.organizationId === organization.id
+
       )
 
     );
@@ -995,24 +1435,33 @@ export class PartnersDashboard {
   allowedEngines(id: string): EngineGrant[] {
 
     return (
-      this.managerGrants().find(
-        g => g.organizationId === id
-      )?.engines ?? []
-    ).filter(e =>
 
-      e.delegableActions.includes('view')
+      this.managerGrants().find(
+
+        grant => grant.organizationId === id
+
+      )?.engines ?? []
+
+    ).filter(engine =>
+
+      engine.delegableActions.includes('view')
 
     );
 
   }
 
   engineGrant(
+
     client: ClientGrant,
+
     engine: string
+
   ): EngineGrant | undefined {
 
     return client.engines.find(
-      e => e.engine === engine
+
+      item => item.engine === engine
+
     );
 
   }
@@ -1020,25 +1469,31 @@ export class PartnersDashboard {
   draftCanDelegate(): boolean {
 
     return this.roles().find(
-      r => r.id === this.memberDraft.roleId
+
+      role => role.id === this.memberDraft.roleId
+
     )?.permissions.includes('delegate_permissions')
       === true;
 
   }
 
 
-  // ==========================================
+  // ========================================
   // MEMBER FORM CHANGES
-  // ==========================================
+  // ========================================
 
   changeManager(id: string) {
 
     if (id === this.memberDraft.managerId) {
+
       return;
+
     }
 
     this.memberDraft.managerId = id;
+
     this.memberDraft.roleId = '';
+
     this.memberDraft.grants = [];
 
     this.grantClientId.set('');
@@ -1051,12 +1506,14 @@ export class PartnersDashboard {
 
     if (!this.draftCanDelegate()) {
 
-      for (const g of this.memberDraft.grants) {
+      for (const grant of this.memberDraft.grants) {
 
-        g.delegateClient = false;
+        grant.delegateClient = false;
 
-        for (const e of g.engines) {
-          e.delegableActions = [];
+        for (const engine of grant.engines) {
+
+          engine.delegableActions = [];
+
         }
 
       }
@@ -1069,8 +1526,14 @@ export class PartnersDashboard {
 
     const id = this.grantClientId();
 
-    if (!this.availableClients().some(o => o.id === id)) {
+    if (!this.availableClients().some(
+
+      organization => organization.id === id
+
+    )) {
+
       return;
+
     }
 
     this.memberDraft.grants.push({
@@ -1091,23 +1554,31 @@ export class PartnersDashboard {
 
     this.memberDraft.grants =
       this.memberDraft.grants.filter(
-        g => g.organizationId !== id
+
+        grant => grant.organizationId !== id
+
       );
 
   }
 
   toggleClientDelegation(
+
     grant: ClientGrant,
+
     checked: boolean
+
   ) {
 
     grant.delegateClient =
+
       checked && this.draftCanDelegate();
 
     if (!grant.delegateClient) {
 
-      for (const e of grant.engines) {
-        e.delegableActions = [];
+      for (const engine of grant.engines) {
+
+        engine.delegableActions = [];
+
       }
 
     }
@@ -1115,20 +1586,30 @@ export class PartnersDashboard {
   }
 
   toggleEngine(
+
     grant: ClientGrant,
+
     engine: string,
+
     checked: boolean
+
   ) {
 
     if (
+
       !this.allowedEngines(grant.organizationId)
-        .some(e => e.engine === engine)
+        .some(item => item.engine === engine)
+
     ) {
+
       return;
+
     }
 
     grant.engines = grant.engines.filter(
-      e => e.engine !== engine
+
+      item => item.engine !== engine
+
     );
 
     if (checked) {
@@ -1148,73 +1629,114 @@ export class PartnersDashboard {
   }
 
   toggleAction(
+
     grant: ClientGrant,
+
     engine: string,
+
     action: string,
+
     checked: boolean,
+
     delegation = false
+
   ) {
 
-    const e = this.engineGrant(grant, engine);
+    const current =
+      this.engineGrant(grant, engine);
 
-    const ceiling = this.allowedEngines(
-      grant.organizationId
-    ).find(a => a.engine === engine);
+    const ceiling =
+      this.allowedEngines(grant.organizationId)
+
+        .find(item => item.engine === engine);
 
     if (
-      !e ||
+
+      !current ||
+
       (
+
         checked &&
+
         !ceiling?.delegableActions.includes(action)
+
       )
+
     ) {
+
       return;
+
     }
 
     if (delegation) {
 
       if (
+
         !grant.delegateClient ||
+
         !this.draftCanDelegate() ||
-        !e.actions.includes(action)
+
+        !current.actions.includes(action)
+
       ) {
+
         return;
+
       }
 
       if (checked) {
 
-        e.delegableActions = [
+        current.delegableActions = [
+
           ...new Set([
-            ...e.delegableActions,
+
+            ...current.delegableActions,
+
             'view',
+
             action
+
           ])
+
         ];
 
       } else {
 
-        e.delegableActions =
+        current.delegableActions =
+
           action === 'view'
+
             ? []
-            : e.delegableActions.filter(a => a !== action);
+
+            : current.delegableActions.filter(
+                item => item !== action
+              );
 
       }
 
     } else {
 
       if (action === 'view') {
+
         return;
+
       }
 
-      e.actions = checked
+      current.actions = checked
 
-        ? [...new Set([...e.actions, action])]
+        ? [...new Set([
+            ...current.actions,
+            action
+          ])]
 
-        : e.actions.filter(a => a !== action);
+        : current.actions.filter(
+            item => item !== action
+          );
 
-      e.delegableActions =
-        e.delegableActions.filter(
-          a => e.actions.includes(a)
+      current.delegableActions =
+
+        current.delegableActions.filter(
+          item => current.actions.includes(item)
         );
 
     }
@@ -1222,27 +1744,44 @@ export class PartnersDashboard {
   }
 
 
-  // ==========================================
+  // ========================================
   // OPEN / CLOSE PARTNER USER FORM
-  // ==========================================
+  // ========================================
 
   openMember(member?: PartnerMember) {
 
     if (
+
       !this.canManageUsers() ||
+
       !this.canDelegate() ||
+
       this.loading() ||
+
       this.teamBusy()
+
     ) {
+
       return;
+
     }
 
-    if (member && !this.canEditMember(member)) {
+    if (
+
+      member &&
+
+      !this.canEditMember(member)
+
+    ) {
+
       return;
+
     }
 
     this.memberEditId.set(member?.id ?? null);
+
     this.memberPassword = '';
+
     this.memberConfirmPassword = '';
 
     this.memberDraft = member
@@ -1250,11 +1789,17 @@ export class PartnersDashboard {
       ? copy({
 
           fullName: member.fullName,
+
           email: member.email,
+
           designation: member.designation,
+
           roleId: member.roleId,
+
           managerId: member.managerId,
+
           status: member.status,
+
           grants: member.grants
 
         })
@@ -1268,8 +1813,11 @@ export class PartnersDashboard {
         };
 
     this.grantClientId.set('');
+
     this.teamError.set('');
+
     this.feedback.set('');
+
     this.memberModal.set(true);
 
   }
@@ -1277,70 +1825,116 @@ export class PartnersDashboard {
   closeMember() {
 
     if (this.teamBusy()) {
+
       return;
+
     }
 
     this.memberModal.set(false);
+
     this.memberDraft = EMPTY_MEMBER();
+
     this.memberPassword = '';
+
     this.memberConfirmPassword = '';
+
     this.teamError.set('');
 
   }
 
 
-  // ==========================================
+  // ========================================
   // SAVE PARTNER USER VALIDATION
-  // ==========================================
+  // ========================================
 
   private validateMember(): string {
 
     const draft = this.memberDraft;
 
-    if (!this.memberEditId() || this.memberPassword || this.memberConfirmPassword) {
-      if (!this.memberPassword || this.memberPassword !== this.memberConfirmPassword) {
+    if (
+
+      !this.memberEditId() ||
+
+      this.memberPassword ||
+
+      this.memberConfirmPassword
+
+    ) {
+
+      if (
+
+        !this.memberPassword ||
+
+        this.memberPassword !== this.memberConfirmPassword
+
+      ) {
+
         return 'Enter a password and matching confirmation.';
+
       }
+
     }
 
     if (
+
       !draft.fullName.trim() ||
+
       !draft.email.trim() ||
+
       !draft.designation.trim()
+
     ) {
+
       return 'Name, email and designation are required.';
+
     }
 
     if (
+
       !this.managerOptions().some(
-        m => m.id === draft.managerId
+
+        manager => manager.id === draft.managerId
+
       )
+
     ) {
+
       return 'Select an authorized reporting manager.';
+
     }
 
     if (
+
       !this.assignableRoles().some(
-        r => r.id === draft.roleId
+
+        role => role.id === draft.roleId
+
       )
+
     ) {
+
       return 'Select a role the reporting manager may delegate.';
+
     }
 
     if (
+
       draft.email.trim().toLowerCase() ===
-      this.auth.currentUser()?.email?.toLowerCase() ||
+        this.auth.currentUser()?.email?.toLowerCase() ||
 
-      this.members().some(m =>
+      this.members().some(member =>
 
-        m.id !== this.memberEditId() &&
+        member.id !== this.memberEditId() &&
 
-        m.email.toLowerCase() ===
-        draft.email.trim().toLowerCase()
+        member.email.toLowerCase() ===
+          draft.email.trim().toLowerCase()
 
       )
+
     ) {
+
       return 'This email is already in the partner team.';
+
     }
 
     const ceiling = this.managerGrants();
@@ -1349,27 +1943,38 @@ export class PartnersDashboard {
 
     for (const grant of draft.grants) {
 
-      const allowed = ceiling.find(c =>
+      const allowed = ceiling.find(item =>
 
-        c.organizationId === grant.organizationId &&
-        c.delegateClient
+        item.organizationId === grant.organizationId &&
+
+        item.delegateClient
 
       );
 
       if (
+
         !allowed ||
+
         unique.has(grant.organizationId)
+
       ) {
+
         return 'A client is duplicated or outside the manager’s delegation scope. Remove it.';
+
       }
 
       unique.add(grant.organizationId);
 
       if (
+
         grant.delegateClient &&
+
         !this.draftCanDelegate()
+
       ) {
+
         return 'The selected role cannot delegate clients.';
+
       }
 
       const engines = new Set<string>();
@@ -1377,18 +1982,29 @@ export class PartnersDashboard {
       for (const engine of grant.engines) {
 
         const upper = allowed.engines.find(
-          e => e.engine === engine.engine
+
+          item => item.engine === engine.engine
+
         );
 
         if (
+
           engines.has(engine.engine) ||
+
           !upper ||
+
           !engine.actions.includes('view') ||
+
           engine.actions.some(
-            a => !upper.delegableActions.includes(a)
+
+            action => !upper.delegableActions.includes(action)
+
           )
+
         ) {
+
           return 'An engine permission is outside your delegation scope. Reassign its permissions.';
+
         }
 
         engines.add(engine.engine);
@@ -1398,22 +2014,27 @@ export class PartnersDashboard {
           engine.delegableActions.length &&
 
           (
+
             !grant.delegateClient ||
 
             !this.draftCanDelegate() ||
 
             !engine.delegableActions.includes('view') ||
 
-            engine.delegableActions.some(a =>
+            engine.delegableActions.some(action =>
 
-              !engine.actions.includes(a) ||
+              !engine.actions.includes(action) ||
 
-              !upper.delegableActions.includes(a)
+              !upper.delegableActions.includes(action)
 
             )
+
           )
+
         ) {
+
           return 'Invalid delegated engine actions.';
+
         }
 
       }
@@ -1425,31 +2046,46 @@ export class PartnersDashboard {
   }
 
 
-  // ==========================================
+  // ========================================
   // CREATE / UPDATE PARTNER USER
-  // ==========================================
+  // ========================================
 
   async saveMember() {
 
     if (
+
       !this.memberModal() ||
+
       this.teamBusy() ||
+
       !this.canManageUsers() ||
+
       !this.canDelegate() ||
+
       !this.team()
+
     ) {
+
       return;
+
     }
 
     const editing = this.members().find(
-      m => m.id === this.memberEditId()
+
+      member => member.id === this.memberEditId()
+
     );
 
     if (
+
       this.memberEditId() &&
+
       (!editing || !this.canEditMember(editing))
+
     ) {
+
       return;
+
     }
 
     const error = this.validateMember();
@@ -1466,22 +2102,34 @@ export class PartnersDashboard {
 
       ...this.memberDraft,
 
-      fullName: this.memberDraft.fullName.trim(),
+      fullName:
+        this.memberDraft.fullName.trim(),
 
-      email: this.memberDraft.email.trim().toLowerCase(),
+      email:
+        this.memberDraft.email.trim().toLowerCase(),
 
-      designation: this.memberDraft.designation.trim()
+      designation:
+        this.memberDraft.designation.trim()
 
     });
 
     this.teamBusy.set(true);
+
     this.teamError.set('');
 
     try {
 
-      // BACKEND API INTEGRATION
-
       if (PARTNER_TEAM_API_READY) {
+
+        const body = {
+
+          ...payload,
+
+          password: this.memberPassword,
+
+          confirmPassword: this.memberConfirmPassword
+
+        };
 
         const next = editing
 
@@ -1490,7 +2138,7 @@ export class PartnersDashboard {
               '/partner/team/members/' +
               encodeURIComponent(editing.id) + '/',
 
-              {...payload, password: this.memberPassword, confirmPassword: this.memberConfirmPassword}
+              body
 
             )
 
@@ -1498,15 +2146,13 @@ export class PartnersDashboard {
 
               '/partner/team/members/',
 
-              {...payload, password: this.memberPassword, confirmPassword: this.memberConfirmPassword}
+              body
 
             );
 
-        this.applyTeamResponse(next);
+        await this.applyTeamResponse(next);
 
       } else {
-
-        // FRONTEND PREVIEW
 
         const row: PartnerMember = {
 
@@ -1516,25 +2162,29 @@ export class PartnersDashboard {
 
         };
 
-        this.team.update(t =>
+        this.team.update(context =>
 
-          t
+          context
 
             ? {
 
-                ...t,
+                ...context,
 
                 members: editing
 
-                  ? t.members.map(m =>
-                      m.id === row.id ? row : m
+                  ? context.members.map(member =>
+
+                      member.id === row.id
+                        ? row
+                        : member
+
                     )
 
-                  : [...t.members, row]
+                  : [...context.members, row]
 
               }
 
-            : t
+            : context
 
         );
 
@@ -1543,7 +2193,9 @@ export class PartnersDashboard {
       this.memberModal.set(false);
 
       this.memberDraft = EMPTY_MEMBER();
+
       this.memberPassword = '';
+
       this.memberConfirmPassword = '';
 
       this.feedback.set(
@@ -1561,8 +2213,11 @@ export class PartnersDashboard {
       this.teamError.set(
 
         this.api.getErrorMessage(
+
           e,
+
           'Unable to save partner user.'
+
         )
 
       );
@@ -1575,37 +2230,87 @@ export class PartnersDashboard {
 
   }
 
-  private applyTeamResponse(next: TeamWorkspace) {
+
+  // ========================================
+  // APPLY UPDATED TEAM RESPONSE
+  // ========================================
+
+  private async applyTeamResponse(
+    next: TeamWorkspace
+  ) {
 
     const old = this.team();
 
     if (
+
       !old ||
+
+      !this.matchesTeam(
+        this.auth.session(),
+        next
+      ) ||
+
       next.partnerId !== old.partnerId ||
+
       next.actorId !== old.actorId
+
     ) {
 
-      throw new Error('Invalid team response.');
+      throw new Error(
+        'Invalid team response.'
+      );
 
     }
 
     this.team.set(next);
 
+
+    // Permission-changing operations intentionally
+    // invalidate cached engine permissions.
+
+    this.accessService.invalidateAccess();
+
+    try {
+
+      await this.accessService.mine();
+
+    } catch (e) {
+
+      this.error.set(
+
+        this.auth.getErrorMessage(
+
+          e,
+
+          'Changes saved, but engine permissions could not be refreshed.'
+
+        )
+
+      );
+
+    }
+
   }
 
 
-  // ==========================================
+  // ========================================
   // ROLE MANAGEMENT
-  // ==========================================
+  // ========================================
 
   openRole(role?: PartnerRole) {
 
     if (
+
       !this.isOwner() ||
+
       this.teamBusy() ||
+
       this.loading()
+
     ) {
+
       return;
+
     }
 
     this.roleEditId.set(role?.id ?? null);
@@ -1613,17 +2318,25 @@ export class PartnersDashboard {
     this.roleDraft = role
 
       ? copy({
+
           name: role.name,
+
           permissions: role.permissions
+
         })
 
       : {
+
           name: '',
+
           permissions: []
+
         };
 
     this.teamError.set('');
+
     this.feedback.set('');
+
     this.roleModal.set(true);
 
   }
@@ -1633,6 +2346,7 @@ export class PartnersDashboard {
     if (!this.teamBusy()) {
 
       this.roleModal.set(false);
+
       this.teamError.set('');
 
     }
@@ -1640,60 +2354,80 @@ export class PartnersDashboard {
   }
 
   toggleRolePermission(
+
     code: ManagementPermission,
+
     checked: boolean
+
   ) {
 
     this.roleDraft.permissions = checked
 
       ? [
+
           ...new Set([
+
             ...this.roleDraft.permissions,
+
             code
+
           ])
+
         ]
 
       : this.roleDraft.permissions.filter(
-          p => p !== code
+
+          permission => permission !== code
+
         );
 
   }
 
-
   async saveRole() {
 
     if (
+
       !this.roleModal() ||
+
       !this.isOwner() ||
+
       this.teamBusy() ||
+
       !this.team()
+
     ) {
+
       return;
+
     }
 
-    const name = this.roleDraft.name.trim();
+    const name =
+      this.roleDraft.name.trim();
 
     if (
 
       !name ||
 
-      this.roles().some(r =>
+      this.roles().some(role =>
 
-        r.id !== this.roleEditId() &&
+        role.id !== this.roleEditId() &&
 
-        r.name.toLowerCase() === name.toLowerCase()
+        role.name.toLowerCase() === name.toLowerCase()
 
       )
 
     ) {
 
-      this.teamError.set('Enter a unique role name.');
+      this.teamError.set(
+        'Enter a unique role name.'
+      );
 
       return;
 
     }
 
     this.teamBusy.set(true);
+
     this.teamError.set('');
 
     try {
@@ -1729,7 +2463,7 @@ export class PartnersDashboard {
 
             );
 
-        this.applyTeamResponse(next);
+        await this.applyTeamResponse(next);
 
       } else {
 
@@ -1741,25 +2475,29 @@ export class PartnersDashboard {
 
         };
 
-        this.team.update(t =>
+        this.team.update(context =>
 
-          t
+          context
 
             ? {
 
-                ...t,
+                ...context,
 
                 roles: id
 
-                  ? t.roles.map(r =>
-                      r.id === id ? row : r
+                  ? context.roles.map(role =>
+
+                      role.id === id
+                        ? row
+                        : role
+
                     )
 
-                  : [...t.roles, row]
+                  : [...context.roles, row]
 
               }
 
-            : t
+            : context
 
         );
 
@@ -1782,8 +2520,11 @@ export class PartnersDashboard {
       this.teamError.set(
 
         this.api.getErrorMessage(
+
           e,
+
           'Unable to save role.'
+
         )
 
       );
@@ -1797,59 +2538,131 @@ export class PartnersDashboard {
   }
 
 
-  // ==========================================
-  // INITIALIZATION AND EXISTING DASHBOARD
-  // ==========================================
+  // ========================================
+  // DASHBOARD NAVIGATION
+  // ========================================
 
   goToUserDashboard() {
-    void this.router.navigate(['/partner/user-dashboard']);
+
+    void this.router.navigate(
+      ['/partner/user-dashboard']
+    );
+
   }
+
+
+  // ========================================
+  // INITIALIZATION
+  // ========================================
 
   async ngOnInit() {
 
-    const section = this.route.snapshot.data['section'];
-    if (section === 'team' || section === 'organizations') this.menu.set(section);
+    const section =
+      this.route.snapshot.data['section'];
+
+    if (
+
+      section === 'team' ||
+
+      section === 'organizations'
+
+    ) {
+
+      this.menu.set(section);
+
+    }
+
     await this.load();
 
   }
 
-  async load() {
+
+  // ========================================
+  // OPTIMIZED DASHBOARD LOADING
+  // ========================================
+
+  async load(fromSave = false) {
+
+
+    // Prevent duplicate dashboard requests.
+
+    if (
+
+      this.loadInProgress ||
+
+      (this.busy() && !fromSave) ||
+
+      this.teamBusy()
+
+    ) {
+
+      return;
+
+    }
+
+    this.loadInProgress = true;
 
     const generation = ++this.generation;
 
     this.loading.set(true);
+
     this.error.set('');
-    this.access.set({});
+
+    this.formCount.set(null);
+
+    this.publishedCount.set(null);
 
     try {
 
-      const session = await this.auth.refreshSession();
 
-      if (
-        !session.authenticated ||
-        session.scope !== 'partner'
-      ) {
+      // ====================================
+      // REUSE CENTRALIZED SESSION
+      // ====================================
 
-        await this.router.navigate(['/admin/login']);
+      // IMPORTANT:
+      // Do not use refreshSession() during
+      // normal dashboard initialization.
 
-        return;
-
-      }
-
-      await this.loadTeam(
-        session.partnerId,
-        session.user?.id ?? '',
-        generation
-      );
+      const session =
+        await this.auth.getSession();
 
       if (generation !== this.generation) {
+
         return;
+
       }
 
-      const [access, organizations] =
-        await Promise.all([
+      if (
 
-          this.accessService.mine(true),
+        !session.authenticated ||
+
+        session.scope !== 'partner'
+
+      ) {
+
+        this.team.set(null);
+
+        this.organizations.set([]);
+
+        await this.router.navigate(
+
+          ['/admin/login'],
+
+          { replaceUrl: true }
+
+        );
+
+        return;
+
+      }
+
+
+      // ====================================
+      // PARALLEL API REQUESTS
+      // ====================================
+
+      const [organizations, context] =
+        await Promise.all([
 
           session.partnerId
 
@@ -1862,54 +2675,100 @@ export class PartnersDashboard {
                   ? [{
 
                       id: session.organization.id,
+
                       name: session.organization.name,
+
                       workspace: session.organization.workspace,
+
                       owner: '',
+
                       email: '',
+
                       users: 0,
+
                       registeredDate: '',
+
                       status: session.organization.status
 
                     }]
 
                   : []
 
-              )
+              ),
+
+          this.loadTeam(
+
+            session.partnerId,
+
+            session.user?.id ?? '',
+
+            session
+
+          )
 
         ]);
 
       if (generation !== this.generation) {
+
         return;
+
       }
 
-      this.access.set(access);
+      if (this.auth.session() !== session) {
 
-      const context = this.team();
+        throw new Error(
+          'Authentication context changed.'
+        );
+
+      }
+
+
+      // ====================================
+      // APPLY TEAM AND ORGANIZATION DATA
+      // ====================================
+
+      this.team.set(context);
 
       this.organizations.set(
 
         context && !context.isOwner
 
-          ? organizations.filter(o =>
+          ? organizations.filter(organization =>
+
               context.actorGrants.some(
-                g => g.organizationId === o.id
+
+                grant =>
+                  grant.organizationId === organization.id
+
               )
+
             )
 
           : organizations
 
       );
 
+
+      // ====================================
+      // VALIDATE ACTIVE MENU
+      // ====================================
+
       if (
 
         (
+
           this.menu() === 'roles' &&
+
           !this.isOwner()
+
         ) ||
 
         (
+
           ['team', 'hierarchy'].includes(this.menu()) &&
+
           !this.canManageUsers()
+
         )
 
       ) {
@@ -1918,24 +2777,94 @@ export class PartnersDashboard {
 
       }
 
+
+      // ====================================
+      // REUSE ENGINE ACCESS CACHE
+      // ====================================
+
+      try {
+
+        // No forced permission refresh.
+        // The service uses its centralized signal
+        // and validates the current session.
+
+        await this.accessService.mine();
+
+      } catch (e) {
+
+        if (
+
+          generation === this.generation &&
+
+          this.auth.session() === session
+
+        ) {
+
+          this.formCount.set(null);
+
+          this.publishedCount.set(null);
+
+          this.error.set(
+
+            this.auth.getErrorMessage(
+
+              e,
+
+              'Unable to load engine permissions.'
+
+            )
+
+          );
+
+        }
+
+        return;
+
+      }
+
+      if (
+
+        generation !== this.generation ||
+
+        this.auth.session() !== session
+
+      ) {
+
+        return;
+
+      }
+
+
+      // ====================================
+      // LOAD DASHBOARD STATISTICS
+      // ====================================
+
       await this.loadStats(generation);
 
     } catch (e) {
 
       if (generation === this.generation) {
 
-        this.access.set({});
         this.organizations.set([]);
 
         if (PARTNER_TEAM_API_READY) {
+
           this.team.set(null);
+
         }
+
+        this.formCount.set(null);
+
+        this.publishedCount.set(null);
 
         this.error.set(
 
           this.auth.getErrorMessage(
+
             e,
+
             'Unable to load partner dashboard.'
+
           )
 
         );
@@ -1945,57 +2874,98 @@ export class PartnersDashboard {
     } finally {
 
       if (generation === this.generation) {
+
         this.loading.set(false);
+
       }
+
+      this.loadInProgress = false;
 
     }
 
   }
 
 
-  // ==========================================
+  // ========================================
   // DASHBOARD STATISTICS
-  // ==========================================
+  // ========================================
 
   private async loadStats(
+
     generation = this.generation
+
   ) {
 
     this.formCount.set(null);
+
     this.publishedCount.set(null);
 
+    const session = this.auth.session();
+
     if (
-      !this.selected() ||
-      !this.tools().some(e => e.code === 'form_builder')
+
+      this.selected()?.status !== 'Active' ||
+
+      !this.tools().some(
+        engine => engine.code === 'form_builder'
+      )
+
     ) {
+
       return;
+
     }
 
     try {
 
       const rows = await this.forms.list();
 
-      if (generation !== this.generation) {
+      if (
+
+        generation !== this.generation ||
+
+        this.auth.session() !== session
+
+      ) {
+
         return;
+
       }
 
       this.formCount.set(
-        rows.filter(f => !f.isArchived).length
+
+        rows.filter(
+          form => !form.isArchived
+        ).length
+
       );
 
       this.publishedCount.set(
-        rows.filter(f => f.isPublished).length
+
+        rows.filter(
+          form => form.isPublished
+        ).length
+
       );
 
     } catch (e) {
 
-      if (generation === this.generation) {
+      if (
+
+        generation === this.generation &&
+
+        this.auth.session() === session
+
+      ) {
 
         this.error.set(
 
           this.forms.errorMessage(
+
             e,
+
             'Unable to load form statistics.'
+
           )
 
         );
@@ -2007,23 +2977,30 @@ export class PartnersDashboard {
   }
 
 
-  // ==========================================
+  // ========================================
   // CUSTOMER SELECTION
-  // ==========================================
+  // ========================================
 
   selectById(id: string) {
 
     void this.selectClient(
 
       this.organizations().find(
-        o => o.id === id
+
+        organization => organization.id === id
+
       ) ?? null
 
     );
 
   }
 
-  async selectClient(o: Organization | null) {
+
+  // ========================================
+  // OPTIMIZED CLIENT SWITCHING
+  // ========================================
+
+  async selectClient(organization: Organization | null) {
 
     if (
 
@@ -2031,53 +3008,190 @@ export class PartnersDashboard {
 
       this.loading() ||
 
+      this.teamBusy() ||
+
       !this.independent() ||
 
+      !this.validTeam() ||
+
       (
-        o &&
+
+        organization &&
 
         (
-          o.status !== 'Active' ||
 
-          !this.organizations().some(
-            c => c.id === o.id
+          organization.status !== 'Active' ||
+
+          !this.organizations().some(client =>
+
+            client.id === organization.id &&
+
+            client.status === 'Active'
+
           )
+
         )
+
       )
 
     ) {
+
       return;
+
+    }
+
+    const id = organization?.id ?? null;
+
+    const same =
+
+      (this.selected()?.id ?? null) === id;
+
+    if (
+
+      same &&
+
+      this.accessService.accessLoaded()
+
+    ) {
+
+      return;
+
     }
 
     this.busy.set(true);
+
     this.error.set('');
+
     this.feedback.set('');
+
+    const generation = ++this.generation;
+
+    const previous = this.auth.session();
+
+    this.formCount.set(null);
+
+    this.publishedCount.set(null);
+
+    let selecting = !same;
 
     try {
 
-      await this.auth.selectPartnerClient(
-        o?.id ?? null
-      );
+      if (selecting) {
 
-      this.accessService.invalidateAccess();
 
-      await this.load();
+        // Remove previous client permissions.
 
-      if (o) {
+        this.accessService.invalidateAccess();
+
+
+        // The client selection response updates
+        // the centralized authentication signal.
+
+        const result =
+          await this.auth.selectPartnerClient(id);
+
+
+        // Validate the new client context.
+
+        if (
+
+          this.auth.session() !== result ||
+
+          !this.matchesTeam(
+            result,
+            this.team()
+          ) ||
+
+          (result.organization?.id ?? null) !== id ||
+
+          (
+
+            id !== null &&
+
+            result.organization?.status !== 'Active'
+
+          )
+
+        ) {
+
+          if (this.auth.session() === result) {
+
+            this.auth.invalidateSession();
+
+          }
+
+          throw new Error(
+            'Invalid selected customer context.'
+          );
+
+        }
+
+        selecting = false;
+
+      }
+
+
+      // ====================================
+      // LOAD ONLY NEW CLIENT PERMISSIONS
+      // ====================================
+
+      await this.accessService.mine();
+
+      if (generation !== this.generation) {
+
+        return;
+
+      }
+
+
+      // Update client-specific statistics.
+
+      await this.loadStats(generation);
+
+
+      // No this.load() call here.
+      //
+      // Existing team members, roles, hierarchy
+      // and organizations remain available.
+
+      if (organization) {
 
         this.feedback.set(
-          'Selected ' + o.name + '.'
+
+          'Selected ' + organization.name + '.'
+
         );
 
       }
 
     } catch (e) {
 
+      if (selecting) {
+
+        // Recover from an uncertain server-side
+        // client selection instead of continuing
+        // with potentially outdated context.
+
+        if (this.auth.session() === previous) {
+
+          this.auth.invalidateSession();
+
+        }
+
+        this.team.set(null);
+
+        this.organizations.set([]);
+
+      }
+
       this.error.set(
 
         this.auth.getErrorMessage(
+
           e,
+
           'Unable to select customer.'
+
         )
 
       );
@@ -2091,9 +3205,9 @@ export class PartnersDashboard {
   }
 
 
-  // ==========================================
+  // ========================================
   // OPEN ENGINE
-  // ==========================================
+  // ========================================
 
   openEngine(route: string) {
 
@@ -2103,11 +3217,17 @@ export class PartnersDashboard {
 
       !this.loading() &&
 
+      !this.teamBusy() &&
+
       this.selected()?.status === 'Active' &&
 
-      this.tools().some(e => e.route === route)
+      this.tools().some(
+        engine => engine.route === route
+      )
 
     ) {
+
+      // Direct navigation using cached permissions.
 
       void this.router.navigateByUrl(route);
 
@@ -2116,56 +3236,76 @@ export class PartnersDashboard {
   }
 
 
-  // ==========================================
+  // ========================================
   // ORGANIZATION MANAGEMENT
-  // ==========================================
+  // ========================================
 
   openCreate() {
 
-    if (!this.isOwner()) return;
     if (
+
+      !this.isOwner() ||
+
       !this.canManageOrganizations() ||
+
       this.busy() ||
+
       this.loading()
+
     ) {
+
       return;
+
     }
 
     this.draft = blank();
+
     this.status = 'Active';
 
     this.editingId.set('');
+
     this.error.set('');
+
     this.feedback.set('');
+
     this.modal.set('create');
 
   }
 
-  openEdit(o: Organization) {
+  openEdit(organization: Organization) {
 
     if (
+
       !this.canManageOrganizations() ||
+
       this.busy() ||
+
       this.loading()
+
     ) {
+
       return;
+
     }
 
     this.draft = {
 
       ...blank(),
 
-      organizationName: o.name,
+      organizationName: organization.name,
 
-      workspace: o.workspace
+      workspace: organization.workspace
 
     };
 
-    this.status = o.status;
+    this.status = organization.status;
 
-    this.editingId.set(o.id);
+    this.editingId.set(organization.id);
+
     this.error.set('');
+
     this.feedback.set('');
+
     this.modal.set('edit');
 
   }
@@ -2173,6 +3313,7 @@ export class PartnersDashboard {
   clearPasswords() {
 
     this.draft.password = '';
+
     this.draft.confirmPassword = '';
 
   }
@@ -2180,14 +3321,23 @@ export class PartnersDashboard {
   close() {
 
     if (this.busy()) {
+
       return;
+
     }
 
     this.clearPasswords();
+
     this.modal.set(null);
+
     this.error.set('');
 
   }
+
+
+  // ========================================
+  // SAVE ORGANIZATION
+  // ========================================
 
   async save() {
 
@@ -2195,15 +3345,22 @@ export class PartnersDashboard {
 
       this.busy() ||
 
+      this.loading() ||
+
+      this.teamBusy() ||
+
       !this.modal() ||
 
       !this.canManageOrganizations()
 
     ) {
+
       return;
+
     }
 
     this.error.set('');
+
     this.feedback.set('');
 
     if (
@@ -2211,11 +3368,13 @@ export class PartnersDashboard {
       this.modal() === 'create' &&
 
       this.draft.password !==
-      this.draft.confirmPassword
+        this.draft.confirmPassword
 
     ) {
 
-      this.error.set('Passwords do not match.');
+      this.error.set(
+        'Passwords do not match.'
+      );
 
       return;
 
@@ -2223,33 +3382,86 @@ export class PartnersDashboard {
 
     this.busy.set(true);
 
-    const creating = this.modal() === 'create';
-    if (creating && !this.isOwner()) { this.busy.set(false); return; }
+    const creating =
+      this.modal() === 'create';
+
+    if (
+
+      creating &&
+
+      !this.isOwner()
+
+    ) {
+
+      this.busy.set(false);
+
+      return;
+
+    }
 
     try {
 
       if (creating) {
 
         await this.clients.create({
+
           ...this.draft
+
         });
 
       } else {
 
         await this.clients.update(
+
           this.editingId(),
+
           {
+
             name: this.draft.organizationName,
+
             workspace: this.draft.workspace,
+
             status: this.status
+
           }
+
         );
 
       }
 
       this.modal.set(null);
 
-      await this.load();
+
+      // ====================================
+      // REFRESH AFTER ORGANIZATION CHANGES
+      // ====================================
+
+      this.accessService.invalidateAccess();
+
+
+      // Intentional session revalidation only
+      // when the currently active organization
+      // has been modified.
+      //
+      // This is not normal route navigation.
+
+      if (
+
+        !creating &&
+
+        this.editingId() === this.selected()?.id
+
+      ) {
+
+        await this.auth.refreshSession();
+
+      }
+
+
+      // Reload after an actual data mutation.
+      // fromSave allows this operation while busy.
+
+      await this.load(true);
 
       this.feedback.set(
 
@@ -2264,12 +3476,15 @@ export class PartnersDashboard {
     } catch (e) {
 
       this.error.set(
+
         this.clients.errorMessage(e)
+
       );
 
     } finally {
 
       this.clearPasswords();
+
       this.busy.set(false);
 
     }
@@ -2277,19 +3492,28 @@ export class PartnersDashboard {
   }
 
 
-  // ==========================================
+  // ========================================
   // LOGOUT
-  // ==========================================
+  // ========================================
 
   async logout() {
 
-    if (this.busy() || this.teamBusy()) {
+    if (
+
+      this.busy() ||
+
+      this.teamBusy()
+
+    ) {
+
       return;
+
     }
 
     this.generation++;
 
     this.team.set(null);
+
     this.previewMemberId.set(null);
 
     this.busy.set(true);
@@ -2300,15 +3524,24 @@ export class PartnersDashboard {
 
       this.accessService.invalidateAccess();
 
-      await this.router.navigate(['/admin/login']);
+      await this.router.navigate(
+
+        ['/admin/login'],
+
+        { replaceUrl: true }
+
+      );
 
     } catch (e) {
 
       this.error.set(
 
         this.auth.getErrorMessage(
+
           e,
+
           'Unable to sign out.'
+
         )
 
       );
@@ -2316,6 +3549,8 @@ export class PartnersDashboard {
     } finally {
 
       this.busy.set(false);
+
+      this.loading.set(false);
 
     }
 

@@ -1,5 +1,11 @@
+import {
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
 
-import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import {
@@ -9,7 +15,11 @@ import {
 } from '../../../shared/reusable-components/side-navigation-bar/side-navigation-bar';
 
 import { ApiService } from '../../../core/services/api.service';
-import { AuthService } from '../../../core/services/auth.service';
+
+import {
+  AuthService,
+  type AuthSession
+} from '../../../core/services/auth.service';
 
 import {
   EngineAccessService,
@@ -38,9 +48,9 @@ const PARTNER_USER_API_READY = true;
 // ==========================================
 
 type ManagementPermission =
-  'manage_users' |
-  'delegate_permissions' |
-  'manage_organizations';
+  | 'manage_users'
+  | 'delegate_permissions'
+  | 'manage_organizations';
 
 interface EngineGrant {
   engine: string;
@@ -83,10 +93,7 @@ interface TeamWorkspace {
   members: PartnerMember[];
 }
 
-type Menu =
-  'dashboard' |
-  'clients' |
-  'team';
+type Menu = 'dashboard' | 'clients' | 'team';
 
 
 // ==========================================
@@ -130,15 +137,11 @@ const previewOrganizations: Organization[] = [
 
 ];
 
-
 const previewWorkspace: TeamWorkspace = {
 
   partnerId: 'preview-partner',
-
   actorId: 'preview-manager',
-
   isOwner: false,
-
   actorDesignation: 'Implementation Manager',
 
   capabilities: [
@@ -152,121 +155,77 @@ const previewWorkspace: TeamWorkspace = {
 
     {
       organizationId: 'preview-a',
-
       delegateClient: true,
 
       engines: [
 
         {
           engine: 'data_model_designer',
-
-          actions: [
-            'view',
-            'create',
-            'edit'
-          ],
-
-          delegableActions: [
-            'view',
-            'create'
-          ]
+          actions: ['view', 'create', 'edit'],
+          delegableActions: ['view', 'create']
         },
 
         {
           engine: 'form_builder',
-
-          actions: [
-            'view',
-            'create'
-          ],
-
-          delegableActions: [
-            'view'
-          ]
+          actions: ['view', 'create'],
+          delegableActions: ['view']
         }
 
       ]
-
     },
 
     {
       organizationId: 'preview-b',
-
       delegateClient: false,
 
       engines: [
-
         {
           engine: 'data_model_designer',
-
           actions: ['view'],
-
           delegableActions: []
         }
-
       ]
-
     },
 
     {
       organizationId: 'preview-c',
-
       delegateClient: false,
-
       engines: []
     }
 
   ],
 
   roles: [
-
     {
       id: 'preview-role',
-
       name: 'Implementation User',
-
       permissions: []
     }
-
   ],
 
   members: [
 
     {
       id: 'preview-employee',
-
       fullName: 'Suresh Patil',
-
       email: 'suresh@example.test',
-
       designation: 'Developer',
-
       roleId: 'preview-role',
-
       managerId: 'preview-manager',
-
       status: 'Active',
 
       grants: [
-
         {
           organizationId: 'preview-a',
-
           delegateClient: false,
-
           engines: [
-
             {
               engine: 'data_model_designer',
-
               actions: ['view'],
-
               delegableActions: []
             }
-
           ]
         }
-
       ]
     }
 
@@ -276,7 +235,7 @@ const previewWorkspace: TeamWorkspace = {
 
 
 // ==========================================
-// PARTNER USER DASHBOARD COMPONENT
+// PARTNER USER DASHBOARD
 // ==========================================
 
 @Component({
@@ -285,7 +244,7 @@ const previewWorkspace: TeamWorkspace = {
   imports: [SideNavigationBar],
   templateUrl: './partner-users-dashboard.html'
 })
-export class PartnerUserDashboard {
+export class PartnerUserDashboard implements OnInit {
 
 
   // ========================================
@@ -306,6 +265,13 @@ export class PartnerUserDashboard {
 
 
   // ========================================
+  // REQUEST MANAGEMENT
+  // ========================================
+
+  private loadInProgress = false;
+
+
+  // ========================================
   // DASHBOARD STATE
   // ========================================
 
@@ -317,22 +283,11 @@ export class PartnerUserDashboard {
 
   readonly mobileSidebarOpen = signal(false);
 
-  readonly partnerName = signal('');
-
-  readonly fullName = signal('');
-
-  readonly email = signal('');
-
   readonly workspace =
     signal<TeamWorkspace | null>(null);
 
   readonly organizations =
     signal<Organization[]>([]);
-
-  readonly engineAccess =
-    signal<EngineAccess>({});
-
-  readonly activeClientId = signal('');
 
   readonly search = signal('');
 
@@ -344,9 +299,88 @@ export class PartnerUserDashboard {
 
   readonly notice = signal('');
 
+  private readonly previewClientId =
+    signal('preview-a');
+
 
   // ========================================
-  // USER DETAILS AND MANAGEMENT PERMISSIONS
+  // CENTRALIZED AUTHENTICATION SIGNALS
+  // ========================================
+
+  readonly partnerName = computed(() =>
+
+    this.preview
+
+      ? 'ABC Consultants'
+
+      : this.auth.session()?.partnerName ?? 'Partner'
+
+  );
+
+  readonly fullName = computed(() =>
+
+    this.preview
+
+      ? 'Amit Sharma'
+
+      : this.auth.currentUser()?.fullName ?? ''
+
+  );
+
+  readonly email = computed(() =>
+
+    this.preview
+
+      ? 'amit@example.test'
+
+      : this.auth.currentUser()?.email ?? ''
+
+  );
+
+
+  // ========================================
+  // VALIDATE CURRENT PARTNER USER
+  // ========================================
+
+  private matchesActor(
+    session: AuthSession | null,
+    context: TeamWorkspace | null
+  ): boolean {
+
+    return !!session?.authenticated &&
+
+      session.scope === 'partner' &&
+
+      session.partnerRole === 'partner-user' &&
+
+      !!session.partnerId &&
+
+      !!session.user?.id &&
+
+      !!context &&
+
+      !context.isOwner &&
+
+      context.partnerId === session.partnerId &&
+
+      context.actorId === session.user.id;
+
+  }
+
+  private readonly validWorkspace = computed(() =>
+
+    this.preview ||
+
+    this.matchesActor(
+      this.auth.session(),
+      this.workspace()
+    )
+
+  );
+
+
+  // ========================================
+  // USER MANAGEMENT PERMISSIONS
   // ========================================
 
   readonly designation = computed(() =>
@@ -358,6 +392,8 @@ export class PartnerUserDashboard {
 
   readonly canManageUsers = computed(() =>
 
+    this.validWorkspace() &&
+
     this.workspace()?.capabilities
       .includes('manage_users') === true
 
@@ -365,8 +401,19 @@ export class PartnerUserDashboard {
 
   readonly canDelegate = computed(() =>
 
+    this.validWorkspace() &&
+
     this.workspace()?.capabilities
       .includes('delegate_permissions') === true
+
+  );
+
+  readonly canManageOrganizations = computed(() =>
+
+    this.validWorkspace() &&
+
+    this.workspace()?.capabilities
+      .includes('manage_organizations') === true
 
   );
 
@@ -393,19 +440,12 @@ export class PartnerUserDashboard {
 
     ];
 
-
-    // Only authorized users will see My Team.
-
     if (this.canManageUsers()) {
 
       items.push({
-
         id: 'team',
-
         label: 'My Team',
-
         icon: 'users'
-
       });
 
     }
@@ -431,17 +471,11 @@ export class PartnerUserDashboard {
       role: this.designation(),
 
       initials: name
-
         .split(/\s+/)
-
         .filter(Boolean)
-
         .slice(0, 2)
-
         .map(part => part.charAt(0))
-
         .join('')
-
         .toUpperCase()
 
     };
@@ -474,20 +508,27 @@ export class PartnerUserDashboard {
 
   readonly clients = computed(() => {
 
+    if (!this.validWorkspace()) {
+
+      return [];
+
+    }
+
     const grants = new Map(
 
       (this.workspace()?.actorGrants ?? [])
-        .map(g => [g.organizationId, g])
+        .map(grant => [
+          grant.organizationId,
+          grant
+        ])
 
     );
 
     return this.organizations().flatMap(
-
       organization => {
 
-        const grant = grants.get(
-          organization.id
-        );
+        const grant =
+          grants.get(organization.id);
 
         return grant
 
@@ -496,7 +537,6 @@ export class PartnerUserDashboard {
           : [];
 
       }
-
     );
 
   });
@@ -511,17 +551,14 @@ export class PartnerUserDashboard {
     const query =
       this.search().trim().toLowerCase();
 
-    return this.clients().filter(c =>
+    return this.clients().filter(client =>
 
       [
-        c.organization.name,
-        c.organization.workspace
+        client.organization.name,
+        client.organization.workspace
       ]
-
         .join(' ')
-
         .toLowerCase()
-
         .includes(query)
 
     );
@@ -535,9 +572,9 @@ export class PartnerUserDashboard {
 
   readonly activeClientCount = computed(() =>
 
-    this.clients().filter(
+    this.clients().filter(client =>
 
-      c => c.organization.status === 'Active'
+      client.organization.status === 'Active'
 
     ).length
 
@@ -549,15 +586,17 @@ export class PartnerUserDashboard {
 
       this.clients()
 
-        .filter(c =>
-          c.organization.status === 'Active'
+        .filter(client =>
+          client.organization.status === 'Active'
         )
 
-        .flatMap(c => c.grant.engines)
+        .flatMap(client => client.grant.engines)
 
-        .filter(e => e.actions.includes('view'))
+        .filter(engine =>
+          engine.actions.includes('view')
+        )
 
-        .map(e => e.engine)
+        .map(engine => engine.engine)
 
     ).size
 
@@ -565,18 +604,96 @@ export class PartnerUserDashboard {
 
 
   // ========================================
-  // ACTIVE CLIENT
+  // CENTRALIZED ACTIVE CLIENT SIGNAL
   // ========================================
 
-  readonly selected = computed(() =>
+  readonly activeClientId = computed(() => {
 
-    this.clients().find(c =>
+    const organization =
+      this.auth.currentOrganization();
 
-      c.organization.id === this.activeClientId() &&
+    const id = this.preview
 
-      c.organization.status === 'Active'
+      ? this.previewClientId()
 
-    ) ?? null
+      : organization?.status === 'Active'
+
+        ? organization.id
+
+        : '';
+
+    return this.clients().some(client =>
+
+      client.organization.id === id &&
+
+      client.organization.status === 'Active'
+
+    )
+
+      ? id
+
+      : '';
+
+  });
+
+  readonly selected = computed(() => {
+
+    const id = this.activeClientId();
+
+    if (
+
+      !this.preview &&
+
+      this.auth.currentOrganization()?.id !== id
+
+    ) {
+
+      return null;
+
+    }
+
+    return this.clients().find(client =>
+
+      client.organization.id === id &&
+
+      client.organization.status === 'Active'
+
+    ) ?? null;
+
+  });
+
+
+  // ========================================
+  // CENTRALIZED ENGINE ACCESS SIGNAL
+  // ========================================
+
+  readonly engineAccess = computed<EngineAccess>(() =>
+
+    this.validWorkspace() &&
+
+    this.activeClientId() &&
+
+    !this.preview
+
+      ? this.accessService.engineAccess() ?? {}
+
+      : {}
+
+  );
+
+  private readonly engineAccessReady = computed(() =>
+
+    this.preview ||
+
+    (
+
+      !!this.activeClientId() &&
+
+      this.validWorkspace() &&
+
+      this.accessService.accessLoaded()
+
+    )
 
   );
 
@@ -595,6 +712,11 @@ export class PartnerUserDashboard {
 
     }
 
+    const access = this.engineAccess();
+
+    const ready =
+      this.preview || this.engineAccessReady();
+
     return client.grant.engines
 
       .filter(grant =>
@@ -605,25 +727,20 @@ export class PartnerUserDashboard {
 
         const catalog =
           PARTNER_ENGINE_CATALOG.find(
-
             item => item.code === grant.engine
-
           );
-
-
-        // Actual API rights must agree with
-        // assigned client-specific permissions.
 
         const actions = this.preview
 
           ? grant.actions
 
-          : grant.actions.filter(action =>
+          : ready
 
-              this.engineAccess()[grant.engine]
-                ?.includes(action)
+            ? grant.actions.filter(action =>
+                access[grant.engine]?.includes(action)
+              )
 
-            );
+            : [];
 
         const canView =
           actions.includes('view');
@@ -642,12 +759,7 @@ export class PartnerUserDashboard {
             catalog?.implemented ?? false,
 
           actions:
-
-            canView
-
-              ? actions
-
-              : [],
+            canView ? actions : [],
 
           delegableActions:
 
@@ -658,9 +770,7 @@ export class PartnerUserDashboard {
             client.grant.delegateClient
 
               ? grant.delegableActions.filter(
-
                   action => actions.includes(action)
-
                 )
 
               : [],
@@ -699,21 +809,77 @@ export class PartnerUserDashboard {
   // INITIALIZATION
   // ========================================
 
-  readonly canManageOrganizations = computed(() =>
-    this.workspace()?.capabilities.includes('manage_organizations') === true
-  );
+  ngOnInit(): void {
 
-  openTeamManagement() {
-    if (this.canManageUsers() && this.canDelegate()) void this.router.navigate(['/partner/team-management']);
+    void this.load();
+
   }
 
-  openClientManagement() {
-    if (this.canManageOrganizations()) void this.router.navigate(['/partner/client-management']);
+
+  // ========================================
+  // CLEAR WORKSPACE STATE
+  // ========================================
+
+  private clearWorkspace(): void {
+
+    this.workspace.set(null);
+
+    this.organizations.set([]);
+
+    this.menu.set('dashboard');
+
   }
 
-  async ngOnInit() {
 
-    await this.load();
+  // ========================================
+  // LOAD ENGINE PERMISSIONS
+  // ========================================
+
+  private async loadEngineAccess(
+    id: string
+  ): Promise<void> {
+
+    const session = this.auth.session();
+
+    if (
+
+      !this.matchesActor(
+        session,
+        this.workspace()
+      ) ||
+
+      this.auth.currentOrganization()?.id !== id ||
+
+      this.activeClientId() !== id
+
+    ) {
+
+      throw new Error(
+        'Invalid active client context.'
+      );
+
+    }
+
+    // Reuse cached permissions for this session.
+    // Only fetch when the shared cache is missing.
+
+    await this.accessService.mine();
+
+    if (
+
+      this.auth.session() !== session ||
+
+      !this.validWorkspace() ||
+
+      this.activeClientId() !== id
+
+    ) {
+
+      throw new Error(
+        'The client context changed while permissions were loading.'
+      );
+
+    }
 
   }
 
@@ -722,7 +888,21 @@ export class PartnerUserDashboard {
   // LOAD DASHBOARD
   // ========================================
 
-  async load() {
+  async load(): Promise<void> {
+
+    if (
+
+      this.loadInProgress ||
+
+      this.busy()
+
+    ) {
+
+      return;
+
+    }
+
+    this.loadInProgress = true;
 
     this.loading.set(true);
 
@@ -739,19 +919,11 @@ export class PartnerUserDashboard {
 
       if (this.preview) {
 
-        this.fullName.set('Amit Sharma');
-
-        this.email.set('amit@example.test');
-
-        this.partnerName.set('ABC Consultants');
-
         this.workspace.set(previewWorkspace);
 
         this.organizations.set(
           previewOrganizations
         );
-
-        this.activeClientId.set('preview-a');
 
         return;
 
@@ -759,11 +931,11 @@ export class PartnerUserDashboard {
 
 
       // ====================================
-      // LIVE API INTEGRATION
+      // REUSE CENTRALIZED SESSION
       // ====================================
 
       const session =
-        await this.auth.refreshSession();
+        await this.auth.getSession();
 
       if (
 
@@ -771,20 +943,21 @@ export class PartnerUserDashboard {
 
         session.scope !== 'partner' ||
 
-        !session.partnerId
+        session.partnerRole !== 'partner-user' ||
+
+        !session.partnerId ||
+
+        !session.user?.id
 
       ) {
 
-        this.workspace.set(null);
+        this.clearWorkspace();
 
-        this.organizations.set([]);
-
-        this.engineAccess.set({});
-
-        this.activeClientId.set('');
+        this.accessService.invalidateAccess();
 
         await this.router.navigate(
-          ['/admin/login']
+          ['/admin/login'],
+          { replaceUrl: true }
         );
 
         return;
@@ -792,22 +965,26 @@ export class PartnerUserDashboard {
       }
 
 
-      // FETCH PARTNER USER WORKSPACE
+      // ====================================
+      // PARALLEL WORKSPACE AND CLIENT REQUESTS
+      // ====================================
 
-      const context =
-        await this.api.get<TeamWorkspace>(
+      const [context, organizations] =
+        await Promise.all([
 
-          '/partner/team/workspace/'
+          this.api.get<TeamWorkspace>(
+            '/partner/team/workspace/'
+          ),
 
-        );
+          this.clientsService.list()
+
+        ]);
 
       if (
 
-        context.isOwner ||
+        this.auth.session() !== session ||
 
-        context.partnerId !== session.partnerId ||
-
-        context.actorId !== session.user?.id
+        !this.matchesActor(session, context)
 
       ) {
 
@@ -817,54 +994,31 @@ export class PartnerUserDashboard {
 
       }
 
-
-      // FETCH CLIENTS AND ENGINE ACCESS
-
-      const [organizations, access] =
-        await Promise.all([
-
-          this.clientsService.list(),
-
-          this.accessService.mine(true)
-
-        ]);
-
-      this.fullName.set(
-        session.user?.fullName ?? ''
-      );
-
-      this.email.set(
-        session.user?.email ?? ''
-      );
-
-      this.partnerName.set(
-        session.partnerName ?? 'Partner'
-      );
-
       this.workspace.set(context);
 
       this.organizations.set(organizations);
 
-      this.engineAccess.set(access);
+
+      // ====================================
+      // RESTORE ACTIVE CLIENT
+      // ====================================
 
       const activeId =
         this.auth.currentOrganization()?.id ?? '';
 
-      this.activeClientId.set(
+      const validActive =
+        this.clients().some(client =>
 
-        this.clients().some(c =>
+          client.organization.id === activeId &&
 
-          c.organization.id === activeId &&
+          client.organization.status === 'Active'
 
-          c.organization.status === 'Active'
+        );
 
-        )
 
-          ? activeId
-
-          : ''
-
-      );
+      // ====================================
+      // VALIDATE SIDEBAR PERMISSIONS
+      // ====================================
 
       if (
 
@@ -878,27 +1032,49 @@ export class PartnerUserDashboard {
 
       }
 
+
+      // ====================================
+      // LOAD ENGINE ACCESS ONLY WHEN NEEDED
+      // ====================================
+
+      if (
+
+        validActive &&
+
+        activeId &&
+
+        this.activeClientId() === activeId
+
+      ) {
+
+        try {
+
+          await this.loadEngineAccess(activeId);
+
+        } catch (e) {
+
+          this.error.set(
+
+            this.auth.getErrorMessage(
+              e,
+              'Unable to load engine permissions.'
+            )
+
+          );
+
+        }
+
+      }
+
     } catch (e) {
 
-      // Never fall back to preview mode
-      // after a real API failure.
-
-      this.workspace.set(null);
-
-      this.organizations.set([]);
-
-      this.engineAccess.set({});
-
-      this.activeClientId.set('');
+      this.clearWorkspace();
 
       this.error.set(
 
         this.auth.getErrorMessage(
-
           e,
-
           'Unable to load partner user dashboard.'
-
         )
 
       );
@@ -906,6 +1082,178 @@ export class PartnerUserDashboard {
     } finally {
 
       this.loading.set(false);
+
+      this.loadInProgress = false;
+
+    }
+
+  }
+
+
+  // ========================================
+  // SELECT CUSTOMER ORGANIZATION
+  // ========================================
+
+  async selectClient(id: string): Promise<void> {
+
+    if (
+
+      this.loading() ||
+
+      this.busy() ||
+
+      !this.validWorkspace()
+
+    ) {
+
+      return;
+
+    }
+
+    if (!this.clients().some(client =>
+
+      client.organization.id === id &&
+
+      client.organization.status === 'Active'
+
+    )) {
+
+      return;
+
+    }
+
+    const sameClient =
+      id === this.activeClientId();
+
+    if (
+
+      sameClient &&
+
+      this.engineAccessReady()
+
+    ) {
+
+      return;
+
+    }
+
+    this.notice.set('');
+
+    this.error.set('');
+
+
+    // ======================================
+    // PREVIEW CLIENT SELECTION
+    // ======================================
+
+    if (this.preview) {
+
+      this.previewClientId.set(id);
+
+      return;
+
+    }
+
+
+    // ======================================
+    // LIVE CLIENT SELECTION
+    // ======================================
+
+    this.busy.set(true);
+
+    const previous = this.auth.session();
+
+    let selecting = !sameClient;
+
+    try {
+
+      if (selecting) {
+
+
+        // Remove previous client permissions.
+
+        this.accessService.invalidateAccess();
+
+
+        // The selection API updates the shared
+        // session signal inside AuthService.
+
+        const result =
+          await this.auth.selectPartnerClient(id);
+
+        if (
+
+          !this.matchesActor(
+            result,
+            this.workspace()
+          ) ||
+
+          result.organization?.id !== id ||
+
+          result.organization?.status !== 'Active' ||
+
+          this.auth.session() !== result
+
+        ) {
+
+          if (this.auth.session() === result) {
+
+            this.auth.invalidateSession();
+
+          }
+
+          throw new Error(
+            'Unable to establish the selected client context.'
+          );
+
+        }
+
+        selecting = false;
+
+      }
+
+
+      // Fetch only the selected client's
+      // effective engine permissions.
+
+      await this.loadEngineAccess(id);
+
+
+      // IMPORTANT:
+      // Do not call this.load() here.
+      //
+      // Session, selected client and engine access
+      // update through centralized signals.
+
+    } catch (e) {
+
+      if (selecting) {
+
+        // The server may have changed the selected
+        // client even if its response was lost.
+
+        if (this.auth.session() === previous) {
+
+          this.auth.invalidateSession();
+
+        }
+
+        this.clearWorkspace();
+
+      }
+
+      this.error.set(
+
+        this.auth.getErrorMessage(
+          e,
+          'Unable to select the client.'
+        )
+
+      );
+
+    } finally {
+
+      this.busy.set(false);
 
     }
 
@@ -916,27 +1264,23 @@ export class PartnerUserDashboard {
   // SIDEBAR CONTROLS
   // ========================================
 
-  toggleSidebar() {
+  toggleSidebar(): void {
 
     this.sidebarCollapsed.update(
-
       value => !value
-
     );
 
   }
 
-  toggleMobileSidebar() {
+  toggleMobileSidebar(): void {
 
     this.mobileSidebarOpen.update(
-
       value => !value
-
     );
 
   }
 
-  closeMobileSidebar() {
+  closeMobileSidebar(): void {
 
     this.mobileSidebarOpen.set(false);
 
@@ -944,19 +1288,17 @@ export class PartnerUserDashboard {
 
 
   // ========================================
-  // HANDLE SIDEBAR MENU SELECTION
+  // SIDEBAR MENU SELECTION
   // ========================================
 
-  onMenuSelected(item: NavigationItem) {
+  onMenuSelected(item: NavigationItem): void {
 
     if (
 
       !item.disabled &&
 
       this.menuItems().some(
-
         menuItem => menuItem.id === item.id
-
       ) &&
 
       (
@@ -977,7 +1319,7 @@ export class PartnerUserDashboard {
 
   }
 
-  setMenu(menu: Menu) {
+  setMenu(menu: Menu): void {
 
     if (
 
@@ -999,15 +1341,60 @@ export class PartnerUserDashboard {
 
 
   // ========================================
+  // MANAGEMENT NAVIGATION
+  // ========================================
+
+  openTeamManagement(): void {
+
+    if (
+
+      !this.loading() &&
+
+      !this.busy() &&
+
+      this.canManageUsers() &&
+
+      this.canDelegate()
+
+    ) {
+
+      void this.router.navigate(
+        ['/partner/team-management']
+      );
+
+    }
+
+  }
+
+  openClientManagement(): void {
+
+    if (
+
+      !this.loading() &&
+
+      !this.busy() &&
+
+      this.canManageOrganizations()
+
+    ) {
+
+      void this.router.navigate(
+        ['/partner/client-management']
+      );
+
+    }
+
+  }
+
+
+  // ========================================
   // DISPLAY HELPERS
   // ========================================
 
   engineCountFor(grant: ClientGrant): number {
 
     return grant.engines.filter(
-
-      e => e.actions.includes('view')
-
+      engine => engine.actions.includes('view')
     ).length;
 
   }
@@ -1019,11 +1406,8 @@ export class PartnerUserDashboard {
       .split('_')
 
       .map(word =>
-
         word.charAt(0).toUpperCase() +
-
         word.slice(1)
-
       )
 
       .join(' ');
@@ -1033,107 +1417,8 @@ export class PartnerUserDashboard {
   roleName(id: string): string {
 
     return this.workspace()?.roles.find(
-
-      r => r.id === id
-
+      role => role.id === id
     )?.name ?? 'Custom role';
-
-  }
-
-
-  // ========================================
-  // SELECT CUSTOMER ORGANIZATION
-  // ========================================
-
-  async selectClient(id: string) {
-
-    if (
-
-      this.loading() ||
-
-      this.busy()
-
-    ) {
-
-      return;
-
-    }
-
-    if (!this.clients().some(c =>
-
-      c.organization.id === id &&
-
-      c.organization.status === 'Active'
-
-    )) {
-
-      return;
-
-    }
-
-    if (id === this.activeClientId()) {
-
-      return;
-
-    }
-
-    this.notice.set('');
-
-    this.error.set('');
-
-
-    // PREVIEW CLIENT SELECTION
-
-    if (this.preview) {
-
-      this.activeClientId.set(id);
-
-      return;
-
-    }
-
-
-    // LIVE CLIENT SELECTION
-
-    this.busy.set(true);
-
-    this.engineAccess.set({});
-
-    try {
-
-      await this.auth.selectPartnerClient(id);
-
-      this.accessService.invalidateAccess();
-
-
-      // Reload effective permissions for
-      // the selected customer organization.
-
-      await this.load();
-
-    } catch (e) {
-
-      this.activeClientId.set('');
-
-      this.engineAccess.set({});
-
-      this.error.set(
-
-        this.auth.getErrorMessage(
-
-          e,
-
-          'Unable to select the client.'
-
-        )
-
-      );
-
-    } finally {
-
-      this.busy.set(false);
-
-    }
 
   }
 
@@ -1142,7 +1427,7 @@ export class PartnerUserDashboard {
   // OPEN ASSIGNED ENGINE
   // ========================================
 
-  openEngine(code: string) {
+  openEngine(code: string): void {
 
     if (
 
@@ -1161,7 +1446,8 @@ export class PartnerUserDashboard {
     const engine =
       this.selectedEngines().find(
 
-        e => e.code === code && e.canOpen
+        item => item.code === code &&
+          item.canOpen
 
       );
 
@@ -1172,7 +1458,9 @@ export class PartnerUserDashboard {
     }
 
 
+    // ======================================
     // FRONTEND PREVIEW
+    // ======================================
 
     if (this.preview) {
 
@@ -1195,20 +1483,23 @@ export class PartnerUserDashboard {
     }
 
 
-    // VALIDATE ACTIVE CLIENT
+    // ======================================
+    // VALIDATE CURRENT CLIENT ACCESS
+    // ======================================
 
     if (
 
-      this.auth.currentOrganization()?.id !==
+      !this.validWorkspace() ||
 
-      this.activeClientId()
+      !this.engineAccessReady() ||
+
+      this.auth.currentOrganization()?.id !==
+        this.activeClientId()
 
     ) {
 
       this.error.set(
-
         'Select the client again before opening this engine.'
-
       );
 
       return;
@@ -1216,7 +1507,8 @@ export class PartnerUserDashboard {
     }
 
 
-    // OPEN EXISTING ENGINE COMPONENT
+    // Direct navigation. No forced session
+    // or permission request from this component.
 
     void this.router.navigateByUrl(
       engine.route
@@ -1229,13 +1521,15 @@ export class PartnerUserDashboard {
   // LOGOUT
   // ========================================
 
-  async logout() {
+  async logout(): Promise<void> {
 
     if (
 
       this.preview ||
 
-      this.busy()
+      this.busy() ||
+
+      this.loading()
 
     ) {
 
@@ -1245,34 +1539,36 @@ export class PartnerUserDashboard {
 
     this.busy.set(true);
 
+    this.error.set('');
+
     try {
 
       await this.auth.logout();
 
       this.accessService.invalidateAccess();
 
-      this.workspace.set(null);
+      this.clearWorkspace();
 
-      this.organizations.set([]);
+      this.search.set('');
 
-      this.engineAccess.set({});
-
-      this.activeClientId.set('');
+      this.notice.set('');
 
       await this.router.navigate(
-        ['/admin/login']
+        ['/admin/login'],
+        { replaceUrl: true }
       );
 
     } catch (e) {
 
+      this.clearWorkspace();
+
+      this.accessService.invalidateAccess();
+
       this.error.set(
 
         this.auth.getErrorMessage(
-
           e,
-
           'Unable to sign out.'
-
         )
 
       );
