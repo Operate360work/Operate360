@@ -757,6 +757,9 @@ export type SetValidationAction = {
 
     value: ValidationValueMap[K] | null;
 
+    // Optional custom message for the effective conditional validation.
+    message?: string;
+
   };
 
 }[ValidationKey];

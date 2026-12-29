@@ -1,0 +1,42 @@
+# Operate360 — frontend integration handoff
+
+This `src` tree is based on the original `src.zip` supplied on December 29, 2026. Keep the existing project-level package.json, angular.json, TypeScript configuration, proxy configuration and node_modules. Back up or commit your current source before replacing it. This is a frontend integration candidate, not a verified production release.
+
+## What was added
+
+- View Builder dashboard, designer and end-client preview (Table, Kanban, Calendar). The designer includes column selection, reorder, labels, width, format, search/filter/sort settings, pagination, conditional highlighting, form action bindings, JSON and CSV, drafts, publish, archive/restore and duplicate.
+- `Create form` from a published model in the Data Model dashboard. In the Form Builder choose **Data model / Import fields**, then **Generate from model** (replaces the current fields/groups/rules only after confirmation), or **Connect existing form / refresh version** (matches compatible keys, leaves others unresolved). Generated controls preserve stable field mappings and model version references. The form's original editor, rules, layout and existing API saves remain in place.
+- Unbound or incompatible persistent fields, duplicate mappings, archived/missing models, missing required mappings and invalid view/form references are flagged. Mark temporary fields explicitly; layout nodes do not persist data. Draft saves can retain unresolved bindings, but bound form preview/publication and view publication are checked. Existing standalone forms continue to work. Published model versions are pinned; view form actions include the published form version. Rebind actions if the active published form version changes.
+- Embedded Rule Builder remains in Form Builder. Conditional `setValidation` supports an optional custom message that resets along with effective validation each rule pass. No existing endpoint or HTTP method changed. This new optional `message` property is included in form JSON **only for newly configured custom rule messages**; confirm backend schema acceptance before relying on persistence of this enhancement. Existing static custom error messages and block-submission messages remain unchanged.
+
+## How to test
+
+1. Run the project with its existing Angular dependencies and backend (`npm run build` or `ng build`, then the project's usual dev-server command). No new npm packages are required by the added code.
+2. Sign in as a partner with both `form_builder:view` and `data_model_designer:view` on an active client. The dashboard now has a View Builder · Preview tile; the Forms and Data Models dashboards also link to it. This is a local-only preview permission gate, not a new backend engine grant.
+3. Open Work Items (demo) table, board, and calendar. There are exactly two seeded mock records shared between all three. Try adding or editing, moving cards, changing the date, and checking another view. To test a view on a real published model, select that model and create a record with a bound form; it starts with no sample data.
+4. In the real Data Model Engine create/publish a model. Click Create form, generate its fields, and save. Add a persistent field manually and check that Validate identifies it. Bind it to a compatible published field, mark it temporary, remove it, or publish an updated model and reconnect. Use the existing Form Dashboard Publish operation. Model/form definitions are saved through the existing backend APIs.
+5. Open View Builder, create a view against the published model, then select the locally bound published form in the Form & action bindings tab. Publish locally and preview. Test add/edit/details; changes are mock records only. Real server form definition changes are real; View Builder record operations are not. Reloading the page resets the in-memory views and records; local form-binding metadata remains.
+6. In embedded Rule Builder, add a conditional validation, choose a validation and value, add a custom error message, and test invalid/valid cases in preview.
+7. Switch selected clients and test again. This verifies frontend isolation only. Test actual authorization and database isolation separately when real record APIs exist.
+
+## Backend integration markers
+
+Search the source for `TODO(BACKEND-INTEGRATION)`.
+
+| File | Temporary part / replacement |
+| --- | --- |
+| `app/core/services/view-preview-repository.service.ts` | Replace the in-memory repository, `DEMO_MODEL`, `DEMO_FORM_ID`, two sample rows and generated demo views with actual view-definition and record APIs. Do not copy mock records to production. Keep the view schema, designer and validation logic. Implement server authorization, transactions, uniqueness, relationships, pagination/filtering, audit logs and real versioning. |
+| `app/core/services/engine-binding.service.ts` | Replace `localStorage` sidecar `read`/`write` methods with atomic, server-owned, versioned binding metadata. Retain mapping helpers and compatibility validation; enforce independently on the backend. Binding metadata currently belongs to the browser/user/client/form ID/version; it does not travel to a different browser or colleague. No existing form payload has been extended for binding metadata. |
+| `app/features/partners/engines/form-builder/form-builder.ts` | Replace the local binding write after the existing form save with the agreed backend persistence mechanism. Preserve existing FormRepositoryService endpoints. |
+| `app/features/partners/engines/form-builder-dashboard/form-builder-dashboard.ts` | Replace the local binding snapshot written after publication with atomic server-side publication/validation. Local validation cannot enforce publication from another device. |
+| `app/core/guards/view-preview.guard.ts` and `app.routes.ts` | Once backend registers `view_builder`, use the existing engineAccessGuard with real view_builder permissions, and extend client header handling for the new endpoints only. Currently both existing model and form view grants are required for the mock studio. No new permissions are sent to backend. |
+| Partner dashboards and Forms / Data Models dashboard preview links | Remove preview shortcuts and add normal catalog entry only once real backend engine grants exist. Do not weaken partner/client guards. |
+| `app/features/partners/engines/view-builder-engine/view-builder-studio.ts` | Remove the demo-form fallback and mock-only banner; inject the real repository and use server-confirmed record mutations. Published form actions already reference form versions. |
+
+## Known limitations and verification
+
+- The original API service, form repository, data-model service, authentication service, engine access service and existing guards are byte-for-byte unchanged. No new HTTP endpoint has been called by the new view/record mock repository. The new integration uses the existing GET/list/version and form save/publish routes.
+- Real model and form data are loaded from existing services. View definitions and business records are in-memory per user/partner/client, not backend persisted. Form binding metadata is localStorage scoped. This is intentionally temporary; it is not shared authorization or data integrity enforcement.
+- Bound forms currently support scalar fields and layout nodes. Multi-entity/repeating-group persistence, foreign-key lookup widgets, relation validation and full dependency impact/migration tooling require the future record backend. Existing standalone Form Builder grouping is preserved. The standalone Rule Engine was not added yet.
+- The approved prototype's major interactions have been ported into Angular; exact pixel parity and full browser integration are not verified. Calendar is month view; Kanban grouping uses text fields; real models require actual bound forms. View details use the selected form's bound fields in a read-only summary. Publishing and record CRUD in the View Builder are simulated.
+- The archive contains only `src`. Angular project configuration/dependencies were not supplied and the package registry was inaccessible. A full `ng build` / template compilation / browser end-to-end test could not run here. TypeScript syntax was checked across source; nine isolated logic checks passed using the actual services with lightweight Angular dependency shims. Added unit tests can be run in your actual project with its Angular test runner. Run the full build and smoke tests before merging.

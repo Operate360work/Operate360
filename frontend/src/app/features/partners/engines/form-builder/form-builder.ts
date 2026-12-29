@@ -1,3 +1,5 @@
+import { EngineBindingService, FormBinding, formFields, modelFields, publishedVersion, compatible } from '../../../../core/services/engine-binding.service';
+import { DataModelService } from '../../../../core/services/data-models.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EngineAccessService } from '../../../../core/services/engine-access.service';
@@ -80,6 +82,7 @@ interface BuilderMessage {
 
 interface BuilderSnapshot {
   schema: FormSchema;
+  binding: FormBinding | null;
   path: CanvasContainerRef[];
   selectedNodeId: string | null;
 }
@@ -118,29 +121,89 @@ type ReferenceVisitor = (
   }
 })
 export class FormBuilder {
-  readonly clientOrganization = inject(AuthService).currentOrganization;
+  private readonly bindingAuth = inject(AuthService);
+  readonly clientOrganization = this.bindingAuth.currentOrganization;
   private localRoute=inject(ActivatedRoute);
   private localRouter=inject(Router);
   private localAccess=inject(EngineAccessService);
   private localRepo=inject(FormRepositoryService);
   private localId='';
+  private readonly bindingService = inject(EngineBindingService);
+  private readonly dataModels = inject(DataModelService);
+  readonly binding = signal<FormBinding | null>(null);
+  readonly bindingOpen = signal(false);
+  readonly bindingLoading = signal(false);
+  readonly bindingError = signal('');
+  readonly chosenModel = signal('');
+  readonly models = computed(() => this.dataModels.models().filter(m => !m.archived && m.versions.length));
+  readonly boundVersion = computed(() => publishedVersion(this.models().find(m => m.id === this.binding()?.modelId), this.binding()?.modelVersion));
+  readonly availableModelFields = computed(() => { const v=this.boundVersion(); return v ? modelFields(v) : []; });
+  readonly rootFormFields = computed(() => formFields(this.schema().nodes));
+  readonly bindingErrors = computed(() => this.bindingService.validate(this.schema(), this.binding(), this.models()));
+  readonly canUseModels = computed(() => this.localAccess.hasPermission('data_model_designer','view'));
+  async openBindings() {
+    if (!this.canUseModels()) { this.message.set({type:'error',text:'Data Model view permission is required.'}); return; }
+    this.bindingOpen.set(true); this.bindingLoading.set(true); this.bindingError.set('');
+    try { await this.dataModels.load(true); this.chosenModel.set(this.binding()?.modelId || this.localRoute.snapshot.queryParamMap.get('modelId') || this.models()[0]?.id || ''); }
+    catch(error) { this.bindingError.set(this.dataModels.errorMessage(error)); }
+    finally { this.bindingLoading.set(false); }
+  }
+  bindModel(generate: boolean) {
+    if (this.editingLocked() || this.savingDraft() || this.bindingLoading()) return;
+    const model=this.models().find(m=>m.id===this.chosenModel()); const version=publishedVersion(model);
+    if (!model || !version) return;
+    if (generate && this.schema().nodes.length && !confirm('Replace the current form fields, groups and rules with the model fields?')) return;
+    if (generate) {
+      const base=this.formEngine.cloneSchema(this.schema()); base.nodes=[]; base.rules=[]; base.groupTemplates={};
+      if(base.metadata.code==='untitled_form' && base.metadata.name==='Untitled Form') {
+        base.metadata.name=version.schema.name+' Form';
+        base.metadata.code=version.schema.key+'_form';
+      }
+      const next=this.bindingService.generate(base,version,model.id);
+      try { this.assertDesignStructure(next.schema); } catch(error) { this.handleError(error); return; }
+      this.commitSchema(next.schema,null); this.binding.set(next.binding);
+      this.canvasPath.set([ROOT_CANVAS]);
+    } else {
+      const fields: Record<string,string|null>={};
+      for(const field of this.rootFormFields()) { const match=modelFields(version).find(f=>f.key===field.key&&compatible(field,f)); if(match) fields[field.id]=match.id; }
+      this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY)); this.redoHistory.set([]);
+      this.binding.set({modelId:model.id,modelVersion:version.version,fields});
+    }
+  }
+  fieldMapping(id:string):string { const b=this.binding(); return b&&Object.hasOwn(b.fields,id) ? b.fields[id] ?? '__temporary__' : ''; }
+  compatibleFields(field: import('../../../../core/models/dynamic-form-schema.model').FormField) { return this.availableModelFields().filter(f=>compatible(field,f)); }
+  mapField(id:string,value:string) {
+    if(this.editingLocked()||this.savingDraft()||!this.binding()) return;
+    this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY)); this.redoHistory.set([]);
+    this.binding.update(b=>{if(!b)return b; const fields={...b.fields}; if(!value) delete fields[id]; else fields[id]=value==='__temporary__'?null:value; return {...b,fields};});
+  }
+  unlinkModel() { if(!this.binding()||!confirm('Disconnect the model? This form will become a standalone form.')) return; this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY));this.redoHistory.set([]);this.binding.set(null); }
+
   readonly localReady=signal(false);
   readonly savingDraft=signal(false);
   async ngOnInit(){
     try {
       this.localId=this.localRoute.snapshot.paramMap.get('id') || '';
-      if(this.localId){const record=await this.localRepo.get(this.localId); if(record.isArchived){this.message.set({type:'error',text:'Restore this archived form before editing.'}); return;} this.assertDesignStructure(record.schema); this.schema.set(record.schema);}
+      if(this.localId){const record=await this.localRepo.get(this.localId); if(record.isArchived){this.message.set({type:'error',text:'Restore this archived form before editing.'}); return;} this.assertDesignStructure(record.schema); this.schema.set(record.schema); this.binding.set(this.bindingService.read(this.localId));}
       this.localReady.set(true);
+      if(this.binding() || this.localRoute.snapshot.queryParamMap.has('modelId')) await this.openBindings();
     } catch {this.message.set({type:'error',text:'Unable to open form.'});}
   }
   async saveLocalDraft(){
     if(!this.localReady() || this.savingDraft()) return;
     this.savingDraft.set(true);
     try {
-      this.assertDesignStructure(this.schema());
-      const record=await this.localRepo.save(this.localId,this.schema());
+      const session=this.bindingAuth.session();
+      const schema=this.formEngine.cloneSchema(this.schema());
+      const binding=structuredClone(this.binding());
+      this.assertDesignStructure(schema);
+      const record=await this.localRepo.save(this.localId,schema);
+      if(this.bindingAuth.session()!==session) throw new Error('Client changed while saving. Reopen the form.');
       this.localId=record.id;
-      this.message.set({type:'success',text:'Form saved to server.'});
+      // TODO(BACKEND-INTEGRATION): persist bindings atomically with the form once supported.
+      try { this.bindingService.write(record.id,binding); }
+      catch { this.message.set({type:'error',text:'Form saved on the server, but local binding storage failed. Do not publish until bindings can be saved.'}); return; }
+      this.message.set({type:'success',text:binding?'Form saved to server. Model bindings are stored locally for this frontend preview.':'Form saved to server.'});
     } catch (error) {this.message.set({type:'error',text:this.localRepo.errorMessage(error, 'Unable to save form. Check permissions and form metadata.')});}
     finally {this.savingDraft.set(false);}
   }
@@ -587,6 +650,7 @@ export class FormBuilder {
       schema: this.formEngine.cloneSchema(
         this.schema()
       ),
+      binding: structuredClone(this.binding()),
       path: structuredClone(
         this.canvasPath()
       ),
@@ -736,6 +800,7 @@ export class FormBuilder {
   ): void {
 
     this.schema.set(snapshot.schema);
+    this.binding.set(snapshot.binding);
 
     this.canvasPath.set(snapshot.path);
 
@@ -2281,9 +2346,7 @@ export class FormBuilder {
 
       this.assertDesignStructure(schema);
 
-      const errors = this.formEngine.validateSchema(
-        schema
-      );
+      const errors = [...this.formEngine.validateSchema(schema), ...this.bindingErrors()];
 
       if (errors.length > 0) {
 

@@ -10,13 +10,42 @@ import { ApiService } from '../services/api.service';
 
 
 // ==========================================
+// SHARED PARTNER SESSION VALIDATION
+// ==========================================
+
+async function getPartnerSession(auth: AuthService) {
+
+  // Reuse the centralized session signal.
+  let session = await auth.getSession();
+
+  // Only revalidate if an independent partner
+  // session is missing its required role.
+  //
+  // Normal navigation does not enter this block.
+
+  if (
+    session.authenticated &&
+    session.scope === 'partner' &&
+    session.partnerId &&
+    !session.partnerRole
+  ) {
+
+    session = await auth.refreshSession();
+
+  }
+
+  return session;
+
+}
+
+
+// ==========================================
 // PLATFORM ADMIN GUARD
 // ==========================================
 
 export const adminGuard: CanActivateFn = async () => {
 
   const auth = inject(AuthService);
-
   const router = inject(Router);
 
   try {
@@ -56,7 +85,6 @@ export const organizationGuard: CanActivateFn =
   async () => {
 
     const auth = inject(AuthService);
-
     const router = inject(Router);
 
     try {
@@ -87,92 +115,467 @@ export const organizationGuard: CanActivateFn =
 
   };
 
-// Restore an existing server session before showing a login page.
-// A remembered Django cookie survives browser restart; no credentials
-// or authentication tokens need to be stored in localStorage.
-export const loginSessionGuard: CanActivateFn = async (route) => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  const adminLogin = route.data['adminLogin'] === true;
 
-  try {
-    const session = await auth.getSession();
+// ==========================================
+// LOGIN SESSION GUARD
+// ==========================================
 
-    if (session.authenticated) {
-      if (session.scope === 'platform' && session.user?.isPlatformAdmin) {
-        return router.createUrlTree(['/admin/dashboard']);
-      }
+export const loginSessionGuard: CanActivateFn =
+  async route => {
 
-      if (!adminLogin && session.scope === 'organization' &&
-          session.organization?.status === 'Active') {
-        return router.createUrlTree(['/workspace/dashboard']);
-      }
-    }
-  } catch {
-    // Expired or unavailable session: allow normal sign-in.
-  }
+    const auth = inject(AuthService);
+    const router = inject(Router);
 
-  return true;
-};
+    const adminLogin =
+      route.data['adminLogin'] === true;
 
-export const partnerGuard: CanActivateFn = async () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  try {
-    const session = await auth.getSession();
-    if (session.authenticated && session.scope === 'partner' &&
-        (!!session.partnerId || session.organization?.status === 'Active')) return true;
-  } catch { /* Reject unavailable sessions. */ }
-  return router.createUrlTree(['/admin/login']);
-};
+    try {
 
+      const session = await auth.getSession();
 
-/** The API decides the role; old membership-based sessions keep their original route. */
-export const partnerAdminGuard: CanActivateFn = async () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  try {
-    const session = await auth.refreshSession();
-    if (session.authenticated && session.scope === 'partner') {
-      if (session.partnerRole === 'partner-user') return router.createUrlTree(['/partner/user-dashboard']);
-      if (session.partnerRole === 'partner-admin' || (!session.partnerId && session.organization?.status === 'Active')) return true;
-    }
-  } catch {}
-  return router.createUrlTree(['/admin/login']);
-};
+      if (session.authenticated) {
 
-export const partnerUserGuard: CanActivateFn = async () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  try {
-    const session = await auth.refreshSession();
-    if (session.authenticated && session.scope === 'partner') {
-      if (session.partnerRole === 'partner-user' && session.partnerId) return true;
-      return router.createUrlTree(['/partner/dashboard']);
-    }
-  } catch {}
-  return router.createUrlTree(['/admin/login']);
-};
+        // Platform administrator
 
-/** Delegated users may reuse the existing management component, not the owner dashboard route. */
-export const partnerManagementGuard: CanActivateFn = async route => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  const api = inject(ApiService);
-  try {
-    const session = await auth.refreshSession();
-    if (session.authenticated && session.scope === 'partner' && session.partnerId) {
-      if (session.partnerRole === 'partner-admin') return router.createUrlTree(['/partner/dashboard']);
-      if (session.partnerRole === 'partner-user') {
-        const context = await api.get<{partnerId: string; actorId: string; capabilities: string[]}>('/partner/team/workspace/');
-        if (context.partnerId === session.partnerId && context.actorId === session.user?.id) {
-          const team = route.data['section'] === 'team';
-          if (team ? context.capabilities.includes('manage_users') && context.capabilities.includes('delegate_permissions')
-                   : context.capabilities.includes('manage_organizations')) return true;
+        if (
+
+          session.scope === 'platform' &&
+
+          session.user?.isPlatformAdmin
+
+        ) {
+
+          return router.createUrlTree([
+            '/admin/dashboard'
+          ]);
+
         }
-        return router.createUrlTree(['/partner/user-dashboard']);
+
+
+        // Organization user
+
+        if (
+
+          !adminLogin &&
+
+          session.scope === 'organization' &&
+
+          session.organization?.status === 'Active'
+
+        ) {
+
+          return router.createUrlTree([
+            '/workspace/dashboard'
+          ]);
+
+        }
+
       }
+
+    } catch {
+
+      // Allow normal sign-in if the session
+      // is expired or unavailable.
+
     }
-  } catch {}
-  return router.createUrlTree(['/admin/login']);
-};
+
+    return true;
+
+  };
+
+
+// ==========================================
+// GENERAL PARTNER GUARD
+// ==========================================
+
+export const partnerGuard: CanActivateFn =
+  async () => {
+
+    const auth = inject(AuthService);
+    const router = inject(Router);
+
+    try {
+
+      // Reuse existing centralized session.
+
+      const session = await auth.getSession();
+
+      if (
+
+        session.authenticated &&
+
+        session.scope === 'partner' &&
+
+        (
+
+          !!session.partnerId ||
+
+          session.organization?.status === 'Active'
+
+        )
+
+      ) {
+
+        return true;
+
+      }
+
+    } catch {
+
+      // Reject unavailable sessions.
+
+    }
+
+    return router.createUrlTree(['/admin/login']);
+
+  };
+
+
+// ==========================================
+// PARTNER ADMIN GUARD
+// ==========================================
+
+export const partnerAdminGuard: CanActivateFn =
+  async () => {
+
+    const auth = inject(AuthService);
+    const router = inject(Router);
+
+    try {
+
+      // Reuse the session instead of forcing
+      // another session API request.
+
+      const session = await getPartnerSession(auth);
+
+      if (
+
+        !session.authenticated ||
+
+        session.scope !== 'partner'
+
+      ) {
+
+        return router.createUrlTree([
+          '/admin/login'
+        ]);
+
+      }
+
+
+      // Partner employee must use the
+      // dedicated Partner User Dashboard.
+
+      if (session.partnerRole === 'partner-user') {
+
+        if (session.partnerId) {
+
+          return router.createUrlTree([
+            '/partner/user-dashboard'
+          ]);
+
+        }
+
+        return router.createUrlTree([
+          '/admin/login'
+        ]);
+
+      }
+
+
+      // Independent partner administrator.
+
+      if (session.partnerRole === 'partner-admin') {
+
+        return true;
+
+      }
+
+
+      // Maintain legacy organization-based
+      // partner session compatibility.
+
+      if (
+
+        !session.partnerId &&
+
+        session.organization?.status === 'Active'
+
+      ) {
+
+        return true;
+
+      }
+
+    } catch {
+
+      // Reject invalid authentication context.
+
+    }
+
+    return router.createUrlTree(['/admin/login']);
+
+  };
+
+
+// ==========================================
+// PARTNER USER GUARD
+// ==========================================
+
+export const partnerUserGuard: CanActivateFn =
+  async () => {
+
+    const auth = inject(AuthService);
+    const router = inject(Router);
+
+    try {
+
+      const session = await getPartnerSession(auth);
+
+      if (
+
+        !session.authenticated ||
+
+        session.scope !== 'partner'
+
+      ) {
+
+        return router.createUrlTree([
+          '/admin/login'
+        ]);
+
+      }
+
+
+      // Authorized partner employee.
+
+      if (
+
+        session.partnerRole === 'partner-user' &&
+
+        !!session.partnerId
+
+      ) {
+
+        return true;
+
+      }
+
+
+      // Partner administrator must use
+      // the administrator dashboard.
+
+      if (
+
+        session.partnerRole === 'partner-admin' ||
+
+        (
+
+          session.partnerRole !== 'partner-user' &&
+
+          !session.partnerId &&
+
+          session.organization?.status === 'Active'
+
+        )
+
+      ) {
+
+        return router.createUrlTree([
+          '/partner/dashboard'
+        ]);
+
+      }
+
+    } catch {
+
+      // Reject invalid authentication context.
+
+    }
+
+    return router.createUrlTree(['/admin/login']);
+
+  };
+
+
+// ==========================================
+// PARTNER MANAGEMENT GUARD MODELS
+// ==========================================
+
+interface PartnerManagementContext {
+
+  partnerId: string;
+
+  actorId: string;
+
+  capabilities: string[];
+
+}
+
+
+// ==========================================
+// PARTNER MANAGEMENT GUARD
+// ==========================================
+
+export const partnerManagementGuard: CanActivateFn =
+  async route => {
+
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    const api = inject(ApiService);
+
+    try {
+
+      // Reuse the centralized authentication session.
+
+      const session = await getPartnerSession(auth);
+
+      if (
+
+        !session.authenticated ||
+
+        session.scope !== 'partner' ||
+
+        !session.partnerId
+
+      ) {
+
+        return router.createUrlTree([
+          '/admin/login'
+        ]);
+
+      }
+
+
+      // Partner owners manage everything
+      // from their own dashboard.
+
+      if (session.partnerRole === 'partner-admin') {
+
+        return router.createUrlTree([
+          '/partner/dashboard'
+        ]);
+
+      }
+
+
+      // Only independent partner employees
+      // can access delegated management pages.
+
+      if (
+
+        session.partnerRole !== 'partner-user' ||
+
+        !session.user?.id
+
+      ) {
+
+        return router.createUrlTree([
+          '/admin/login'
+        ]);
+
+      }
+
+
+      // ======================================
+      // VERIFY DELEGATED MANAGEMENT PERMISSIONS
+      // ======================================
+
+      const context =
+        await api.get<PartnerManagementContext>(
+          '/partner/team/workspace/'
+        );
+
+
+      // Reject outdated responses if authentication
+      // changed during the permission request.
+
+      if (auth.session() !== session) {
+
+        return false;
+
+      }
+
+
+      // Verify that the workspace belongs to
+      // the currently authenticated partner user.
+
+      if (
+
+        context.partnerId !== session.partnerId ||
+
+        context.actorId !== session.user.id
+
+      ) {
+
+        return router.createUrlTree([
+          '/partner/user-dashboard'
+        ]);
+
+      }
+
+
+      // ======================================
+      // TEAM MANAGEMENT PERMISSIONS
+      // ======================================
+
+      const section = route.data['section'];
+
+      if (section === 'team') {
+
+        if (
+
+          context.capabilities.includes(
+            'manage_users'
+          ) &&
+
+          context.capabilities.includes(
+            'delegate_permissions'
+          )
+
+        ) {
+
+          return true;
+
+        }
+
+      }
+
+
+      // ======================================
+      // CLIENT MANAGEMENT PERMISSIONS
+      // ======================================
+
+      if (section === 'organizations') {
+
+        if (
+
+          context.capabilities.includes(
+            'manage_organizations'
+          )
+
+        ) {
+
+          return true;
+
+        }
+
+      }
+
+
+      // User does not possess the required
+      // management permissions.
+
+      return router.createUrlTree([
+        '/partner/user-dashboard'
+      ]);
+
+    } catch {
+
+      // Reject failed authorization requests.
+
+    }
+
+    return router.createUrlTree(['/admin/login']);
+
+  };

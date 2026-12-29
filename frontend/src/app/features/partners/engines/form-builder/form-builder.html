@@ -553,6 +553,37 @@
 
     </div>
 
+    <!-- Frontend-only model binding panel; existing form repository requests are unchanged. -->
+    @if (mode() === 'design' && (canUseModels() || binding())) {
+      <div class="border-t border-slate-200 bg-blue-50 px-4 py-2 flex flex-wrap items-center gap-3 text-xs">
+        <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white disabled:opacity-50" [disabled]="!localReady() || editingLocked() || savingDraft()" (click)="bindingOpen() ? bindingOpen.set(false) : openBindings()">{{ bindingOpen() ? 'Hide model bindings' : 'Data model / Import fields' }}</button>
+        <span class="text-slate-700">{{ boundVersion()?.schema?.name || 'Standalone form' }} @if (binding()) { · Version {{ binding()?.modelVersion }} · {{ bindingErrors().length }} binding issue(s) }</span>
+        <span class="text-slate-500">Bindings stored locally until backend integration.</span>
+      </div>
+    }
+    @if (bindingOpen() && mode() === 'design') {
+      <section class="max-h-[35vh] overflow-auto border-t border-slate-200 bg-white p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-end gap-2">
+          <label class="min-w-60 flex-1">Published model<select #modelSelect class="mt-1 block w-full rounded-lg border border-slate-300 p-2" [value]="chosenModel()" (change)="chosenModel.set(modelSelect.value)"><option value="">Select model</option>@for (m of models(); track m.id) {<option [value]="m.id">{{m.name}} · V{{m.versions.at(-1)?.version}}</option>}</select></label>
+          <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-white disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(true)">Generate from model</button>
+          <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(false)">Connect existing form / refresh version</button>
+          @if (binding()) {<button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-red-600" [disabled]="editingLocked() || savingDraft()" (click)="unlinkModel()">Disconnect</button>}
+        </div>
+        @if (bindingLoading()) {<p>Loading published models…</p>}
+        @if (bindingError()) {<p class="text-red-600">{{bindingError()}}</p>}
+        @if (binding()) {
+          <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            @for (f of rootFormFields(); track f.id) {
+              <label class="rounded-lg border border-slate-200 p-2"><span class="font-semibold">{{f.label}} <span class="font-normal text-slate-500">({{f.type}})</span></span>
+                <select #mapping class="mt-1 block w-full rounded-md border border-slate-300 p-2" [disabled]="editingLocked() || savingDraft()" [value]="fieldMapping(f.id)" (change)="mapField(f.id,mapping.value)"><option value="">Unbound — resolve before publish</option><option value="__temporary__">Temporary / not stored</option>@for (mf of compatibleFields(f); track mf.id) {<option [value]="mf.id">{{mf.label || mf.key}} · {{mf.type}}</option>}</select>
+              </label>
+            }
+          </div>
+          @if (bindingErrors().length) {<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700"><strong>Resolve before preview or publish</strong>@for (e of bindingErrors(); track $index) {<p>{{e}}</p>}<p class="mt-1">For new persistent fields, update and publish the data model, then reconnect and map the field.</p></div>}
+          @else {<p class="font-semibold text-emerald-700">All field bindings are valid.</p>}
+        }
+      </section>
+    }
   </header>
 
 

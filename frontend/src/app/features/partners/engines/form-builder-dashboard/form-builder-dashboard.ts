@@ -1,3 +1,5 @@
+import { EngineBindingService } from '../../../../core/services/engine-binding.service';
+import { DataModelService } from '../../../../core/services/data-models.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
@@ -9,8 +11,12 @@ type FormAction = 'view' | 'delete' | 'publish' | 'unpublish' | 'archive' | 'res
 
 @Component({selector: 'app-form-builder-dashboard', imports: [RouterLink, DatePipe, JsonPipe], templateUrl: './form-builder-dashboard.html'})
 export class FormBuilderDashboard {
-  readonly clientOrganization = inject(AuthService).currentOrganization;
+  private auth = inject(AuthService);
+  readonly clientOrganization = this.auth.currentOrganization;
   private access = inject(EngineAccessService);
+  private bindings = inject(EngineBindingService);
+  private models = inject(DataModelService);
+  readonly canOpenViewPreview = computed(()=>this.access.hasPermission('form_builder','view') && this.access.hasPermission('data_model_designer','view'));
   private repo = inject(FormRepositoryService);
   readonly forms = signal<FormRecord[]>([]);
   readonly permissions = signal<string[]>([]);
@@ -65,13 +71,29 @@ export class FormBuilderDashboard {
     try {
       switch (this.action()) {
         case 'delete': await this.repo.remove(form.id); break;
-        case 'publish': await this.repo.publish(form.id); break;
+        case 'publish': {
+          const session=this.auth.session();
+          const binding=this.bindings.read(form.id);
+          if(binding) {
+            if(!this.access.hasPermission('data_model_designer','view')) throw new Error('Data Model view permission is required to validate bindings.');
+            await this.models.load(true);
+            const fresh=await this.repo.get(form.id);
+            if(this.auth.session()!==session) throw new Error('Client changed. Reopen the form dashboard.');
+            const errors=this.bindings.validate(fresh.schema,binding,this.models.models());
+            if(errors.length) throw new Error(errors.join('\n'));
+          }
+          const published=await this.repo.publish(form.id);
+          // TODO(BACKEND-INTEGRATION): store versioned binding metadata on the server instead.
+          if(this.auth.session()!==session) throw new Error('Client changed during publication. Reopen the form dashboard.');
+          try { this.bindings.write(form.id,binding,published.version); } catch { throw new Error('Form published on the server, but local binding metadata could not be saved. Refresh and reconnect before using it in a View.'); }
+          break;
+        }
         case 'unpublish': await this.repo.unpublish(form.id); break;
         case 'archive': await this.repo.archive(form.id); break;
         case 'restore': await this.repo.restore(form.id); break;
       }
       this.selected.set(null); await this.load();
-    } catch (error) { this.error.set(this.repo.errorMessage(error, 'Operation failed. Check your permissions.')); }
+    } catch (error) { this.error.set(error instanceof Error && !('status' in error) ? error.message : this.repo.errorMessage(error, 'Operation failed. Check your permissions.')); }
     finally { this.busy.set(false); }
   }
 }
