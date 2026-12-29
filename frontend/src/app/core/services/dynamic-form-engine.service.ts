@@ -58,6 +58,9 @@ export interface DynamicFieldRuntime {
 
   validation: Record<string, unknown>;
 
+  /** Effective rule messages are reset on every evaluation pass. */
+  validationMessages: Record<string, string>;
+
   parentLayoutId: string | null;
 
 }
@@ -2559,6 +2562,7 @@ export class DynamicFormEngineService {
               ...definition.validation
 
             },
+            validationMessages: {...definition.errorMessages} as Record<string,string>,
 
             parentLayoutId
 
@@ -3680,6 +3684,7 @@ export class DynamicFormEngineService {
             ...node.definition.validation
 
           };
+          node.validationMessages = {...node.definition.errorMessages} as Record<string,string>;
 
         }
 
@@ -3854,6 +3859,7 @@ export class DynamicFormEngineService {
         if (action.value === null) {
 
           delete field.validation[action.validation];
+          delete field.validationMessages[action.validation];
 
         } else {
 
@@ -3876,6 +3882,13 @@ export class DynamicFormEngineService {
           field.validation[action.validation] =
 
             this.clone(action.value);
+          if (typeof action.message === 'string' && action.message.trim()) {
+            field.validationMessages[action.validation] = action.message.trim();
+          } else {
+            const original = (field.definition.errorMessages as Record<string,string> | undefined)?.[action.validation];
+            if (original === undefined) delete field.validationMessages[action.validation];
+            else field.validationMessages[action.validation] = original;
+          }
 
         }
 
@@ -4433,15 +4446,14 @@ export class DynamicFormEngineService {
 
     options?: readonly FieldOption[],
 
-    externalData: DynamicFormExternalData = {}
+    externalData: DynamicFormExternalData = {},
+    effectiveMessages?: Record<string,string>
 
   ): ValidationErrors | null {
 
     const errors: ValidationErrors = {};
 
-    const customMessages = field.errorMessages as
-
-      Record<string, string> | undefined;
+    const customMessages = effectiveMessages ?? (field.errorMessages as Record<string,string> | undefined);
 
 
     const addError = (
@@ -5324,7 +5336,8 @@ export class DynamicFormEngineService {
 
             ),
 
-            session.externalData
+            session.externalData,
+            node.validationMessages
 
           );
 

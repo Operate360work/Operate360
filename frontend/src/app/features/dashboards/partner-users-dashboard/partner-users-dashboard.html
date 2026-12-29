@@ -799,6 +799,14 @@
 
                   }
 
+                  @if(canPreviewViews()) {
+                    <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-xl text-blue-600">▦</div>
+                      <h3 class="font-semibold">View Builder <span class="text-xs font-normal text-slate-500">· Preview</span></h3>
+                      <p class="mt-1 text-sm text-slate-500">Design table, Kanban and calendar views using mock records.</p>
+                      <button type="button" (click)="openViewPreview()" [disabled]="busy() || loading()" class="mt-5 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Open engine</button>
+                    </article>
+                  }
                 </div>
 
               }

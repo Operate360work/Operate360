@@ -678,6 +678,12 @@
                     }
 
 
+                    @if (action.kind === 'setValidation') {
+                      <label class="block space-y-1.5">
+                        <span class="block text-xs font-semibold text-slate-700">Custom validation message (optional)</span>
+                        <textarea #validationMessage rows="2" class="w-full rounded-lg border border-slate-300 bg-white p-3 text-xs" placeholder="Explain the validation error…" [value]="action.message" (input)="patchAction(branch.key,index,{message:validationMessage.value})"></textarea>
+                      </label>
+                    }
                     <!-- BLOCK SUBMISSION MESSAGE -->
 
                     @if (action.kind === 'blockSubmission') {

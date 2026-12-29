@@ -1,3 +1,4 @@
+import { viewPreviewGuard } from './core/guards/view-preview.guard';
 
 import { Routes } from '@angular/router';
 
@@ -171,6 +172,14 @@ export const routes: Routes = [
             pathMatch: 'full'
           },
 
+
+          // Local View Builder preview: no new server API or engine grant yet.
+          {
+            path: 'view-builder',
+            canActivate: [viewPreviewGuard],
+            loadComponent: () => import('./features/partners/engines/view-builder-engine/view-builder-studio').then(m => m.ViewBuilderStudio),
+            title: 'View Builder | Operate360'
+          },
 
           // ==================================
           // DYNAMIC FORM BUILDER DASHBOARD

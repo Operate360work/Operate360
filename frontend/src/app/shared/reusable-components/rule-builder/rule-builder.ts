@@ -2802,7 +2802,8 @@ export class RuleBuilder {
 
           validation: key,
 
-          value
+          value,
+          ...(draft.message.trim() && value !== null ? {message:draft.message.trim()} : {})
 
         } as RuleAction;
 
@@ -2919,6 +2920,7 @@ export class RuleBuilder {
         );
 
         draft.validationKey = action.validation;
+        draft.message = action.message ?? '';
 
         draft.value = this.jsonText(
           action.value

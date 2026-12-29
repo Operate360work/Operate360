@@ -1427,6 +1427,14 @@ export class PartnerUserDashboard implements OnInit {
   // OPEN ASSIGNED ENGINE
   // ========================================
 
+  // TODO(BACKEND-INTEGRATION): remove this local preview shortcut after registering view_builder grants.
+  readonly canPreviewViews = computed(() => !this.preview &&
+    this.selectedEngines().some(e=>e.code==='form_builder'&&e.canOpen) &&
+    this.selectedEngines().some(e=>e.code==='data_model_designer'&&e.canOpen));
+  openViewPreview():void {
+    if(this.canPreviewViews() && !this.busy() && !this.loading())
+      void this.router.navigateByUrl('/partner/engines/view-builder');
+  }
   openEngine(code: string): void {
 
     if (
