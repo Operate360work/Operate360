@@ -6,6 +6,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import BuilderForm
+from .bindings import validate_binding
+from apps.access_management.services import engine_context
 from .services import (form_membership, form_schema, form_payload, owned_form,
                        editable, publish, lifecycle_action, version_payload, owner_fields)
 
@@ -24,7 +26,11 @@ class BuilderFormsView(FormAPIView):
     @transaction.atomic
     def post(self, request):
         member = form_membership(request, 'create', lock=True)
-        form = BuilderForm.objects.create(**owner_fields(member), schema=form_schema(request.data))
+        schema = form_schema(request.data)
+        if schema.get("modelBinding") is not None:
+            engine_context(request, "data_model_designer", "view")
+            validate_binding(schema, member.organization_id)
+        form = BuilderForm.objects.create(**owner_fields(member), schema=schema)
         return Response(form_payload(form), status=201)
 
 
@@ -34,9 +40,13 @@ class BuilderFormDetailView(FormAPIView):
 
     @transaction.atomic
     def patch(self, request, form_id):
-        form = owned_form(form_membership(request, 'edit', lock=True), form_id, lock=True)
+        member = form_membership(request, 'edit', lock=True)
+        form = owned_form(member, form_id, lock=True)
         editable(form)
         form.schema = form_schema(request.data)
+        if form.schema.get("modelBinding") is not None:
+            engine_context(request, "data_model_designer", "view")
+            validate_binding(form.schema, member.organization_id)
         form.save(update_fields=['schema', 'updated_at'])
         return Response(form_payload(form))
 
@@ -52,7 +62,12 @@ class BuilderFormDetailView(FormAPIView):
 class BuilderFormPublishView(FormAPIView):
     @transaction.atomic
     def post(self, request, form_id):
-        form = owned_form(form_membership(request, 'publish', lock=True), form_id, lock=True)
+        member = form_membership(request, 'publish', lock=True)
+        form = owned_form(member, form_id, lock=True)
+        form_schema({'schema': form.schema}, publishing=True)
+        if form.schema.get('modelBinding') is not None:
+            engine_context(request, 'data_model_designer', 'view')
+            validate_binding(form.schema, member.organization_id, publishing=True)
         return Response(form_payload(publish(form, request.user)))
 
 
@@ -80,6 +95,9 @@ class BuilderFormVersionDetailView(FormAPIView):
 class BuilderFormValidateView(FormAPIView):
     def post(self, request):
         # View permission alone is sufficient for a non-persisting schema check.
-        form_membership(request, 'view')
-        form_schema(request.data, publishing=True)
+        member = form_membership(request, 'view')
+        schema = form_schema(request.data, publishing=True)
+        if schema.get('modelBinding') is not None:
+            engine_context(request, 'data_model_designer', 'view')
+            validate_binding(schema, member.organization_id, publishing=True)
         return Response({'valid': True})

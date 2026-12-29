@@ -1,6 +1,7 @@
 from django.db import connection
 from ..models import DataModel
 from ..services.validation import TYPES, fail
+from .naming import allocate_name
 
 def q(name):
     return '"'+name.replace('"','""')+'"'
@@ -9,7 +10,10 @@ def table(model):
     return 'business_data.'+q(model.physical_table)
 
 def plan(model):
-    s=model.schema; old=model.published_schema; t=table(model); ops=[]
+    s=model.schema; old=model.published_schema; ops=[]
+    if not old:
+        model.physical_table_name = allocate_name(model)
+    t=table(model)
     if old and (old['key']!=s['key'] or old['strategy']!=s['strategy']): fail('Published key and strategy cannot change.')
     previous={f['id']:f for f in old['fields']} if old else {}
     current={f['id']:f for f in s['fields']}

@@ -16,7 +16,7 @@ export class FormBuilderDashboard {
   private access = inject(EngineAccessService);
   private bindings = inject(EngineBindingService);
   private models = inject(DataModelService);
-  readonly canOpenViewPreview = computed(()=>this.access.hasPermission('form_builder','view') && this.access.hasPermission('data_model_designer','view'));
+  readonly canOpenViewPreview = computed(()=>this.access.hasPermission('view_builder','view'));
   private repo = inject(FormRepositoryService);
   readonly forms = signal<FormRecord[]>([]);
   readonly permissions = signal<string[]>([]);
@@ -73,19 +73,18 @@ export class FormBuilderDashboard {
         case 'delete': await this.repo.remove(form.id); break;
         case 'publish': {
           const session=this.auth.session();
-          const binding=this.bindings.read(form.id);
+          const fresh=await this.repo.get(form.id);
+          if(this.auth.session()!==session) throw new Error('Client changed. Reopen the form dashboard.');
+          const binding=fresh.schema.modelBinding;
+          if(binding===undefined && this.bindings.read(form.id)) throw new Error('Open and save the form to migrate its local model binding, then publish.');
           if(binding) {
             if(!this.access.hasPermission('data_model_designer','view')) throw new Error('Data Model view permission is required to validate bindings.');
             await this.models.load(true);
-            const fresh=await this.repo.get(form.id);
             if(this.auth.session()!==session) throw new Error('Client changed. Reopen the form dashboard.');
             const errors=this.bindings.validate(fresh.schema,binding,this.models.models());
             if(errors.length) throw new Error(errors.join('\n'));
           }
-          const published=await this.repo.publish(form.id);
-          // TODO(BACKEND-INTEGRATION): store versioned binding metadata on the server instead.
-          if(this.auth.session()!==session) throw new Error('Client changed during publication. Reopen the form dashboard.');
-          try { this.bindings.write(form.id,binding,published.version); } catch { throw new Error('Form published on the server, but local binding metadata could not be saved. Refresh and reconnect before using it in a View.'); }
+          await this.repo.publish(form.id);
           break;
         }
         case 'unpublish': await this.repo.unpublish(form.id); break;

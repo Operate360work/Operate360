@@ -29,11 +29,20 @@ export class ApiService {
 
   setEngineClient(clientId: string | null): void { this.engineClient = clientId; }
 
-  private engineOptions(endpoint: string): {headers?: Record<string,string>} {
-    // Capture the selected client at request creation, before async CSRF initialization.
-    if (this.engineClient && /^\/?partner\/(forms|data-models)\//.test(endpoint)) {
-      return {headers: {'X-UBOS-Client': this.engineClient}};
+  private engineOptions(endpoint: string): {
+    headers?: Record<string, string>
+  } {
+    if (
+      this.engineClient &&
+      /^\/?partner\/(forms|data-models|views)\//.test(endpoint)
+    ) {
+      return {
+        headers: {
+          'X-UBOS-Client': this.engineClient
+        }
+      };
     }
+
     return {};
   }
 

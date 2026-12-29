@@ -553,12 +553,12 @@
 
     </div>
 
-    <!-- Frontend-only model binding panel; existing form repository requests are unchanged. -->
+    <!-- Server-persisted model binding panel. -->
     @if (mode() === 'design' && (canUseModels() || binding())) {
       <div class="border-t border-slate-200 bg-blue-50 px-4 py-2 flex flex-wrap items-center gap-3 text-xs">
         <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white disabled:opacity-50" [disabled]="!localReady() || editingLocked() || savingDraft()" (click)="bindingOpen() ? bindingOpen.set(false) : openBindings()">{{ bindingOpen() ? 'Hide model bindings' : 'Data model / Import fields' }}</button>
         <span class="text-slate-700">{{ boundVersion()?.schema?.name || 'Standalone form' }} @if (binding()) { · Version {{ binding()?.modelVersion }} · {{ bindingErrors().length }} binding issue(s) }</span>
-        <span class="text-slate-500">Bindings stored locally until backend integration.</span>
+        <span class="text-slate-500">Bindings are saved with the form and its published versions.</span>
       </div>
     }
     @if (bindingOpen() && mode() === 'design') {

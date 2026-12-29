@@ -22,7 +22,7 @@ export const PERMISSION_GROUPS = [
 ];
 export const ALL_ADMIN_PERMISSIONS = PERMISSION_GROUPS.flatMap(g => g.actions.map(a => g.key + '.' + a));
 const ENGINE_NAMES: Record<string,string> = {
-  data_model_designer:'Data Model Designer', form_builder:'Form Builder', application_builder:'Application Builder',
+  data_model_designer:'Data Model Designer', view_builder:'View Builder', form_builder:'Form Builder', application_builder:'Application Builder',
   dashboard_builder:'Dashboard Builder', report_builder:'Report Builder', workflow_designer:'Workflow Designer',
   rule_engine:'Rule Engine', access_management:'Access Management'
 };

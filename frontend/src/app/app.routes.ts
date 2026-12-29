@@ -1,4 +1,3 @@
-import { viewPreviewGuard } from './core/guards/view-preview.guard';
 
 import { Routes } from '@angular/router';
 
@@ -173,10 +172,11 @@ export const routes: Routes = [
           },
 
 
-          // Local View Builder preview: no new server API or engine grant yet.
+          // Persistent View Builder engine.
           {
             path: 'view-builder',
-            canActivate: [viewPreviewGuard],
+            canActivate: [engineAccessGuard],
+            data: { engine: 'view_builder', permission: 'view' },
             loadComponent: () => import('./features/partners/engines/view-builder-engine/view-builder-studio').then(m => m.ViewBuilderStudio),
             title: 'View Builder | Operate360'
           },

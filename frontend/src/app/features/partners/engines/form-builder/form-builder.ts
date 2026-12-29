@@ -184,7 +184,7 @@ export class FormBuilder {
   async ngOnInit(){
     try {
       this.localId=this.localRoute.snapshot.paramMap.get('id') || '';
-      if(this.localId){const record=await this.localRepo.get(this.localId); if(record.isArchived){this.message.set({type:'error',text:'Restore this archived form before editing.'}); return;} this.assertDesignStructure(record.schema); this.schema.set(record.schema); this.binding.set(this.bindingService.read(this.localId));}
+      if(this.localId){const record=await this.localRepo.get(this.localId); if(record.isArchived){this.message.set({type:'error',text:'Restore this archived form before editing.'}); return;} this.assertDesignStructure(record.schema); this.schema.set(record.schema); this.binding.set(record.schema.modelBinding === undefined ? this.bindingService.read(this.localId) : record.schema.modelBinding);}
       this.localReady.set(true);
       if(this.binding() || this.localRoute.snapshot.queryParamMap.has('modelId')) await this.openBindings();
     } catch {this.message.set({type:'error',text:'Unable to open form.'});}
@@ -197,13 +197,12 @@ export class FormBuilder {
       const schema=this.formEngine.cloneSchema(this.schema());
       const binding=structuredClone(this.binding());
       this.assertDesignStructure(schema);
+      schema.modelBinding=binding;
       const record=await this.localRepo.save(this.localId,schema);
       if(this.bindingAuth.session()!==session) throw new Error('Client changed while saving. Reopen the form.');
       this.localId=record.id;
-      // TODO(BACKEND-INTEGRATION): persist bindings atomically with the form once supported.
-      try { this.bindingService.write(record.id,binding); }
-      catch { this.message.set({type:'error',text:'Form saved on the server, but local binding storage failed. Do not publish until bindings can be saved.'}); return; }
-      this.message.set({type:'success',text:binding?'Form saved to server. Model bindings are stored locally for this frontend preview.':'Form saved to server.'});
+      this.schema.update(current=>({...current,modelBinding:binding}));
+      this.message.set({type:'success',text:binding?'Form and model bindings saved to server.':'Form saved to server.'});
     } catch (error) {this.message.set({type:'error',text:this.localRepo.errorMessage(error, 'Unable to save form. Check permissions and form metadata.')});}
     finally {this.savingDraft.set(false);}
   }
