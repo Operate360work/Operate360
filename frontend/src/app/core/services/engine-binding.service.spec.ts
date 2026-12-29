@@ -3,16 +3,28 @@ import { TestBed } from '@angular/core/testing';
 import { AuthService } from './auth.service';
 import { EngineBindingService } from './engine-binding.service';
 import { DynamicFormEngineService } from './dynamic-form-engine.service';
-import { DEMO_MODEL, DEMO_MODEL_ID, ViewPreviewRepository } from './view-preview-repository.service';
+import { newView, ViewPreviewRepository } from './view-preview-repository.service';
+import { ApiService } from './api.service';
+import { DataModel, ModelField, ModelSchema } from './data-models.service';
+
+const fixtureField:ModelField={id:'name-id',key:'name',label:'Name',type:'text',storage:'jsonb',primaryKey:false,required:true,unique:false,indexed:false,system:false,deprecated:false};
+const modelSchema:ModelSchema={name:'Work Items',key:'work_items',description:'',strategy:'hybrid',fields:[fixtureField],relationships:[]};
+const DEMO_MODEL_ID='test-model';
+const DEMO_MODEL:DataModel={...modelSchema,id:DEMO_MODEL_ID,archived:false,updatedAt:'2026-01-01',versions:[{version:1,publishedAt:'2026-01-01',schema:modelSchema}]};
 
 describe('Operate360 model / form / view integration', () => {
-  const client = signal('client-a');
+  const makeSession=(id:string)=>({authenticated:true,scope:'partner',partnerId:'partner-test',user:{id:'user-test'},organization:{id,status:'Active'}});
+  const session = signal(makeSession('client-a'));
+  let requests:string[];
   let bindings: EngineBindingService;
   let formEngine: DynamicFormEngineService;
   let repository: ViewPreviewRepository;
   beforeEach(() => {
-    client.set('client-a');
-    TestBed.configureTestingModule({providers: [{provide: AuthService, useValue: {session: () => ({authenticated:true,scope:'partner',partnerId:'partner-test',user:{id:'user-test'},organization:{id:client(),status:'Active'}})}}]});
+    session.set(makeSession('client-a'));requests=[];
+    TestBed.configureTestingModule({providers:[ViewPreviewRepository,
+      {provide:AuthService,useValue:{session}},
+      {provide:ApiService,useValue:{get:async (url:string)=>{requests.push(url);return url.includes('/records/')?[{id:'r1',data:{name:'Ada'}}]:[];}}}
+    ]});
     bindings = TestBed.inject(EngineBindingService);
     formEngine = TestBed.inject(DynamicFormEngineService);
     repository = TestBed.inject(ViewPreviewRepository);
@@ -26,19 +38,15 @@ describe('Operate360 model / form / view integration', () => {
     binding.fields[extra.id] = null;
     expect(bindings.validate(schema,binding,[DEMO_MODEL])).toEqual([]);
   });
-  it('shares two dummy records across view types, without sharing clients', () => {
-    repository.ensureDemo(); repository.ensureDemo();
-    expect(repository.views().length).toBe(3);
-    expect(repository.rows(DEMO_MODEL_ID).length).toBe(2);
-    const row = repository.rows(DEMO_MODEL_ID)[0];
-    repository.upsert(DEMO_MODEL_ID,{...row,status:'Done'});
-    expect(repository.rows(DEMO_MODEL_ID)[0].status).toBe('Done');
-    client.set('client-b');
-    expect(repository.rows(DEMO_MODEL_ID).length).toBe(0);
-    repository.ensureDemo();
-    expect(repository.rows(DEMO_MODEL_ID).length).toBe(2);
-    client.set('client-a');
-    expect(repository.rows(DEMO_MODEL_ID)[0].status).toBe('Done');
+  it('loads and flattens database rows, then hides them when the session changes', async () => {
+    const schema=newView(DEMO_MODEL,DEMO_MODEL.versions[0]);
+    await repository.load();
+    expect(requests[0]).toBe('/partner/views/');
+    await repository.loadRows(schema,[fixtureField]);
+    expect(requests[1]).toContain('/partner/data-models/test-model/records/');
+    expect(repository.rows(DEMO_MODEL_ID)).toEqual([{id:'r1',name:'Ada'}]);
+    session.set(makeSession('client-b'));
+    expect(repository.rows(DEMO_MODEL_ID)).toEqual([]);
   });
   it('returns the configured custom validation message and clears it when valid', () => {
     const field = formEngine.createField('number','Age');

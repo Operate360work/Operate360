@@ -858,6 +858,9 @@ export interface GroupTemplate {
 
 export interface FormSchema {
 
+  /** Versioned server-side model binding. Null denotes a standalone form. */
+  modelBinding?: { modelId:string; modelVersion:number; fields:Record<string,string|null> } | null;
+
   schemaVersion: 1;
 
   metadata: {

@@ -33,9 +33,8 @@ export class EngineBindingService {
   private readonly auth = inject(AuthService);
   private readonly engine = inject(DynamicFormEngineService);
 
-  // TODO(BACKEND-INTEGRATION): replace this local-only binding adapter with server-side
-  // versioned binding metadata. Do NOT change existing form API payloads until backend supports it.
-  // No business records or credentials are stored here. Scoped to the authenticated user/client.
+  // Legacy local binding reader retained only for migration on re-save of an old form.
+  // Server schema.modelBinding is authoritative for new forms and publications.
   private storageKey(formId: string, version: number | 'draft'): string {
     const s = this.auth.session();
     if (!s?.authenticated || s.scope !== 'partner' || !s.organization?.id || !s.user?.id) throw new Error('Select an active client.');

@@ -11,3 +11,7 @@ ALLOWED_HOSTS = ['testserver', 'localhost']
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
+
+# Physical business_data tables are PostgreSQL-only. SQLite tests exercise metadata/API
+# permission logic; the record SQL must be tested with a disposable PostgreSQL database.
+MIGRATION_MODULES = {"data_model_engine": None}

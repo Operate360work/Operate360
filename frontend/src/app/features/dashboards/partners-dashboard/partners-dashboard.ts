@@ -3209,14 +3209,6 @@ export class PartnersDashboard {
   // OPEN ENGINE
   // ========================================
 
-  // TODO(BACKEND-INTEGRATION): remove this preview shortcut once view_builder is registered by the server.
-  readonly canPreviewViews = computed(() => this.selected()?.status === 'Active' &&
-    this.tools().some(e=>e.code==='form_builder') && this.tools().some(e=>e.code==='data_model_designer'));
-  openViewPreview() {
-    if(this.canPreviewViews() && !this.busy() && !this.loading() && !this.teamBusy())
-      void this.router.navigateByUrl('/partner/engines/view-builder');
-  }
-
   openEngine(route: string) {
 
     if (

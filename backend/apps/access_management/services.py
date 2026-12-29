@@ -3,9 +3,10 @@ from rest_framework.exceptions import PermissionDenied
 from apps.identity.services import partner_memberships, partner_profile
 from apps.organizations.models import Partner, PartnerOrganization, OrganizationMembership, Organization
 
-ENGINE_CODES = ("form_builder", "application_builder", "dashboard_builder", "report_builder", "workflow_designer", "rule_engine", "data_model_designer", "access_management")
-IMPLEMENTED_ENGINES = ("form_builder", "data_model_designer")
+ENGINE_CODES = ("form_builder", "application_builder", "dashboard_builder", "report_builder", "workflow_designer", "rule_engine", "data_model_designer", "view_builder", "access_management")
+IMPLEMENTED_ENGINES = ("form_builder", "data_model_designer", "view_builder")
 PARTNER_ACTIONS = ("view", "create", "edit", "delete", "archive", "publish")
+VIEW_PERMISSIONS = PARTNER_ACTIONS
 FORM_PERMISSIONS = ("view", "create", "edit", "delete", "export", "publish")
 DATA_MODEL_PERMISSIONS = FORM_PERMISSIONS + ("view_records", "create_records", "edit_records", "delete_records", "import_records", "export_records")
 
@@ -65,6 +66,8 @@ def current_engine_access(request):
         extra = set()
         if code == "form_builder" and "publish" in perms:
             extra.update(("archive", "restore"))
+        if code == "view_builder" and "archive" in perms:
+            extra.add("restore")
         if code == "data_model_designer":
             if "delete" in perms: extra.add("archive")
             if "edit" in perms: extra.add("restore")
@@ -95,6 +98,9 @@ def engine_context(request, engine, action, lock=False):
                 raise PermissionDenied("Customer organization is unavailable.")
         permissions = effective_independent_access(request, partner).get(engine, [])
         required = "archive" if action in ("archive", "restore") else action
+        # Independent partner grants use the existing six generic actions.
+        if engine == "data_model_designer":
+            required = {"view_records":"view", "create_records":"create", "edit_records":"edit", "delete_records":"delete"}.get(action, required)
     else:
         context = partner_membership(request)
         if lock:
@@ -102,7 +108,7 @@ def engine_context(request, engine, action, lock=False):
             context = partner_membership(request)
         permissions = engine_payload(context).get(engine, [])
         if action in ("archive", "restore"):
-            required = "publish" if engine == "form_builder" else ("delete" if action == "archive" else "edit")
+            required = "publish" if engine == "form_builder" else ("archive" if engine == "view_builder" else ("delete" if action == "archive" else "edit"))
         else:
             required = action
     if "view" not in permissions or required not in permissions:

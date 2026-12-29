@@ -32,10 +32,14 @@ def records(model, method, body=None, record_id=None, limit=50, offset=0):
                 if method=='POST' and f['required']: fail(f'{k} is required.')
                 continue
             v=body[k]
+            if v == '' and f['type'] != 'text' and not f['required']:
+                v = None
             if v is None:
                 if f['required']: fail(f'{k} is required.')
             else:
-                serializer=FIELD_TYPES[f['type']](); v=serializer.run_validation(v)
+                serializer = serializers.CharField(allow_blank=not f['required'], trim_whitespace=False) if f['type']=='text' else FIELD_TYPES[f['type']]()
+                if f['type']=='text' and f['required'] and isinstance(v,str) and not v.strip(): fail(f'{k} is required.')
+                v=serializer.run_validation(v)
                 if f['type'] in ('uuid','decimal','date','datetime'): v=str(v)
             (cols if f['storage']=='column' else data)[k]=v
         if method=='POST':
