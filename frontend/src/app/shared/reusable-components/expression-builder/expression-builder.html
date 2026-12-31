@@ -1,0 +1,18 @@
+<div class="min-w-0 space-y-2">
+<div class="break-words rounded-lg bg-slate-100 p-2 font-mono text-xs text-blue-800">{{display(value())}}</div>@if(error()){<p role="alert" class="text-xs text-red-600">{{error()}}</p>}<fieldset [disabled]="disabled()" class="min-w-0 border-0 p-0 disabled:opacity-60"><ng-container *ngTemplateOutlet="editor;context:{e:value(),path:[]}"/>
+</fieldset>
+</div>
+<ng-template #editor let-e="e" let-path="path">
+<div class="min-w-0 space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+<label class="block text-xs font-semibold text-slate-600">Expression type<select #kindInput [value]="e.kind" (change)="kind(path,kindInput.value)" class="mt-1 w-full rounded-md border border-slate-300 bg-white p-2 text-sm"><option value="literal">Fixed value</option><option value="field">Field reference</option><option value="call" [disabled]="path.length>=10">Function / operator</option></select>
+</label>
+@if(e.kind==='literal'){<label class="block text-xs font-semibold text-slate-600">JSON value<input #literalInput [value]="display(e)" (change)="setLiteral(path,literalInput.value)" class="mt-1 w-full rounded-md border border-slate-300 p-2 font-mono text-xs"/><span class="mt-1 block font-normal text-slate-400">Example: 100, "Approved", true, null, [1,2]</span>
+</label>}
+@else if(e.kind==='field'){<label class="block text-xs font-semibold text-slate-600">Source<select #src [value]="e.source" (change)="setSource(path,src.value)" class="mt-1 w-full rounded-md border border-slate-300 bg-white p-2 text-xs">@for(s of choices();track s.id){<option [value]="s.id">{{s.label}}</option>}</select>
+</label>
+<label class="block text-xs font-semibold text-slate-600">Field<select #fld [value]="e.fieldId" (change)="setField(path,fld.value)" class="mt-1 w-full rounded-md border border-slate-300 bg-white p-2 text-xs"><option value="">Select field</option>@for(f of fieldsFor(e.source);track f.id){<option [value]="f.id">{{f.label}} · {{f.type}}</option>}</select>
+</label>}
+@else {<label class="block text-xs font-semibold text-slate-600">Function<select #func [value]="e.fn" (change)="setFunction(path,func.value)" class="mt-1 w-full rounded-md border border-slate-300 bg-white p-2 text-xs">@for(f of functions;track f){<option [value]="f">{{f}}</option>}</select>
+</label>
+<div class="space-y-2 border-l-2 border-blue-200 pl-2">@for(arg of e.args;track $index;let i=$index){<div class="flex items-center justify-between text-xs text-slate-500"><span>Argument {{i+1}}</span>@if(variable(e.fn)){<button type="button" (click)="remove(path,i)" class="text-red-600">Remove</button>}</div><ng-container *ngTemplateOutlet="editor;context:{e:arg,path:path.concat(i)}"/>}</div>@if(variable(e.fn)){<button type="button" class="rounded-md border border-blue-200 px-2 py-1 text-xs text-blue-700" (click)="add(path)">+ Argument</button>}}
+</div></ng-template>

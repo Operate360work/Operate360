@@ -7,33 +7,19 @@
   <!-- ====================================== -->
 
   <app-side-navigation-bar
-
     class="shrink-0"
-
     brandName="Operate360"
-
     [brandSubtitle]="partnerName() || 'Partner User Portal'"
-
     sectionTitle="Partner Workspace"
-
     [menuItems]="menuItems()"
-
     [activeItem]="menu()"
-
     [profile]="sidebarProfile()"
-
     [collapsed]="sidebarCollapsed()"
-
     [mobileOpen]="mobileSidebarOpen()"
-
     [showLogout]="!preview"
-
     (menuSelected)="onMenuSelected($event)"
-
     (mobileClosed)="closeMobileSidebar()"
-
     (logoutClicked)="logout()"
-
   />
 
 
@@ -48,7 +34,10 @@
     <!-- TOP HEADER                           -->
     <!-- ==================================== -->
 
-    <header class="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+    <header
+      class="flex min-h-16 shrink-0 flex-wrap items-center
+             justify-between gap-3 border-b border-slate-200
+             bg-white px-4 py-3 sm:px-6">
 
 
       <!-- LEFT HEADER -->
@@ -59,29 +48,19 @@
         <!-- DESKTOP SIDEBAR COLLAPSE -->
 
         <button
-
           type="button"
-
           (click)="toggleSidebar()"
-
           aria-label="Toggle sidebar"
-
           [attr.aria-expanded]="!sidebarCollapsed()"
-
           class="hidden shrink-0 rounded-lg p-2
                  text-slate-500 hover:bg-slate-100
                  lg:block">
 
           <svg
-
             class="h-5 w-5"
-
             fill="none"
-
             stroke="currentColor"
-
             stroke-width="1.8"
-
             viewBox="0 0 24 24">
 
             <rect
@@ -102,37 +81,24 @@
         <!-- MOBILE SIDEBAR -->
 
         <button
-
           type="button"
-
           (click)="toggleMobileSidebar()"
-
           aria-label="Open navigation"
-
           [attr.aria-expanded]="mobileSidebarOpen()"
-
           class="shrink-0 rounded-lg p-2
                  text-slate-500 hover:bg-slate-100
                  lg:hidden">
 
           <svg
-
             class="h-6 w-6"
-
             fill="none"
-
             stroke="currentColor"
-
             stroke-width="1.8"
-
             viewBox="0 0 24 24">
 
             <path
-
               stroke-linecap="round"
-
               d="M4 6h16M4 12h16M4 18h16"
-
             />
 
           </svg>
@@ -156,9 +122,70 @@
       </div>
 
 
-      <!-- RIGHT HEADER -->
+      <!-- ================================== -->
+      <!-- RIGHT HEADER                       -->
+      <!-- ================================== -->
 
       <div class="flex flex-wrap items-center gap-3">
+
+
+        <!-- ================================= -->
+        <!-- MANUAL DASHBOARD REFRESH          -->
+        <!-- ================================= -->
+
+        <!--
+          CACHE OPTIMIZATION:
+
+          Normal navigation reuses the centralized
+          dashboard cache.
+
+          This button explicitly invalidates the
+          cache and retrieves fresh organizations,
+          workspace and engine permissions.
+
+          Existing backend APIs remain unchanged.
+        -->
+
+        <button
+          type="button"
+          [disabled]="loading() || busy()"
+          (click)="refreshDashboard()"
+          [attr.aria-busy]="loading()"
+          aria-label="Refresh partner workspace"
+          title="Refresh workspace and permissions"
+          class="inline-flex shrink-0 items-center gap-2
+                 rounded-lg border border-slate-300
+                 bg-white px-3 py-2 text-xs font-semibold
+                 text-slate-600 transition
+                 hover:border-blue-300 hover:bg-blue-50
+                 hover:text-blue-700
+                 disabled:cursor-not-allowed
+                 disabled:opacity-50">
+
+          <svg
+            class="h-4 w-4"
+            [class.animate-spin]="loading()"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true">
+
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"
+            />
+
+          </svg>
+
+          <span>
+
+            {{loading() ? 'Loading...' : 'Refresh'}}
+
+          </span>
+
+        </button>
 
 
         <!-- ACTIVE CLIENT -->
@@ -178,9 +205,14 @@
 
         <!-- USER PROFILE -->
 
-        <div class="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex">
+        <div
+          class="hidden items-center gap-2
+                 border-l border-slate-200 pl-3 sm:flex">
 
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+          <div
+            class="flex h-9 w-9 shrink-0 items-center
+                   justify-center rounded-full bg-blue-100
+                   text-xs font-bold text-blue-700">
 
             {{sidebarProfile().initials}}
 
@@ -213,7 +245,9 @@
     <!-- SCROLLABLE PAGE CONTENT              -->
     <!-- ==================================== -->
 
-    <div class="mx-auto min-h-0 w-full max-w-375 flex-1 space-y-6 overflow-y-auto p-5 sm:p-8">
+    <div
+      class="mx-auto min-h-0 w-full max-w-375 flex-1
+             space-y-6 overflow-y-auto p-5 sm:p-8">
 
 
       <!-- ================================== -->
@@ -222,7 +256,9 @@
 
       @if(preview){
 
-        <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p
+          class="rounded-lg border border-amber-200
+                 bg-amber-50 px-4 py-3 text-sm text-amber-800">
 
           Frontend preview — sample clients and permissions.
           No real access is granted or changed.
@@ -235,10 +271,9 @@
       @if(loading()){
 
         <p
-
           role="status"
-
-          class="rounded-lg border bg-white p-4 text-sm text-slate-500">
+          class="rounded-lg border bg-white
+                 p-4 text-sm text-slate-500">
 
           Loading workspace...
 
@@ -250,22 +285,25 @@
       @if(error()){
 
         <p
-
           role="alert"
-
-          class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          class="rounded-lg bg-red-50 p-3
+                 text-sm text-red-700">
 
           {{error()}}
 
+
+          <!--
+            Retry intentionally refreshes the cache
+            instead of reusing potentially stale data.
+          -->
+
           <button
-
             type="button"
-
-            (click)="load()"
-
+            (click)="refreshDashboard()"
             [disabled]="busy() || loading()"
-
-            class="ml-2 underline">
+            class="ml-2 font-medium underline
+                   disabled:cursor-not-allowed
+                   disabled:opacity-50">
 
             Retry
 
@@ -279,10 +317,9 @@
       @if(notice()){
 
         <p
-
           role="status"
-
-          class="rounded-lg bg-blue-50 p-3 text-sm text-blue-700">
+          class="rounded-lg bg-blue-50 p-3
+                 text-sm text-blue-700">
 
           {{notice()}}
 
@@ -339,7 +376,9 @@
 
           ]; track stat.label){
 
-            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div
+              class="rounded-xl border border-slate-200
+                     bg-white p-5 shadow-sm">
 
               <p class="text-sm text-slate-500">
 
@@ -378,8 +417,23 @@
               My Clients
 
             </h1>
+
             @if(canManageOrganizations()){
-              <button type="button" (click)="openClientManagement()" class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Manage assigned clients</button>
+
+              <button
+                type="button"
+                (click)="openClientManagement()"
+                [disabled]="loading() || busy()"
+                class="mt-3 rounded-lg bg-blue-600
+                       px-4 py-2 text-sm font-semibold
+                       text-white hover:bg-blue-700
+                       disabled:cursor-not-allowed
+                       disabled:opacity-50">
+
+                Manage assigned clients
+
+              </button>
+
             }
 
             <p class="mt-1 text-sm text-slate-500">
@@ -400,7 +454,9 @@
           <!-- ASSIGNED CLIENTS               -->
           <!-- ============================== -->
 
-          <section class="self-start rounded-xl border border-slate-200 bg-white shadow-sm">
+          <section
+            class="self-start rounded-xl border
+                   border-slate-200 bg-white shadow-sm">
 
 
             <!-- CLIENT SEARCH -->
@@ -414,21 +470,14 @@
               </h2>
 
               <input
-
                 #query
-
                 type="search"
-
                 placeholder="Search clients..."
-
                 [value]="search()"
-
                 (input)="search.set(query.value)"
-
                 class="w-full rounded-lg border border-slate-300
                        px-3 py-2 text-sm focus:border-blue-500
                        focus:outline-none"
-
               />
 
             </div>
@@ -441,19 +490,13 @@
               @for(client of filteredClients(); track client.organization.id){
 
                 <button
-
                   type="button"
-
                   (click)="selectClient(client.organization.id)"
-
                   [disabled]="busy() || loading() || client.organization.status!=='Active'"
-
                   [attr.aria-pressed]="activeClientId()===client.organization.id"
-
                   [class]="activeClientId()===client.organization.id
                     ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
                     : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50'"
-
                   class="w-full rounded-lg border p-3
                          text-left transition
                          disabled:cursor-not-allowed
@@ -464,7 +507,11 @@
 
                     <!-- CLIENT INITIALS -->
 
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-bold text-slate-700">
+                    <span
+                      class="flex h-10 w-10 shrink-0
+                             items-center justify-center
+                             rounded-lg bg-slate-100
+                             text-sm font-bold text-slate-700">
 
                       {{client.organization.name.slice(0,2).toUpperCase()}}
 
@@ -496,9 +543,8 @@
                         </span>
 
                         <span
-
-                          class="rounded-full px-2 py-0.5 text-[11px] font-medium"
-
+                          class="rounded-full px-2 py-0.5
+                                 text-[11px] font-medium"
                           [class]="client.organization.status==='Active'
                             ? 'bg-green-100 text-green-700'
                             : 'bg-amber-100 text-amber-700'">
@@ -517,11 +563,15 @@
 
               } @empty {
 
-                <p class="p-5 text-center text-sm text-slate-500">
+                @if(!loading()){
 
-                  No assigned clients found.
+                  <p class="p-5 text-center text-sm text-slate-500">
 
-                </p>
+                    No assigned clients found.
+
+                  </p>
+
+                }
 
               }
 
@@ -541,7 +591,9 @@
 
               <!-- SELECTED CLIENT INFORMATION -->
 
-              <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div
+                class="rounded-xl border border-slate-200
+                       bg-white p-5 shadow-sm">
 
                 <div class="flex flex-wrap items-start justify-between gap-3">
 
@@ -567,7 +619,9 @@
 
                   </div>
 
-                  <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                  <span
+                    class="rounded-full bg-green-50 px-3 py-1
+                           text-xs font-semibold text-green-700">
 
                     Active
 
@@ -580,9 +634,12 @@
 
                 @if(client.grant.delegateClient && canDelegate()){
 
-                  <p class="mt-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-700">
+                  <p
+                    class="mt-4 rounded-lg bg-blue-50 p-3
+                           text-sm text-blue-700">
 
-                    You may delegate this client within your assigned delegation permissions.
+                    You may delegate this client within
+                    your assigned delegation permissions.
 
                   </p>
 
@@ -602,7 +659,10 @@
 
               @if(loading() || busy()){
 
-                <p class="rounded-lg border bg-white p-4 text-sm text-slate-500">
+                <p
+                  role="status"
+                  class="rounded-lg border bg-white
+                         p-4 text-sm text-slate-500">
 
                   Loading engine permissions...
 
@@ -619,39 +679,34 @@
 
                   @for(engine of selectedEngines(); track engine.code){
 
-                    <article class="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <article
+                      class="flex min-w-0 flex-col rounded-xl
+                             border border-slate-200 bg-white
+                             p-5 shadow-sm">
 
 
                       <!-- ENGINE ICON AND NAME -->
 
                       <div class="flex items-start gap-3">
 
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                        <div
+                          class="flex h-10 w-10 shrink-0
+                                 items-center justify-center
+                                 rounded-lg bg-blue-50 text-blue-600">
 
                           <svg
-
                             class="h-6 w-6"
-
                             viewBox="0 0 24 24"
-
                             fill="none"
-
                             stroke="currentColor"
-
                             stroke-width="1.7">
 
                             <rect
-
                               x="3"
-
                               y="3"
-
                               width="18"
-
                               height="18"
-
                               rx="2"
-
                             />
 
                             <path d="M3 9h18M9 9v12"/>
@@ -660,7 +715,7 @@
 
                         </div>
 
-                        <div>
+                        <div class="min-w-0">
 
                           <h3 class="font-semibold">
 
@@ -689,7 +744,9 @@
 
                       <div class="mt-5">
 
-                        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <p
+                          class="mb-2 text-xs font-semibold
+                                 uppercase tracking-wide text-slate-500">
 
                           Work permissions
 
@@ -699,7 +756,10 @@
 
                           @for(action of engine.actions; track action){
 
-                            <span class="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+                            <span
+                              class="rounded-md bg-blue-50
+                                     px-2.5 py-1 text-xs
+                                     font-medium text-blue-700">
 
                               {{permissionLabel(action)}}
 
@@ -728,7 +788,9 @@
 
                         <div class="mt-4">
 
-                          <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          <p
+                            class="mb-2 text-xs font-semibold
+                                   uppercase tracking-wide text-slate-500">
 
                             Can delegate
 
@@ -738,7 +800,10 @@
 
                             @for(action of engine.delegableActions; track action){
 
-                              <span class="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                              <span
+                                class="rounded-md bg-emerald-50
+                                       px-2.5 py-1 text-xs
+                                       font-medium text-emerald-700">
 
                                 {{permissionLabel(action)}}
 
@@ -755,16 +820,20 @@
 
                       <!-- OPEN ENGINE BUTTON -->
 
+                      <!--
+                        Existing navigation and permissions
+                        remain unchanged.
+
+                        The TypeScript uses cached engine
+                        access and direct route navigation.
+                      -->
+
                       <div class="mt-auto pt-5">
 
                         <button
-
                           type="button"
-
                           (click)="openEngine(engine.code)"
-
                           [disabled]="!engine.canOpen || busy() || loading()"
-
                           class="w-full rounded-lg bg-blue-600 px-4 py-2.5
                                  text-sm font-semibold text-white
                                  hover:bg-blue-700
@@ -790,7 +859,10 @@
 
                   } @empty {
 
-                    <p class="col-span-full rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+                    <p
+                      class="col-span-full rounded-xl
+                             border border-slate-200 bg-white
+                             p-6 text-center text-sm text-slate-500">
 
                       No engines assigned to this client.
                       Contact your reporting manager.
@@ -799,7 +871,6 @@
 
                   }
 
-                  
                 </div>
 
               }
@@ -811,55 +882,56 @@
               <!-- NO CLIENT SELECTED             -->
               <!-- ============================== -->
 
-              <div class="flex min-h-80 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+              @if(!loading()){
 
-                <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <div
+                  class="flex min-h-80 flex-col items-center
+                         justify-center rounded-xl border
+                         border-dashed border-slate-300
+                         bg-white p-8 text-center">
 
-                  <svg
+                  <div
+                    class="mb-4 flex h-14 w-14 items-center
+                           justify-center rounded-xl
+                           bg-blue-50 text-blue-600">
 
-                    class="h-7 w-7"
+                    <svg
+                      class="h-7 w-7"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7">
 
-                    viewBox="0 0 24 24"
+                      <rect
+                        x="3"
+                        y="5"
+                        width="18"
+                        height="16"
+                        rx="2"
+                      />
 
-                    fill="none"
+                      <path d="M8 5V3h8v2M3 11h18"/>
 
-                    stroke="currentColor"
+                    </svg>
 
-                    stroke-width="1.7">
+                  </div>
 
-                    <rect
+                  <h2 class="text-lg font-semibold">
 
-                      x="3"
+                    Select a client
 
-                      y="5"
+                  </h2>
 
-                      width="18"
+                  <p class="mt-2 max-w-sm text-sm text-slate-500">
 
-                      height="16"
+                    Choose an active client to view your
+                    assigned engines and work permissions.
 
-                      rx="2"
-
-                    />
-
-                    <path d="M8 5V3h8v2M3 11h18"/>
-
-                  </svg>
+                  </p>
 
                 </div>
 
-                <h2 class="text-lg font-semibold">
-
-                  Select a client
-
-                </h2>
-
-                <p class="mt-2 max-w-sm text-sm text-slate-500">
-
-                  Choose an active client to view your assigned engines and work permissions.
-
-                </p>
-
-              </div>
+              }
 
             }
 
@@ -892,8 +964,23 @@
             View your authorized subordinate team.
 
           </p>
+
           @if(canDelegate()){
-            <button type="button" (click)="openTeamManagement()" class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Manage team and permissions</button>
+
+            <button
+              type="button"
+              (click)="openTeamManagement()"
+              [disabled]="loading() || busy()"
+              class="mt-3 rounded-lg bg-blue-600
+                     px-4 py-2 text-sm font-semibold
+                     text-white hover:bg-blue-700
+                     disabled:cursor-not-allowed
+                     disabled:opacity-50">
+
+              Manage team and permissions
+
+            </button>
+
           }
 
         </div>
@@ -901,7 +988,9 @@
 
         <!-- TEAM MEMBERS TABLE -->
 
-        <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div
+          class="rounded-xl border border-slate-200
+                 bg-white shadow-sm">
 
           <div class="overflow-x-auto">
 
@@ -984,9 +1073,8 @@
                     <td class="p-4">
 
                       <span
-
-                        class="rounded-full px-2 py-1 text-xs font-semibold"
-
+                        class="rounded-full px-2 py-1
+                               text-xs font-semibold"
                         [class]="member.status==='Active'
                           ? 'bg-green-50 text-green-700'
                           : 'bg-amber-50 text-amber-700'">
@@ -1004,12 +1092,12 @@
                   <tr>
 
                     <td
-
                       colspan="4"
-
                       class="p-8 text-center text-slate-500">
 
-                      No subordinate users found.
+                      {{loading()
+                        ? 'Loading team members...'
+                        : 'No subordinate users found.'}}
 
                     </td>
 

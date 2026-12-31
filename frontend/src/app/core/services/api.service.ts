@@ -34,7 +34,7 @@ export class ApiService {
   } {
     if (
       this.engineClient &&
-      /^\/?partner\/(forms|data-models|views)\//.test(endpoint)
+      /^\/?partner\/(forms|data-models|views|rules|workflows)\//.test(endpoint)
     ) {
       return {
         headers: {

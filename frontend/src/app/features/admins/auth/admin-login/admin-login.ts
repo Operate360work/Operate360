@@ -72,7 +72,7 @@ interface PortalConfiguration {
 
   templateUrl: './admin-login.html',
 
-  styleUrl: './admin-login.css'
+  host: { class: 'block w-full min-w-0 m-0 p-0' }
 
 })
 export class AdminLogin {

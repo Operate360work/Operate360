@@ -47,15 +47,7 @@ import type {
   PropertiesAction
 } from '../../../../shared/reusable-components/properties-panel/properties-panel';
 
-import {
-  RuleBuilder
-} from '../../../../shared/reusable-components/rule-builder/rule-builder';
-
-import type {
-  RuleBuilderAction,
-  RuleScope,
-  LogicTarget
-} from '../../../../shared/reusable-components/rule-builder/rule-builder';
+import type { RuleScope } from '../../../../shared/reusable-components/rule-builder/rule-builder';
 
 import {
   DynamicFormEngineService
@@ -64,7 +56,6 @@ import {
 import type {
   FormSchema,
   FormNode,
-  FormRule,
   JsonObject
 } from '../../../../core/models/dynamic-form-schema.model';
 
@@ -87,11 +78,6 @@ interface BuilderSnapshot {
   selectedNodeId: string | null;
 }
 
-interface LogicEditorState {
-  target: LogicTarget;
-  nodeId: string | null;
-}
-
 type ReferenceProperty = 'fieldId' | 'nodeId';
 
 type ReferenceVisitor = (
@@ -112,8 +98,7 @@ type ReferenceVisitor = (
     DynamicForm,
     FieldPalette,
     FormCanvas,
-    PropertiesPanel,
-    RuleBuilder
+    PropertiesPanel
   ],
   templateUrl: './form-builder.html',
   host: {
@@ -206,6 +191,8 @@ export class FormBuilder {
     } catch (error) {this.message.set({type:'error',text:this.localRepo.errorMessage(error, 'Unable to save form. Check permissions and form metadata.')});}
     finally {this.savingDraft.set(false);}
   }
+  readonly canOpenRuleEngine = computed(() => this.localAccess.hasPermission('rule_engine','view'));
+  openCentralRules(){ if(this.canOpenRuleEngine() && confirm('Open Rule Engine? Save your form draft first; unsaved changes will be lost.')) void this.localRouter.navigate(['/partner/engines/rule-engine']); }
   backToForms(){ if(confirm('Return to forms? Unsaved changes will be lost.')) void this.localRouter.navigate(['/partner/engines/form-builder']); }
 
 
@@ -264,9 +251,7 @@ export class FormBuilder {
     ROOT_CANVAS
   ]);
 
-  readonly logicEditor = signal<LogicEditorState | null>(null);
-
-  readonly message = signal<BuilderMessage | null>(null);
+readonly message = signal<BuilderMessage | null>(null);
 
   readonly previewData = signal<JsonObject | null>(null);
 
@@ -303,21 +288,15 @@ export class FormBuilder {
 
   });
 
-  readonly activeScope = computed<RuleScope>(() =>
-    this.getScopeFromPath(this.canvasPath())
-  );
-
-
-  /* ========================================================
+/* ========================================================
      EDITING LOCK
 
      Prevent conflicting schema modifications while
-     importing or editing a rule/formula.
+     importing or previewing a form.
      ======================================================== */
 
   readonly editingLocked = computed(() =>
     this.importing()
-    || this.logicEditor() !== null
     || this.mode() !== 'design'
   );
 
@@ -804,8 +783,6 @@ export class FormBuilder {
     this.canvasPath.set(snapshot.path);
 
     this.selectedNodeId.set(snapshot.selectedNodeId);
-
-    this.logicEditor.set(null);
 
     this.previewData.set(null);
 
@@ -1712,21 +1689,6 @@ export class FormBuilder {
     }
 
 
-    // Opening a logic editor is a UI operation,
-    // not a master schema mutation.
-
-    if (action.kind === 'editLogic') {
-
-      this.openLogicEditor(
-        action.target,
-        action.nodeId ?? null
-      );
-
-      return;
-
-    }
-
-
     this.mutateSchema(draft => {
 
       switch (action.kind) {
@@ -1814,340 +1776,6 @@ export class FormBuilder {
 
       }
 
-    });
-
-  }
-
-
-  /* ========================================================
-     OPEN RULE BUILDER
-     ======================================================== */
-
-  openRuleBuilder(): void {
-
-    this.openLogicEditor('rules', null);
-
-  }
-
-
-  /* ========================================================
-     OPEN LOGIC EDITOR
-
-     Supported modes:
-     - rules
-     - formula
-     - groupCondition
-     ======================================================== */
-
-  openLogicEditor(
-    target: LogicTarget,
-    nodeId: string | null = null
-  ): void {
-
-    if (this.editingLocked()) {
-      return;
-    }
-
-    const node = this.activeView().nodes.find(
-      item => item.id === nodeId
-    );
-
-    if (
-      target === 'formula'
-      && (
-        node?.kind !== 'field'
-        || node.type !== 'calculated'
-      )
-    ) {
-
-      this.handleError(
-        new Error('Select a calculated field first.')
-      );
-
-      return;
-
-    }
-
-    if (
-      target === 'groupCondition'
-      && node?.kind !== 'group'
-    ) {
-
-      this.handleError(
-        new Error('Select a reusable group first.')
-      );
-
-      return;
-
-    }
-
-    this.message.set(null);
-
-    this.logicEditor.set({
-      target,
-      nodeId
-    });
-
-  }
-
-
-  closeRuleBuilder(): void {
-
-    this.logicEditor.set(null);
-
-  }
-
-
-  /* ========================================================
-     RESOLVE RULE COLLECTION
-
-     Rules belong to the root form or a group template.
-     Layout containers do not introduce separate rule scopes.
-     ======================================================== */
-
-  private getRuleCollection(
-    draft: FormSchema,
-    scope: RuleScope
-  ): FormRule[] {
-
-    if (scope.kind === 'root') {
-      return draft.rules;
-    }
-
-    const template =
-      draft.groupTemplates[scope.templateId];
-
-    if (!template) {
-      throw new Error('Rule template scope not found.');
-    }
-
-    return template.rules;
-
-  }
-
-
-  /* ========================================================
-     RULE BUILDER ACTION HANDLER
-     ======================================================== */
-
-  handleRuleBuilderAction(
-    action: RuleBuilderAction
-  ): void {
-
-    const editor = this.logicEditor();
-
-    if (
-      this.importing()
-      || this.mode() !== 'design'
-      || !editor
-    ) {
-      return;
-    }
-
-    // Verify that the action belongs to the open editor.
-
-    if (
-      (
-        action.kind === 'upsertRule'
-        || action.kind === 'removeRule'
-      )
-      && editor.target !== 'rules'
-    ) {
-      return;
-    }
-
-    if (
-      action.kind === 'updateFormula'
-      && (
-        editor.target !== 'formula'
-        || editor.nodeId !== action.nodeId
-      )
-    ) {
-      return;
-    }
-
-    if (
-      action.kind === 'updateGroupCondition'
-      && (
-        editor.target !== 'groupCondition'
-        || editor.nodeId !== action.nodeId
-      )
-    ) {
-      return;
-    }
-
-
-    const committed = this.mutateSchema(draft => {
-
-      switch (action.kind) {
-
-        /* ==================================================
-           ADD OR UPDATE RULE
-           ================================================== */
-
-        case 'upsertRule': {
-
-          if (
-            !sameCanvasContainer(
-              this.activeScope(),
-              action.scope
-            )
-          ) {
-            throw new Error('The active rule scope has changed.');
-          }
-
-          const rules = this.getRuleCollection(
-            draft,
-            action.scope
-          );
-
-          const rule = structuredClone(action.rule);
-
-          const index = rules.findIndex(
-            item => item.id === rule.id
-          );
-
-          if (index >= 0) {
-            rules[index] = rule;
-          } else {
-            rules.push(rule);
-          }
-
-          return undefined;
-
-        }
-
-
-        /* ==================================================
-           REMOVE EXISTING RULE
-           ================================================== */
-
-        case 'removeRule': {
-
-          if (
-            !sameCanvasContainer(
-              this.activeScope(),
-              action.scope
-            )
-          ) {
-            throw new Error('The active rule scope has changed.');
-          }
-
-          const rules = this.getRuleCollection(
-            draft,
-            action.scope
-          );
-
-          const index = rules.findIndex(
-            rule => rule.id === action.ruleId
-          );
-
-          if (index < 0) {
-            throw new Error('Rule not found.');
-          }
-
-          rules.splice(index, 1);
-
-          return undefined;
-
-        }
-
-
-        /* ==================================================
-           UPDATE CALCULATED FIELD EXPRESSION
-           ================================================== */
-
-        case 'updateFormula': {
-
-          const nodes = this.getContainerNodes(draft);
-
-          const index = this.getNodeIndex(
-            nodes,
-            action.nodeId
-          );
-
-          const node = nodes[index];
-
-          if (
-            node.kind !== 'field'
-            || node.type !== 'calculated'
-          ) {
-            throw new Error('Calculated field not found.');
-          }
-
-          node.config.expression = structuredClone(
-            action.expression
-          );
-
-          node.readOnly = true;
-
-          return node.id;
-
-        }
-
-
-        /* ==================================================
-           CONFIGURE CONDITIONAL GROUP GENERATION
-           ================================================== */
-
-        case 'updateGroupCondition': {
-
-          const nodes = this.getContainerNodes(draft);
-
-          const index = this.getNodeIndex(
-            nodes,
-            action.nodeId
-          );
-
-          const node = nodes[index];
-
-          if (node.kind !== 'group') {
-            throw new Error('Reusable group not found.');
-          }
-
-          node.generation = {
-            kind: 'conditional',
-            when: structuredClone(action.condition)
-          };
-
-          return node.id;
-
-        }
-
-      }
-
-    });
-
-
-    if (!committed) {
-      return;
-    }
-
-
-    // Keep the rule list open after removing a rule.
-    // Other successful Apply operations return to the canvas.
-
-    if (action.kind === 'removeRule') {
-
-      this.message.set({
-        type: 'success',
-        text: 'Rule removed. You can undo this change.'
-      });
-
-      return;
-
-    }
-
-    this.closeRuleBuilder();
-
-    this.message.set({
-      type: 'success',
-      text:
-        action.kind === 'upsertRule'
-          ? 'Rule applied successfully.'
-          : action.kind === 'updateFormula'
-            ? 'Formula configuration updated.'
-            : 'Group generation condition updated.'
     });
 
   }
@@ -2391,7 +2019,6 @@ export class FormBuilder {
     if (
       this.mode() === 'preview'
       || this.importing()
-      || this.logicEditor()
     ) {
       return;
     }
@@ -2488,7 +2115,6 @@ export class FormBuilder {
 
     if (
       this.importing()
-      || this.logicEditor()
     ) {
       return;
     }
@@ -2639,8 +2265,6 @@ export class FormBuilder {
       ]);
 
       this.selectedNodeId.set(null);
-
-      this.logicEditor.set(null);
 
       this.mode.set('design');
 

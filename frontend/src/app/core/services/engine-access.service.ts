@@ -52,8 +52,8 @@ export const PARTNER_ENGINE_CATALOG = [
   {code:'application_builder', name:'Application Builder', implemented:false, route:''},
   {code:'dashboard_builder', name:'Dashboard Builder', implemented:false, route:''},
   {code:'report_builder', name:'Report Builder', implemented:false, route:''},
-  {code:'workflow_designer', name:'Workflow Designer', implemented:false, route:''},
-  {code:'rule_engine', name:'Rule Engine', implemented:false, route:''},
+  {code:'workflow_designer', name:'Workflow Designer', implemented:true, route:'/partner/engines/workflow-designer'},
+  {code:'rule_engine', name:'Rule Engine', implemented:true, route:'/partner/engines/rule-engine'},
   {code:'access_management', name:'Access Management', implemented:false, route:''}
 ] as const;
 

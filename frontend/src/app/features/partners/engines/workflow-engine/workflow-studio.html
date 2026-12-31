@@ -1,0 +1,179 @@
+@if(!resources.active()){<div class="flex min-h-dvh items-center justify-center bg-slate-50 p-6"><p class="rounded-xl border border-slate-200 bg-white p-6 text-sm font-semibold text-slate-700">Client context changed. Return to the dashboard and reopen the engine.</p>
+</div>}@else{
+<div class="flex min-h-dvh min-w-0 flex-col bg-[#F4F6FA] text-slate-900 lg:h-dvh lg:min-h-0 lg:overflow-hidden">
+  @if(draft();as d){<app-engine-header [title]="d.name||'Workflow designer'" [subtitle]="modelName(d.modelId)+' · v'+d.modelVersion" backLabel="My workflows" [localBack]="true" (backRequested)="close()"><button type="button" (click)="tab.set('design')" [class.bg-blue-50]="tab()==='design'" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Design</button><button type="button" (click)="tab.set('test')" [class.bg-blue-50]="tab()==='test'" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Test</button><button type="button" (click)="tab.set('runs')" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Simulated runs</button>@if(can('export')){<button type="button" (click)="exportWorkflow(d)" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">Export JSON</button>}<button type="button" [disabled]="!editable()" (click)="save()" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:opacity-50">Save draft</button>@if(can('publish')){<button type="button" [disabled]="!editable()" (click)="save(true)" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Publish locally</button>}</app-engine-header>}
+  @else{<app-engine-header title="Workflow Designer" subtitle="Design and test business processes"><button type="button" (click)="reload()" [disabled]="resources.loading()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50">Refresh</button>@if(can('create')){<button type="button" (click)="startCreate()" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">+ Create workflow</button>}</app-engine-header>}
+  <div class="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">Frontend preview · Workflow definitions are stored locally per user/client. Tasks, record writes, notifications and delays are simulated, not sent to the server.</div>
+  @if(error()){<div role="alert" class="flex shrink-0 items-start justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700"><span class="whitespace-pre-wrap break-words">{{error()}}</span><button (click)="error.set('')">×</button>
+</div>}
+  @if(notice()){<div role="status" class="flex shrink-0 items-center justify-between border-b border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-700">{{notice()}}<button (click)="notice.set('')">×</button>
+</div>}
+  @for(err of resources.errors();track $index){<p class="shrink-0 bg-red-50 px-4 py-2 text-xs text-red-700">Resource load: {{err}}</p>}
+  @if(resources.loading()||busy()){<div class="h-1 shrink-0 animate-pulse bg-blue-400">
+</div>}
+  @if(draft();as d){
+    @if(tab()==='design'){
+      <main class="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[205px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[230px_minmax(0,1fr)_340px]">
+        <aside class="min-h-0 min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-3 lg:overflow-y-auto">
+<div><h2 class="text-xs font-bold uppercase tracking-wide text-slate-500">Node palette</h2><p class="mt-1 text-xs text-slate-500">Drag to canvas or click to add.</p>
+</div>@for(group of palette;track group.label){<section class="space-y-2"><h3 class="text-[11px] font-semibold uppercase text-slate-400">{{group.label}}</h3>@for(k of group.kinds;track k){<button type="button" [disabled]="!editable()" [draggable]="editable()" (dragstart)="dragPalette($event,k)" (click)="add(k)" class="flex w-full cursor-grab items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-600">@switch(k){@case('trigger'){⚡}@case('condition'){◇}@case('approval'){✓}@case('task'){☷}@case('input'){▤}@case('rule'){ƒ}@case('lookup'){⌕}@case('delay'){◷}@case('end'){■}@default{▦}}</span>{{labels[k]}}</button>}</section>}<div class="space-y-2 border-t border-slate-200 pt-3"><h3 class="text-xs font-bold text-slate-500">Graph controls</h3>
+<div class="grid grid-cols-2 gap-2"><button (click)="undo()" [disabled]="!canUndo()||!editable()" class="rounded-lg border p-2 text-xs disabled:opacity-40">Undo</button><button (click)="redo()" [disabled]="!canRedo()||!editable()" class="rounded-lg border p-2 text-xs disabled:opacity-40">Redo</button>
+</div><button (click)="autoLayout()" [disabled]="!editable()" class="w-full rounded-lg border border-blue-200 p-2 text-xs font-semibold text-blue-700 disabled:opacity-40">Automatic layout</button>
+</div>
+</aside>
+        <section class="flex min-h-[450px] min-w-0 flex-col gap-2 lg:min-h-0">
+<div class="flex min-h-0 flex-1 flex-col">
+<app-workflow-canvas [graph]="d" [selected]="selected()" [disabled]="!editable()" [visited]="sim()?.visited||[]" (selectedChange)="selected.set($event)" (moved)="move($event)" (added)="add($event.kind,$event.x,$event.y)" (connected)="connect($event)" (disconnected)="disconnect($event)"/>
+</div><details class="max-h-40 shrink-0 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3 text-xs"><summary class="cursor-pointer font-semibold" [class.text-red-700]="validations().length>0" [class.text-emerald-700]="!validations().length">{{d.nodes.length}} nodes · {{d.edges.length}} connections · {{validations().length?validations().length+' validation issues':'Valid graph'}}</summary>@for(v of validations();track $index){<p class="mt-1 text-red-700">{{v}}</p>}</details>
+</section>
+        <aside class="min-h-0 min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 lg:overflow-y-auto"><h2 class="text-xs font-bold uppercase tracking-wide text-slate-500">Properties</h2>
+<fieldset [disabled]="!editable()" class="space-y-3 border-0 p-0 disabled:opacity-70"><details class="rounded-lg border border-slate-200 p-3"><summary class="cursor-pointer text-xs font-bold">Workflow settings</summary>
+<div class="mt-3 space-y-3">
+<label class="block text-xs font-semibold">Name<input [ngModel]="d.name" (ngModelChange)="patch({name:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm"/>
+</label>
+<label class="block text-xs font-semibold">Description<textarea rows="2" [ngModel]="d.description" (ngModelChange)="patch({description:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"></textarea>
+</label>
+<label class="block text-xs font-semibold">Trigger<select [ngModel]="d.trigger" (ngModelChange)="patch({trigger:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="created">Record created</option><option value="updated">Record updated</option><option value="manual">Manual</option></select>
+</label>
+</div></details>
+          @if(node();as n){<div class="space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-bold text-blue-700">{{labels[n.kind]}}</h3>@if(n.kind!=='trigger'){<div class="flex gap-2 text-xs"><button (click)="duplicateNode()" class="text-blue-600">Duplicate</button><button (click)="deleteNode()" class="text-red-600">Delete</button>
+</div>}</div>
+<label class="block text-xs font-semibold">Node name<input [ngModel]="n.name" (ngModelChange)="patchNode({name:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm"/>
+</label>
+            @switch(n.kind){
+              @case('trigger'){<p class="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Starts after a successful record commit or a manual invocation, according to workflow settings.</p>}
+              @case('condition'){<label class="block text-xs font-semibold">Published expression (optional)<select [ngModel]="n.ruleId?n.ruleId+':'+n.ruleVersion:''" (ngModelChange)="chooseRule($event)" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="">Inline condition</option>@for(r of compatibleRules();track r.key){<option [value]="r.key">{{r.label}}</option>}</select>
+</label>@if(!n.ruleId){<app-expression-builder [value]="n.condition" [fields]="fields()" [sources]="sourceFields()" [disabled]="!editable()" (changed)="patchNode({condition:$event})"/>}<p class="text-xs text-slate-500">Condition must return true or false.</p>}
+              @case('rule'){<label class="block text-xs font-semibold">Published rule / expression<select [ngModel]="n.ruleId?n.ruleId+':'+n.ruleVersion:''" (ngModelChange)="chooseRule($event)" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="">Select published rule</option>@for(r of compatibleRules();track r.key){<option [value]="r.key">{{r.label}}</option>}</select>
+</label><p class="text-xs text-slate-500">Only compatible, enabled, locally published expressions and manually invoked business rules appear.</p>}
+              @case('approval'){<label class="block text-xs font-semibold">Approver role / user identifier<input [ngModel]="n.assignee" (ngModelChange)="patchNode({assignee:$event})" placeholder="Purchase Manager" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm"/>
+</label><p class="text-xs text-slate-500">Simulation pauses for an approved or rejected outcome.</p>}
+              @case('task'){<label class="block text-xs font-semibold">Assignee role / user identifier<input [ngModel]="n.assignee" (ngModelChange)="patchNode({assignee:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm"/>
+</label>
+<label class="block text-xs font-semibold">Instructions<textarea rows="3" [ngModel]="n.message" (ngModelChange)="patchNode({message:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"></textarea>
+</label>}
+              @case('input'){<label class="block text-xs font-semibold">Assignee role / user identifier<input [ngModel]="n.assignee" (ngModelChange)="patchNode({assignee:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm"/>
+</label>
+<label class="block text-xs font-semibold">Published form<select [ngModel]="n.formId" (ngModelChange)="chooseForm($event)" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="">Select form</option>@for(f of resources.forms();track f.id){@if(f.isPublished){<option [value]="f.id">{{f.schema.metadata.name}} · v{{f.version}}</option>}}</select>
+</label>}
+              @case('notification'){<label class="block text-xs font-semibold">Recipient<input [ngModel]="n.assignee" (ngModelChange)="patchNode({assignee:$event})" placeholder="Requester or role" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm"/>
+</label>
+<label class="block text-xs font-semibold">Message<textarea rows="3" [ngModel]="n.message" (ngModelChange)="patchNode({message:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"></textarea>
+</label>}
+              @case('delay'){<label class="block text-xs font-semibold">Delay (minutes)<input type="number" min="1" [ngModel]="n.delayMinutes" (ngModelChange)="patchNode({delayMinutes:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-sm"/>
+</label><p class="text-xs text-slate-500">Use Continue in test mode to simulate elapsed time.</p>}
+              @case('lookup'){<label class="block text-xs font-semibold">Lookup model<select [ngModel]="n.modelId" (ngModelChange)="setNodeModel($event)" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="">Select published model</option>@for(m of resources.models();track m.id){<option [value]="m.id">{{m.name}}</option>}</select>
+</label>
+<label class="block text-xs font-semibold">Match field<select [ngModel]="n.fieldId" (ngModelChange)="patchNode({fieldId:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="">Select field</option>@for(f of targetFields();track f.id){<option [value]="f.id">{{f.label}}</option>}</select>
+</label>
+<label class="block text-xs font-semibold">Match value</label>
+<app-expression-builder [value]="n.value" [fields]="fields()" [sources]="sourceFields()" [disabled]="!editable()" (changed)="patchNode({value:$event})"/><p class="break-all text-[10px] text-slate-500">Lookup source ID: {{n.id}}</p>}
+              @case('merge'){<p class="text-xs text-slate-500">Join alternative paths. This is not a parallel execution barrier.</p>}
+              @case('end'){<p class="text-xs text-slate-500">Finish the workflow execution.</p>}
+            }
+            @if(n.kind==='create'||n.kind==='update'){@if(n.kind==='create'){<label class="block text-xs font-semibold">Target model<select [ngModel]="n.modelId" (ngModelChange)="setNodeModel($event)" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="">Select model</option>@for(m of resources.models();track m.id){<option [value]="m.id">{{m.name}}</option>}</select>
+</label>}@else{<p class="text-xs text-slate-500">Update the current record.</p>}<div class="flex items-center justify-between"><h4 class="text-xs font-bold">Field assignments</h4><button type="button" (click)="addAssignment()" class="text-xs font-semibold text-blue-600">+ Field</button>
+</div>@for(a of n.assignments;track $index;let i=$index){<div class="space-y-2 rounded-lg border border-slate-200 p-2">
+<div class="flex items-center justify-between"><span class="text-xs text-slate-500">Assignment {{i+1}}</span><button (click)="removeAssignment(i)" class="text-xs text-red-600">Remove</button>
+</div><select [ngModel]="a.fieldId" (ngModelChange)="patchAssignment(i,{fieldId:$event})" class="w-full rounded-md border border-slate-300 p-2 text-xs">@for(f of targetFields();track f.id){<option [value]="f.id">{{f.label}}</option>}</select>
+<app-expression-builder [value]="a.value" [fields]="fields()" [sources]="sourceFields()" [disabled]="!editable()" (changed)="patchAssignment(i,{value:$event})"/>
+</div>}}</div>
+            <div class="space-y-2 border-t border-slate-200 pt-3"><h3 class="text-xs font-bold text-slate-600">Connections</h3>@for(e of connections();track e.id){<div class="flex items-center gap-2 rounded-md border border-slate-200 p-2 text-xs"><span class="min-w-0 flex-1 break-words">{{nodeName(e.from)}} — {{e.outcome}} → {{nodeName(e.to)}}</span><button (click)="disconnect(e.id)" class="shrink-0 text-red-600">×</button>
+</div>}@empty{<p class="text-xs text-slate-500">No connections yet.</p>}<p class="text-xs text-slate-500">Connect output ports to input ports on the canvas. Each output accepts one connection.</p>
+</div>
+          }@else{<p class="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Select a canvas node to edit its properties.</p>}</fieldset>
+</aside>
+      </main>
+    }@else if(tab()==='test'){
+      <main class="min-h-0 flex-1 overflow-y-auto">
+<div class="mx-auto grid max-w-[1500px] gap-4 p-4 lg:grid-cols-2">
+<section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5"><h2 class="text-lg font-bold">Workflow simulation</h2><p class="text-xs text-slate-500">Supply sample records. Test the real graph and resume human-task nodes without side effects.</p>
+<label class="block text-xs font-semibold">Current record<textarea rows="7" [ngModel]="currentInput()" (ngModelChange)="currentInput.set($event)" [disabled]="sim()?.status==='waiting'" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs"></textarea>
+</label>
+<label class="block text-xs font-semibold">Previous record<textarea rows="4" [ngModel]="previousInput()" (ngModelChange)="previousInput.set($event)" [disabled]="sim()?.status==='waiting'" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs"></textarea>
+</label>
+<label class="block text-xs font-semibold">Sample data (model ID → array of records)<textarea rows="5" [ngModel]="sampleInput()" (ngModelChange)="sampleInput.set($event)" [disabled]="sim()?.status==='waiting'" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs"></textarea>
+</label><details class="text-xs text-slate-500"><summary>Available model IDs</summary>@for(m of resources.models();track m.id){<p class="break-all">{{m.name}}: {{m.id}}</p>}</details>
+<div class="flex flex-wrap gap-2"><button (click)="run()" [disabled]="busy()||sim()?.status==='waiting'||validations().length>0" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Run workflow</button><button (click)="resetSim()" [disabled]="busy()" class="rounded-lg border px-4 py-2 text-sm disabled:opacity-40">Reset</button>
+</div>@if(validations().length){<div class="rounded-lg bg-red-50 p-3 text-xs text-red-700">@for(e of validations();track $index){<p>{{e}}</p>}</div>}
+        @if(sim()?.status==='waiting'&&waitingNode();as waiting){<div class="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4"><h3 class="font-bold text-amber-900">Waiting: {{waiting.name}}</h3>@switch(waiting.kind){@case('approval'){<p class="text-xs text-amber-800">Simulate the decision by {{waiting.assignee}}.</p>
+<div class="flex gap-2"><button (click)="resume('approved')" [disabled]="busy()" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Approve</button><button (click)="resume('rejected')" [disabled]="busy()" class="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-40">Reject</button>
+</div>}@case('input'){@if(taskSchema();as form){<app-dynamic-form [schema]="form" [busy]="busy()" (submitted)="formSubmit($event)"/>}@else{<p class="text-xs text-amber-800">Published form unavailable. Load the form to complete the task.</p>}}@case('task'){<p class="text-sm">{{waiting.message||'Complete the assigned task.'}}</p><button (click)="resume('completed')" [disabled]="busy()" class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white">Complete task</button>}@case('delay'){<p class="text-sm">{{waiting.delayMinutes}} simulated minutes.</p><button (click)="resume('next')" [disabled]="busy()" class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white">Continue (simulate time elapsed)</button>}}</div>}
+      </section>
+<section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5"><h2 class="text-lg font-bold">Execution trace</h2>@if(sim();as s){<div class="rounded-lg border border-slate-200 p-3"><p class="text-xs text-slate-500">Status</p><p class="text-lg font-bold capitalize" [class.text-red-700]="s.status==='failed'" [class.text-amber-700]="s.status==='waiting'" [class.text-emerald-700]="s.status==='completed'">{{s.status}}</p>
+</div>@for(t of s.trace;track $index){<div class="border-l-2 border-blue-200 pl-3"><p class="text-sm font-semibold">{{t.step}}</p><p class="break-words text-xs text-slate-600">{{t.detail}}</p>
+</div>}<p class="text-xs font-bold">Current record</p><pre class="overflow-auto rounded-lg bg-slate-100 p-3 text-xs">{{s.record|json}}</pre><p class="text-xs font-bold">Created sample records</p><pre class="overflow-auto rounded-lg bg-slate-100 p-3 text-xs">{{s.created|json}}</pre>}@else{<div class="rounded-lg border border-dashed p-8 text-center text-sm text-slate-500">Run the workflow to see the executed nodes and results.</div>}</section>
+</div>
+</main>
+    }@else{<main class="min-h-0 flex-1 overflow-y-auto p-4">
+<div class="mx-auto max-w-[1400px] rounded-xl border border-slate-200 bg-white p-5"><h2 class="text-lg font-bold">Simulation monitor</h2><p class="mt-1 text-xs text-slate-500">Session-only runs. The production execution monitor requires backend runtime APIs.</p>
+<div class="mt-4 overflow-x-auto">
+<table class="w-full min-w-[560px] text-left text-sm">
+<thead class="bg-slate-50 text-xs text-slate-500">
+<tr><th class="p-3">Workflow</th><th class="p-3">Updated</th><th class="p-3">Status</th><th class="p-3">Last step</th>
+</tr>
+</thead>
+<tbody>@for(r of simRuns();track r.id){<tr class="border-b border-slate-100"><td class="p-3 font-semibold">{{r.workflow}}</td><td class="p-3 text-xs">{{r.at}}</td><td class="p-3 capitalize">{{r.state.status}}</td><td class="p-3 text-xs">{{r.state.trace.at(-1)?.step}}</td>
+</tr>}@empty{<tr><td colspan="4" class="p-10 text-center text-slate-500">No simulation runs yet.</td>
+</tr>}</tbody>
+</table>
+</div>
+</div>
+</main>}
+  }@else{
+    <main class="min-h-0 flex-1 overflow-y-auto">
+<div class="mx-auto max-w-[1600px] space-y-5 p-4 sm:p-6">
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">@for(s of stats();track s.label){<div class="rounded-xl border border-slate-200 bg-white p-5"><p class="text-sm font-medium text-slate-500">{{s.label}}</p><p class="mt-2 text-3xl font-bold">{{s.value}}</p>
+</div>}</div>
+<section class="rounded-xl border border-slate-200 bg-white">
+<div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4"><h2 class="mr-auto text-base font-bold">Workflow library</h2><input placeholder="Search workflows..." [ngModel]="search()" (ngModelChange)="search.set($event);page.set(1)" class="min-w-36 rounded-lg border border-slate-300 px-3 py-2 text-sm"/><select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event);page.set(1)" class="rounded-lg border border-slate-300 p-2 text-sm">@for(s of ['Active','All','Draft','Published','Published with changes','Archived'];track s){<option [value]="s">{{s}}</option>}</select>@if(can('create')){<label class="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Import JSON<input type="file" accept=".json,application/json" class="hidden" (change)="importWorkflow($event)"/>
+</label>}</div>
+<div class="overflow-x-auto">
+<table class="w-full min-w-[720px] text-left text-sm">
+<thead class="bg-slate-50 text-xs text-slate-500">
+<tr>@for(h of ['Workflow name','Trigger','Nodes','Status','Actions'];track h){<th class="px-4 py-3 font-semibold">{{h}}</th>}</tr>
+</thead>
+<tbody class="divide-y divide-slate-100">@for(r of rows();track r.draft.id){<tr class="hover:bg-slate-50"><td class="px-4 py-4"><button (click)="open(r.draft)" class="font-semibold text-blue-700 hover:underline">{{r.draft.name}}</button><p class="text-xs text-slate-500">{{modelName(r.draft.modelId)}} · v{{r.draft.modelVersion}}</p></td><td class="px-4 py-4 text-xs capitalize">{{r.draft.trigger}}</td><td class="px-4 py-4 text-xs">{{r.draft.nodes.length}}</td><td class="px-4 py-4"><span class="rounded-full bg-slate-100 px-2 py-1 text-xs" [class.text-emerald-700]="state(r)==='Published'">{{state(r)}}</span><p class="mt-1 text-xs text-slate-500">{{r.versions.at(-1)?.version?'v'+r.versions.at(-1)?.version:'Unpublished'}}</p></td><td class="px-4 py-4">
+<div class="flex flex-wrap gap-2 text-xs font-medium"><button (click)="open(r.draft)" class="text-blue-600">{{can('edit')&&!r.archived?'Edit':'Open'}}</button>@if(can('create')){<button (click)="duplicate(r.draft)">Duplicate</button>}<button (click)="history.set(r)">Versions</button>@if(can('edit')){<button (click)="archive(r)">{{r.archived?'Restore':'Archive'}}</button>}@if(can('delete')){<button (click)="remove(r)" class="text-red-600">Delete</button>}</div></td>
+</tr>}@empty{<tr><td colspan="5" class="p-12 text-center text-slate-500">{{resources.loading()?'Loading resources…':'No workflows. Create a workflow to get started.'}}</td>
+</tr>}</tbody>
+</table>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4 text-xs text-slate-500"><span>{{filtered().length}} matching workflows</span>
+<div class="flex items-center gap-2"><select [ngModel]="pageSize()" (ngModelChange)="pageSize.set($event);page.set(1)" class="rounded-md border border-slate-300 p-1">@for(n of [5,10,20,50];track n){<option [ngValue]="n">{{n}} / page</option>}</select><button [disabled]="pageNow()<=1" (click)="page.set(pageNow()-1)" class="rounded border px-2 py-1 disabled:opacity-40">Previous</button><span>{{pageNow()}} / {{pageCount()}}</span><button [disabled]="pageNow()>=pageCount()" (click)="page.set(pageNow()+1)" class="rounded border px-2 py-1 disabled:opacity-40">Next</button>
+</div>
+</div>
+</section>
+<div class="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800"><p class="font-semibold">Model-driven processes</p><p class="mt-1 text-xs">Build a process from a published data model. Reference locally published rules and existing published forms, then test each branch in the simulation playground.</p>
+</div>
+</div>
+</main>
+  }
+  @if(createOpen()){<div class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4">
+<section role="dialog" aria-modal="true" class="max-h-[90dvh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+<div class="flex justify-between">
+<div><h2 class="text-lg font-bold">Create workflow</h2><p class="text-sm text-slate-500">Choose the source data model and trigger.</p>
+</div><button (click)="createOpen.set(false)" class="text-xl text-slate-500">×</button>
+</div>@if(error()){<p class="text-sm text-red-700">{{error()}}</p>}<label class="block text-xs font-semibold">Workflow name<input [ngModel]="name()" (ngModelChange)="name.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="Purchase approval"/>
+</label>
+<label class="block text-xs font-semibold">Description<textarea rows="2" [ngModel]="description()" (ngModelChange)="description.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"></textarea>
+</label>
+<label class="block text-xs font-semibold">Published data model<select [ngModel]="modelId()" (ngModelChange)="setModel($event)" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="">Select model</option>@for(m of resources.models();track m.id){<option [value]="m.id">{{m.name}}</option>}</select>
+</label>@if(modelId()){<label class="block text-xs font-semibold">Model version<select [ngModel]="modelVersion()" (ngModelChange)="modelVersion.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm">@for(v of versionOptions();track v.version){<option [ngValue]="v.version">Version {{v.version}}</option>}</select>
+</label>}<label class="block text-xs font-semibold">Trigger<select [ngModel]="trigger()" (ngModelChange)="trigger.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="created">Record created</option><option value="updated">Record updated</option><option value="manual">Manual invocation</option></select>
+</label>
+<div class="flex justify-end gap-2 border-t pt-4"><button (click)="createOpen.set(false)" class="rounded-lg border px-4 py-2 text-sm">Cancel</button><button (click)="create()" [disabled]="!name().trim()||!modelId()" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Open designer</button>
+</div>
+</section>
+</div>}
+  @if(history();as h){<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+<section role="dialog" aria-modal="true" class="max-h-[85dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-xl bg-white p-5">
+<div class="flex justify-between"><h2 class="font-bold">Version history · {{h.draft.name}}</h2><button (click)="history.set(null)">×</button>
+</div>@for(v of h.versions;track v.version){<div class="flex justify-between rounded-lg border p-3 text-sm">
+<div><p class="font-semibold">Version {{v.version}}</p><p class="text-xs text-slate-500">{{v.publishedAt}}</p>
+</div>@if(can('export')){<button (click)="exportWorkflow(v.schema)" class="text-xs text-blue-700">Export</button>}</div>}@empty{<p class="text-sm text-slate-500">No published versions.</p>}</section>
+</div>}
+</div>
+
+}

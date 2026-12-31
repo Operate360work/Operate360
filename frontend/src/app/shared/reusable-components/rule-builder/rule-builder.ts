@@ -252,6 +252,8 @@ export class RuleBuilder {
 
 
   readonly disabled = input(false);
+  readonly standaloneEditor = input(false);
+  readonly initialRule = input<FormRule | null>(null);
 
 
   /* ========================================================
@@ -852,7 +854,10 @@ export class RuleBuilder {
       this.formulaDraft.set(null);
 
       this.error.set(null);
-
+      if (target === 'rules' && this.standaloneEditor()) {
+        const initial = this.initialRule();
+        if (initial) { this.editRule(initial, true); } else { this.createRule(); }
+      }
 
       /* ==================================================
          FORMULA CONFIGURATION MODE
@@ -1078,10 +1083,11 @@ export class RuleBuilder {
      ======================================================== */
 
   editRule(
-    rule: FormRule
+    rule: FormRule,
+    readOnlyInitialization = false
   ): void {
 
-    if (this.disabled()) {
+    if (this.disabled() && !readOnlyInitialization) {
 
       return;
 
@@ -1128,6 +1134,12 @@ export class RuleBuilder {
 
   cancelRule(): void {
 
+    if (this.standaloneEditor()) {
+      const initial = this.initialRule();
+      if (initial) this.editRule(initial, true);
+      else this.createRule();
+      return;
+    }
     this.ruleDraft.set(null);
 
     this.error.set(null);

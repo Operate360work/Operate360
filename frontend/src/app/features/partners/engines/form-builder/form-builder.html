@@ -152,7 +152,7 @@
           [class.text-blue-600]="mode() === 'preview'"
           [class.text-slate-500]="mode() !== 'preview'"
           [attr.aria-pressed]="mode() === 'preview'"
-          [disabled]="importing() || logicEditor() !== null"
+          [disabled]="importing()"
           (click)="openPreview()"
         >
 
@@ -390,44 +390,6 @@
           ></div>
 
 
-          <!-- RULE BUILDER -->
-
-          <button
-            type="button"
-            title="Open Rule Builder"
-            class="inline-flex h-8 shrink-0 items-center
-                   gap-1.5 rounded-md border
-                   border-slate-300 bg-white px-2.5
-                   text-xs font-medium text-slate-700
-                   transition hover:border-blue-300
-                   hover:bg-blue-50 hover:text-blue-600
-                   disabled:cursor-not-allowed
-                   disabled:opacity-50"
-            [disabled]="editingLocked()"
-            (click)="openRuleBuilder()"
-          >
-
-            <svg
-              class="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="6" cy="5" r="2" />
-              <circle cx="6" cy="19" r="2" />
-              <circle cx="18" cy="6" r="2" />
-              <path d="M6 7v10M18 8c0 6-12 3-12 9" />
-            </svg>
-
-            Rules
-
-          </button>
-
-
           <!-- IMPORT JSON -->
 
           <input
@@ -492,7 +454,7 @@
                  hover:text-emerald-700
                  disabled:cursor-not-allowed
                  disabled:opacity-50"
-          [disabled]="importing() || logicEditor() !== null"
+          [disabled]="importing()"
           (click)="validateDefinition()"
         >
 
@@ -527,7 +489,7 @@
                  transition hover:bg-blue-100
                  disabled:cursor-not-allowed
                  disabled:opacity-50"
-          [disabled]="importing() || logicEditor() !== null"
+          [disabled]="importing()"
           (click)="exportSchema()"
         >
 
@@ -757,111 +719,6 @@
 
     @if (mode() === 'design') {
 
-      <!-- ============================================== -->
-      <!-- RULE / FORMULA EDITOR                          -->
-      <!-- ============================================== -->
-
-      @if (logicEditor(); as editor) {
-
-        <main
-          class="flex min-h-0 min-w-0 flex-1 flex-col
-                 lg:overflow-hidden"
-        >
-
-          <!-- RULE EDITOR TOOLBAR -->
-
-          <div
-            class="shrink-0 border-b border-slate-200
-                   bg-white px-3 py-2 sm:px-4"
-          >
-
-            <div
-              class="mx-auto flex max-w-6xl flex-wrap
-                     items-center justify-between gap-2"
-            >
-
-              <button
-                type="button"
-                class="inline-flex items-center gap-2
-                       rounded-lg border border-slate-300
-                       bg-white px-3 py-2 text-xs
-                       font-medium text-slate-600
-                       transition hover:border-blue-300
-                       hover:bg-blue-50 hover:text-blue-600"
-                (click)="closeRuleBuilder()"
-              >
-
-                <svg
-                  class="h-4 w-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M19 12H5m7-7-7 7 7 7" />
-                </svg>
-
-                Back to Canvas
-
-              </button>
-
-              <p class="text-xs text-slate-500">
-                Changes are committed when you click Apply.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <!-- SCROLLABLE RULE BUILDER -->
-
-          <div
-            class="min-h-0 min-w-0 flex-1
-                   lg:overflow-y-auto lg:overscroll-contain"
-          >
-
-            <div
-              class="mx-auto w-full min-w-0
-                     max-w-6xl p-3 sm:p-4"
-            >
-
-              <app-rule-builder
-                class="block min-w-0"
-
-                [schema]="schema()"
-
-                [path]="canvasPath()"
-
-                [target]="editor.target"
-
-                [nodeId]="editor.nodeId"
-
-                [disabled]="importing()"
-
-                (actionRequested)="handleRuleBuilderAction($event)"
-
-                (closeRequested)="closeRuleBuilder()"
-              />
-
-            </div>
-
-          </div>
-
-        </main>
-
-      }
-
-
-      <!-- ============================================== -->
-      <!-- MAIN THREE-PANEL DESIGN WORKSPACE              -->
-      <!-- ============================================== -->
-
-      @else {
-
         <main
           class="grid min-h-0 min-w-0 flex-1
                  grid-cols-1 items-stretch gap-2 p-2
@@ -1009,8 +866,6 @@
           </aside>
 
         </main>
-
-      }
 
     }
 
@@ -1264,18 +1119,14 @@
 
       <span
         class="h-2 w-2 shrink-0 rounded-full"
-        [class.bg-blue-500]="mode() === 'design' && !logicEditor()"
-        [class.bg-violet-500]="logicEditor() !== null"
+        [class.bg-blue-500]="mode() === 'design'"
+
         [class.bg-emerald-500]="mode() === 'preview'"
       ></span>
 
       <span class="text-[11px] font-medium text-slate-600">
 
-        @if (logicEditor()) {
-
-          Logic Editor
-
-        } @else if (mode() === 'preview') {
+        @if (mode() === 'preview') {
 
           Preview Mode
 
@@ -1295,6 +1146,10 @@
 
     </div>
 
+
+    @if(canOpenRuleEngine() && mode() === 'design') {
+      <button type="button" (click)="openCentralRules()" [disabled]="importing() || savingDraft()" class="rounded-md border border-blue-200 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50">Manage logic in Rule Engine</button>
+    }
 
     <!-- SCHEMA STATISTICS -->
 
