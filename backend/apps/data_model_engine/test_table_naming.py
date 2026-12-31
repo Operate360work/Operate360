@@ -10,7 +10,7 @@ from django.test import SimpleTestCase, TestCase
 
 from apps.identity.models import User
 from apps.organizations.models import Organization
-from .database.naming import base_name, suffixed_name, allocate_name
+from .database.naming import base_name, suffixed_name, allocate_name, organization_schema, ensure_organization_schema, schema_base
 from .database.schema import plan, execute, q
 from .models import DataModel
 from .services.records import records
@@ -28,11 +28,12 @@ class NamingTests(SimpleTestCase):
         self.assertTrue(name.endswith(model_id.hex[:16]))
         self.assertEqual(name, suffixed_name('a' * 100, model_id))
 
+    @patch('apps.data_model_engine.database.naming.organization_schema', return_value='org_a_b')
     @patch('apps.data_model_engine.database.naming.relation_exists', side_effect=[True, False])
     @patch('apps.data_model_engine.models.DataModel.objects.exclude')
-    def test_collision_gets_suffix(self, exclude, relation_exists):
+    def test_collision_gets_suffix(self, exclude, relation_exists, schema):
         exclude.return_value.filter.return_value.exists.return_value = False
-        model = SimpleNamespace(pk=uuid4(), organization=SimpleNamespace(workspace='a-b'), key='c')
+        model = SimpleNamespace(pk=uuid4(), organization_id=uuid4(), organization=SimpleNamespace(workspace='a-b'), key='c')
         self.assertEqual(allocate_name(model), suffixed_name('a_b_c', model.pk))
 
     def test_stored_name_survives_workspace_change(self):
@@ -47,6 +48,7 @@ class PhysicalTableTests(TestCase):
         self.org = Organization.objects.create(name='Naming Test', workspace='naming-test')
 
     def create_model(self, key, organization=None):
+        ensure_organization_schema((organization or self.org).pk)
         def field(key, kind='text', system=False):
             return dict(id=str(uuid4()), key=key, label=key, type=kind,
                         storage='column', primaryKey=key == 'id', required=system,
@@ -62,6 +64,15 @@ class PhysicalTableTests(TestCase):
         model.save()
         model.refresh_from_db()
         return model
+
+    def test_schema_names_are_stable_and_unique(self):
+        first = ensure_organization_schema(self.org.pk)
+        self.assertEqual(first, 'org_naming_test')
+        other = Organization.objects.create(name=self.org.name, workspace='other-workspace')
+        self.assertNotEqual(first, ensure_organization_schema(other.pk))
+        self.org.name = 'Renamed'
+        self.org.save(update_fields=['name'])
+        self.assertEqual(first, ensure_organization_schema(self.org.pk))
 
     def test_publish_and_workspace_change(self):
         model = self.create_model('employees')
@@ -82,7 +93,7 @@ class PhysicalTableTests(TestCase):
         row = records(model, 'POST', {'name': 'Alice'})
         old = 'dm_' + model.pk.hex
         with connection.cursor() as cursor:
-            cursor.execute(f'ALTER TABLE business_data.{q(model.physical_table)} RENAME TO {q(old)}')
+            cursor.execute(f'ALTER TABLE {q(organization_schema(model.organization_id))}.{q(model.physical_table)} RENAME TO {q(old)}')
         model.physical_table_name = old
         model.save(update_fields=['physical_table_name'])
         call_command('rename_model_table', str(model.pk), stdout=StringIO())

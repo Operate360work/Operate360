@@ -6,15 +6,15 @@
       @if(can('export')){<button type="button" (click)="exportRule(d)" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Export JSON</button>}
       <button type="button" (click)="save()" [disabled]="!editable()" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 disabled:opacity-50">Save draft</button>
       <button type="button" (click)="tab.set('test')" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Test rule</button>
-      @if(can('publish')){<button type="button" (click)="save(true)" [disabled]="!editable()" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Publish locally</button>}
+      @if(can('publish')){<button type="button" (click)="save(true)" [disabled]="!editable()" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Publish</button>}
     </app-engine-header>
   } @else {
     <app-engine-header title="Rule & Expression Engine" subtitle="Configure reusable application logic">
-      <button type="button" (click)="reload()" [disabled]="resources.loading()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Refresh</button>
+      <button type="button" (click)="reload()" [disabled]="resources.loading()||busy()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Refresh</button>
       @if(can('create')){<button type="button" (click)="startCreate()" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">+ Create rule</button>}
     </app-engine-header>
   }
-  <div class="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">Frontend preview · Rule drafts and published versions are stored on this browser, scoped to the signed-in user and client. Business and view rules are simulations until the new backend is connected.</div>
+  <div class="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">Rule drafts and versions are stored on the server for the active client. Business and view rule tests are simulations; publishing does not enforce rules on live records.</div>
   @if(error()){<div role="alert" class="flex shrink-0 items-start justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700"><span class="break-words">{{error()}}</span><button type="button" (click)="error.set('')" class="font-bold">×</button>
 </div>}
   @if(notice()){<div role="status" class="flex shrink-0 items-start justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-700"><span>{{notice()}}</span><button type="button" (click)="notice.set('')">×</button>
@@ -41,7 +41,7 @@
         @if(tab()==='definition'){
           @if(formCategory()){
             @if(editorSchema();as schema){<app-rule-builder [schema]="schema" [path]="activePath()" [nodeId]="nodeId() || null" [target]="logicTarget()" [disabled]="!editable()" [standaloneEditor]="true" [initialRule]="initialRule()" (actionRequested)="formAction($event)" (closeRequested)="cancelLogic()"/>}@else{<div class="rounded-xl border bg-white p-5 text-sm text-slate-500">Select an available form.</div>}
-            @if(d.formLogic){<p class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Logic applied to rule draft. Save or publish locally in the header. Test with the actual dynamic form runtime.</p>}
+            @if(d.formLogic){<p class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Logic applied to rule draft. Save or publish in the header. Test with the actual dynamic form runtime.</p>}
           }@else{
             <fieldset [disabled]="!editable()" class="min-w-0 space-y-4 border-0 p-0 disabled:opacity-80">
               <section class="rounded-xl border border-slate-200 bg-white p-4">
@@ -117,8 +117,8 @@
 </label><p class="text-[11px] text-slate-500">Higher numerical priorities execute later in the existing form runtime.</p>@if(d.category==='business'){<label class="block text-xs font-semibold text-slate-700">Record trigger<select [ngModel]="d.trigger" (ngModelChange)="patch({trigger:$event})" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs"><option value="beforeCreate">Before create</option><option value="beforeUpdate">Before update</option><option value="beforeDelete">Before delete</option><option value="manual">On invocation</option></select>
 </label>}<label class="flex items-center gap-2 text-sm"><input type="checkbox" [ngModel]="d.enabled" (ngModelChange)="patch({enabled:$event})" class="accent-blue-600"/>Enabled</label>
 </fieldset>
-<div class="border-t border-slate-200 pt-4"><p class="text-xs font-semibold text-slate-700">Version history</p><p class="mt-1 text-xs text-slate-500">{{selectedRecord()?.versions?.length || 0}} local published versions</p>@if(selectedRecord();as record){<button type="button" (click)="history.set(record)" class="mt-2 rounded-lg border border-slate-300 px-3 py-2 text-xs">View versions</button>}</div>
-      @if(canApplyServer){<div class="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3"><p class="text-xs font-semibold text-blue-800">Existing form integration</p><p class="text-xs text-blue-700">Apply the locally published form logic to its server draft, then publish the form normally. This is an explicit compatibility bridge, not centralized server rule storage.</p><button type="button" [disabled]="busy()" (click)="applyServerDraft()" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Apply to server form draft</button>
+<div class="border-t border-slate-200 pt-4"><p class="text-xs font-semibold text-slate-700">Version history</p><p class="mt-1 text-xs text-slate-500">{{selectedRecord()?.versions?.length || 0}} published versions</p>@if(selectedRecord();as record){<button type="button" (click)="history.set(record)" class="mt-2 rounded-lg border border-slate-300 px-3 py-2 text-xs">View versions</button>}</div>
+      @if(canApplyServer){<div class="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3"><p class="text-xs font-semibold text-blue-800">Existing form integration</p><p class="text-xs text-blue-700">Apply the published form logic to its server draft, then publish the form normally. This applies the published rule to the form draft; the form must still be published separately.</p><button type="button" [disabled]="busy()" (click)="applyServerDraft()" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Apply to server form draft</button>
 </div>}
       </aside>
     </main>
@@ -139,7 +139,7 @@
 <tr>@for(h of ['Rule name','Target resource','Status','Version','Actions'];track h){<th class="px-4 py-3 font-semibold">{{h}}</th>}</tr>
 </thead>
 <tbody class="divide-y divide-slate-100">@for(r of rows();track r.draft.id){<tr class="hover:bg-slate-50"><td class="px-4 py-4"><button type="button" (click)="open(r.draft)" class="font-semibold text-blue-700 hover:underline">{{r.draft.name}}</button><p class="text-xs text-slate-500">{{label(r.draft.category)}} · {{r.draft.trigger}}</p></td><td class="px-4 py-4 text-xs">{{resourceName(r.draft)}}</td><td class="px-4 py-4"><span class="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium" [class.text-emerald-700]="state(r)==='Published'">{{state(r)}}</span>@if(!r.draft.enabled){<p class="mt-1 text-xs text-slate-500">Disabled</p>}</td><td class="px-4 py-4 text-xs">{{r.versions.at(-1)?.version || '—'}}</td><td class="px-4 py-4">
-<div class="flex flex-wrap gap-2 text-xs font-medium"><button (click)="open(r.draft)" class="text-blue-600">{{can('edit')&&!r.archived?'Edit':'Open'}}</button>@if(can('create')){<button (click)="duplicate(r.draft)" class="text-slate-600">Duplicate</button>}<button (click)="history.set(r)" class="text-slate-600">Versions</button>@if(can('edit')){<button (click)="archive(r)" class="text-slate-600">{{r.archived?'Restore':'Archive'}}</button>}@if(can('delete')){<button (click)="remove(r)" class="text-red-600">Delete</button>}</div></td>
+<div class="flex flex-wrap gap-2 text-xs font-medium"><button (click)="open(r.draft)" class="text-blue-600">{{can('edit')&&!r.archived?'Edit':'Open'}}</button>@if(can('create')){<button (click)="duplicate(r.draft)" class="text-slate-600">Duplicate</button>}<button (click)="history.set(r)" class="text-slate-600">Versions</button>@if(can(r.archived?'restore':'archive')){<button [disabled]="busy()" (click)="archive(r)" class="text-slate-600">{{r.archived?'Restore':'Archive'}}</button>}@if(can('delete')){<button [disabled]="busy()" (click)="remove(r)" class="text-red-600">Delete</button>}</div></td>
 </tr>}@empty{<tr><td colspan="5" class="p-12 text-center text-slate-500">{{resources.loading()?'Loading resources…':'No matching rules. Create your first rule to get started.'}}</td>
 </tr>}</tbody>
 </table>

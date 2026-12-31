@@ -1274,7 +1274,7 @@
                         </p>
 
                         <p class="mt-0.5 text-[10px] leading-relaxed text-slate-500">
-                          The system UUID is the permanent primary key.
+                          Choose one user-defined field as the primary key.
                         </p>
 
                       </div>
@@ -1329,7 +1329,7 @@
                       <input
                         type="checkbox"
                         [(ngModel)]="field.unique"
-                        [disabled]="field.system || field.deprecated"
+                        [disabled]="field.system || field.deprecated || field.primaryKey"
                         class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
                       />
 
@@ -1702,7 +1702,7 @@
                   } @empty {
 
                     <p class="text-xs text-red-600">
-                      At least one primary key is required.
+                      Exactly one primary key is required.
                     </p>
 
                   }
@@ -1772,7 +1772,7 @@
                       <input
                         type="checkbox"
                         [(ngModel)]="field.unique"
-                        [disabled]="field.system"
+                        [disabled]="field.system || field.primaryKey"
                         class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
                       />
 
@@ -1785,7 +1785,7 @@
                       <input
                         type="checkbox"
                         [(ngModel)]="field.indexed"
-                        [disabled]="field.system"
+                        [disabled]="field.system || field.primaryKey"
                         class="h-4 w-4 shrink-0 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
                       />
 
@@ -1845,7 +1845,7 @@
                     <input
                       type="checkbox"
                       [(ngModel)]="field.indexed"
-                      [disabled]="field.system"
+                      [disabled]="field.system || field.primaryKey"
                       class="peer sr-only"
                     />
 

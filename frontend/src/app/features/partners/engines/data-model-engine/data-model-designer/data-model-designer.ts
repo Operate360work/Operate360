@@ -965,21 +965,6 @@ export class DataModelDesigner {
 
     if (
       strategy === 'jsonb' &&
-      this.model.fields.some(
-        field =>
-          field.primaryKey &&
-          !field.system
-      )
-    ) {
-
-      this.message =
-        'Custom primary keys require Strict or Hybrid storage.';
-
-      return;
-    }
-
-    if (
-      strategy === 'jsonb' &&
       this.model.relationships.length
     ) {
 
@@ -997,7 +982,7 @@ export class DataModelDesigner {
 
     for (const field of this.model.fields) {
 
-      if (!field.system) {
+      if (!field.system && !field.primaryKey) {
 
         field.storage = strategy === 'strict'
           ? 'column'
@@ -1125,7 +1110,7 @@ export class DataModelDesigner {
   // PRIMARY KEY MANAGEMENT
   // ========================================
 
-  canChangePrimaryKey(_field: ModelField): boolean { return false; }
+  canChangePrimaryKey(field: ModelField): boolean { return !field.deprecated && !this.isLocked(field) && !this.model.versions.length; }
 
   setPrimaryKey(
     field: ModelField,
@@ -1140,20 +1125,11 @@ export class DataModelDesigner {
       return;
     }
 
-    field.primaryKey = enabled;
+    if (enabled) { this.makeSinglePrimaryKey(field); return; }
+    field.primaryKey = false;
+    if (this.model.strategy === 'jsonb') { field.storage = 'jsonb'; field.unique = false; field.indexed = false; }
 
-    if (enabled) {
-
-      field.required = true;
-
-      this.message =
-        `${field.label || field.key} added to the primary key.`;
-
-    } else {
-
-      this.message =
-        `${field.label || field.key} removed from the primary key.`;
-    }
+    this.message = 'Primary key removed.';
   }
 
 
@@ -1165,11 +1141,15 @@ export class DataModelDesigner {
 
     for (const item of this.model.fields) {
 
-      item.primaryKey =
-        item.id === field.id;
+      if (item.primaryKey && item.id !== field.id && this.model.strategy === 'jsonb') {
+        item.storage = 'jsonb'; item.unique = false; item.indexed = false;
+      }
+      item.primaryKey = item.id === field.id;
     }
 
     field.required = true;
+    field.unique = true;
+    field.storage = 'column';
 
     this.message =
       `${field.label || field.key} is now the sole primary key.`;

@@ -73,7 +73,7 @@ export class DataModelService {
   readonly models = computed(() => this.owner() === this.auth.session() ? this.modelState() : []);
 
   private normalize(model: DataModel): DataModel {
-    return {...model, versions: [...model.versions].sort((a,b) => a.version-b.version)};
+    return {...model, fields: model.versions.length ? model.fields : model.fields.map(field => field.key === 'id' && field.system ? {...field, system: false} : field), versions: [...model.versions].sort((a,b) => a.version-b.version)};
   }
 
   private loadedAt = 0;
@@ -185,17 +185,6 @@ export class DataModelService {
       relationships: [],
 
       fields: [
-        {
-          ...this.createField(),
-          label: 'ID',
-          key: 'id',
-          type: 'uuid',
-          primaryKey: true,
-          required: true,
-          unique: true,
-          indexed: true,
-          system: true
-        },
         {
           ...this.createField(),
           label: 'Organization ID',
@@ -425,28 +414,11 @@ export class DataModelService {
     // SYSTEM FIELD VALIDATION
     // ----------------------------------------
 
-    const systemId = activeFields.find(
-      field => field.system && field.key === 'id'
-    );
-
     const organizationId = activeFields.find(
       field =>
         field.system &&
         field.key === 'organization_id'
     );
-
-    if (
-      !systemId ||
-      systemId.type !== 'uuid' ||
-      systemId.storage !== 'column' ||
-      !systemId.required ||
-      !systemId.unique
-    ) {
-
-      errors.push(
-        'The system ID must remain a required, unique UUID column.'
-      );
-    }
 
     if (
       !organizationId ||
@@ -505,10 +477,10 @@ export class DataModelService {
 
       if (field.primaryKey) {
 
-        if (!field.required) {
+        if (!field.required || !field.unique) {
 
           errors.push(
-            `${field.key}: Primary key must be required.`
+            `${field.key}: Primary key must be required and unique.`
           );
         }
 
@@ -523,6 +495,9 @@ export class DataModelService {
       if (field.system) {
         continue;
       }
+      if (field.storage === 'jsonb' && (field.unique || field.indexed)) {
+        errors.push(`${field.key}: JSONB fields cannot be unique or indexed.`);
+      }
 
       if (
         model.strategy === 'strict' &&
@@ -536,7 +511,7 @@ export class DataModelService {
 
       if (
         model.strategy === 'jsonb' &&
-        field.storage !== 'jsonb'
+        field.storage !== 'jsonb' && !field.primaryKey
       ) {
 
         errors.push(
@@ -550,10 +525,10 @@ export class DataModelService {
     // PRIMARY KEY VALIDATION
     // ----------------------------------------
 
-    if (!primaryKeys.length) {
+    if (primaryKeys.length !== 1) {
 
       errors.push(
-        'At least one primary key field is required.'
+        'Exactly one primary key field is required.'
       );
     }
 

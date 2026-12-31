@@ -34,6 +34,8 @@ class Organization(BaseModel):
         ],
     )
 
+    business_schema = models.CharField(max_length=63, null=True, blank=True, unique=True, editable=False)
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,

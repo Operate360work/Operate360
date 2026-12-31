@@ -12,5 +12,6 @@ urlpatterns = [
     path("api/v1/", include("apps.form_builder.urls")),
     path("api/v1/", include("apps.data_model_engine.urls")),
     path("api/v1/", include("apps.view_builder.urls")),
+    path("api/v1/", include("apps.automation_engine.urls")),
 
 ]
