@@ -17,7 +17,7 @@ import type { FormSchema, FormNode, JsonObject } from '../../../../core/models/d
 import { validateRule, executeRule, type RuleResult } from '../../../../core/services/rule-engine.service';
 import { applyFormLogic } from '../../../../core/services/form-logic-adapter';
 import { parseObject } from '../../../../core/services/expression-engine.service';
-import { lifecycle, downloadJson, readJson } from '../../../../core/services/automation-utils';
+import { lifecycle, downloadJson, readJson, equalJson } from '../../../../core/services/automation-utils';
 const CATEGORIES: {
     id: RuleCategory;
     label: string;
@@ -105,7 +105,7 @@ export class RuleStudio {
         const v = this.resources.views().find(x => x.draft.id === id);
         return v ? [{ value: v.version, label: `Published v${v.version}` }] : [];
     } return this.resources.models().find(m => m.id === id)?.versions.map(v => ({ value: v.version, label: `Published v${v.version}` })) ?? []; });
-    async ngOnInit() { await this.reload(); }
+    async ngOnInit() { await this.reload(false); }
     can(p: string) { return this.resources.active() && this.access.hasPermission('rule_engine', p); }
     state(r: AutomationRecord<RuleDefinition>) { return lifecycle(r); }
     label(c: RuleCategory) { return this.categories.find(x => x.id === c)?.label ?? c; }
@@ -114,13 +114,15 @@ export class RuleStudio {
         return this.resources.views().find(v => v.draft.id === d.resourceId)?.draft.name ?? 'Unavailable view'; return this.resources.models().find(m => m.id === d.modelId)?.name ?? (d.category === 'expression' && !d.modelId ? 'Standalone expression' : 'Unavailable model'); }
     fail(e: unknown) { this.error.set(e instanceof Error ? e.message : 'Unable to complete operation.'); }
     clear() { this.error.set(''); this.notice.set(''); }
-    async reload() { this.clear(); try {
-        await this.resources.load();
-        this.repo.list<RuleDefinition>('rule');
+    async reload(force = true) { if (this.busy()) return; this.clear(); this.busy.set(true); try {
+        await this.access.mine();
+        this.resources.assert();
+        await Promise.all([this.resources.load(true, force), this.repo.load('rule', force)]);
     }
     catch (e) {
         this.fail(e);
-    } }
+    }
+    finally { this.busy.set(false); } }
     startCreate() { this.clear(); this.name.set(''); this.category.set('business'); this.trigger.set('beforeCreate'); this.resourceId.set(''); this.resourceVersion.set(0); this.createOpen.set(true); }
     setCategory(c: RuleCategory) { this.category.set(c); this.resourceId.set(''); this.resourceVersion.set(0); this.trigger.set(c === 'business' ? 'beforeCreate' : c === 'expression' ? 'manual' : c === 'view' ? 'render' : 'reactive'); }
     setResource(id: string) { this.resourceId.set(id); this.resourceVersion.set(this.availableResources().find(r => r.id === id)?.version ?? 0); }
@@ -157,7 +159,7 @@ export class RuleStudio {
         this.draft.set(structuredClone(d));
         const l = d.formLogic;
         if (l) {
-            const i = this.scopeOptions().findIndex(s => JSON.stringify(s.path) === JSON.stringify(l.path));
+            const i = this.scopeOptions().findIndex(s => equalJson(s.path, l.path));
             this.scopeIndex.set(Math.max(i, 0));
             if (l.kind !== 'rules')
                 this.nodeId.set(l.nodeId);
@@ -175,7 +177,7 @@ export class RuleStudio {
     finally {
         this.busy.set(false);
     } }
-    close() { if (this.editable() && !confirm('Return to the rule library? Unapplied changes will be discarded.'))
+    close() { if (this.busy()) return; if (this.editable() && !confirm('Return to the rule library? Unapplied changes will be discarded.'))
         return; this.draft.set(null); this.formBase.set(null); this.clear(); }
     patch(p: Partial<RuleDefinition>) { if (!this.editable())
         return; this.draft.update(d => d ? { ...d, ...p } : d); this.result.set(null); }
@@ -218,32 +220,33 @@ export class RuleStudio {
         if (errors.length)
             throw new Error(errors.join(' '));
     } }
-    save(publish = false) { const d = this.draft(); if (!d || !this.editable())
-        return; this.clear(); try {
+    async save(publish = false) { const d = this.draft(); if (!d || !this.editable())
+        return; this.clear(); this.busy.set(true); try {
         this.resources.assert();
         const c = this.normalized(d);
         if (!c.name.trim())
             throw new Error('Enter a rule name.');
         if (publish)
             this.validate(c);
-        this.repo.save('rule', c, publish);
+        await this.repo.save('rule', c, publish);
         this.draft.set(c);
-        this.notice.set(publish ? 'Rule published in local preview storage.' : 'Draft saved in local preview storage.');
+        this.notice.set(publish ? 'Rule published on the server.' : 'Draft saved on the server.');
     }
     catch (e) {
         this.fail(e);
-    } }
-    async applyServerDraft() { const d = this.draft(), base = this.formBase(), published = this.selectedRecord()?.versions.at(-1)?.schema; if (!d || !base || !published?.formLogic || d.resourceVersion !== 0 || !this.can('publish') || !this.access.hasPermission('form_builder', 'edit'))
-        return; this.clear(); if (!confirm('Apply the last locally published rule to the current server form draft? This will not publish the form.'))
+    }
+    finally { this.busy.set(false); } }
+    async applyServerDraft() { if (this.busy()) return; const d = this.draft(), base = this.formBase(), published = this.selectedRecord()?.versions.at(-1)?.schema; if (!d || !base || !published?.formLogic || d.resourceVersion !== 0 || !this.can('publish') || !this.access.hasPermission('form_builder', 'edit'))
+        return; this.clear(); if (!confirm('Apply the last published rule to the current server form draft? This will not publish the form.'))
         return; this.busy.set(true); try {
         this.resources.assert();
         if (!published.enabled)
             throw new Error('Enable the rule before applying it.');
-        if (JSON.stringify(this.normalized(d)) !== JSON.stringify(published))
+        if (!equalJson(this.normalized(d), published))
             throw new Error('Publish the current rule changes first.');
         const fresh = await this.formRepo.get(d.resourceId);
         this.resources.assert();
-        if (fresh.isArchived || JSON.stringify(fresh.schema) !== JSON.stringify(base))
+        if (fresh.isArchived || !equalJson(fresh.schema, base))
             throw new Error('Server form changed. Reopen this rule to refresh its schema.');
         const next = applyFormLogic(fresh.schema, published.formLogic);
         const errors = this.formEngine.validateSchema(next);
@@ -280,23 +283,23 @@ export class RuleStudio {
         copy.formLogic.rule.id = copy.id;
         copy.formLogic.rule.name = copy.name;
     } void this.open(copy); }
-    archive(r: AutomationRecord<RuleDefinition>) { try {
+    async archive(r: AutomationRecord<RuleDefinition>) { if (this.busy()) return; this.clear(); this.busy.set(true); try {
         this.resources.assert();
-        this.repo.archive('rule', r.draft.id, !r.archived);
+        await this.repo.archive('rule', r.draft.id, !r.archived);
     }
     catch (e) {
         this.fail(e);
-    } }
-    remove(r: AutomationRecord<RuleDefinition>) { if (!confirm('Delete this local rule and its local versions? Existing server form snapshots are not affected.'))
-        return; try {
+    }
+    finally { this.busy.set(false); } }
+    async remove(r: AutomationRecord<RuleDefinition>) { if (this.busy() || !confirm('Delete this rule from the library? Existing server form snapshots are not affected.'))
+        return; this.clear(); this.busy.set(true); try {
         this.resources.assert();
-        if (this.repo.workflows().some(w => [w.draft, ...w.versions.map(v => v.schema)].some(s => s.nodes.some(n => n.ruleId === r.draft.id))))
-            throw new Error('Rule is referenced by a workflow. Remove its dependencies first.');
-        this.repo.remove('rule', r.draft.id);
+        await this.repo.remove('rule', r.draft.id);
     }
     catch (e) {
         this.fail(e);
-    } }
+    }
+    finally { this.busy.set(false); } }
     exportRule(d: RuleDefinition) { if (this.can('export'))
         downloadJson(d.name, d); }
     async importRule(e: Event) { if (!this.can('create'))

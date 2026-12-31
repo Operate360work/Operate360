@@ -179,7 +179,7 @@ validateRecord(
       f.unique &&
       others.some(
         r =>
-          r['id'] !== record['id'] &&
+          (r['_record_id'] ?? r['id']) !== (record['_record_id'] ?? record['id']) &&
           String(r[f.key]) === String(v)
       )
     ) {

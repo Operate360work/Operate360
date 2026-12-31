@@ -87,7 +87,7 @@ export class WorkflowStudio {
     readonly compatibleRules = computed(() => { const d = this.draft(), n = this.node(); if (!d || !n)
         return []; return this.ruleLibrary().flatMap(r => r.archived ? [] : r.versions.filter(v => v.schema.enabled && (v.schema.category === 'expression' || (n.kind === 'rule' && v.schema.category === 'business' && v.schema.trigger === 'manual')) && (!v.schema.modelId || (v.schema.modelId === d.modelId && v.schema.modelVersion === d.modelVersion))).map(v => ({ id: r.draft.id, version: v.version, label: v.schema.name + ' · v' + v.version, key: r.draft.id + ':' + v.version }))); });
     readonly waitingNode = computed(() => this.simDefinition()?.nodes.find(n => n.id === this.sim()?.nodeId));
-    async ngOnInit() { await this.reload(); }
+    async ngOnInit() { await this.reload(false); }
     can(p: string) { return this.resources.active() && this.access.hasPermission('workflow_designer', p); }
     state(r: AutomationRecord<WorkflowDefinition>) { return lifecycle(r); }
     modelName(id: string) { return this.resources.models().find(m => m.id === id)?.name ?? 'Unavailable model'; }
@@ -95,13 +95,15 @@ export class WorkflowStudio {
     out(n: WorkflowNode) { return outcomes(n.kind); }
     fail(e: unknown) { this.error.set(e instanceof Error ? e.message : 'Unable to complete operation.'); }
     clear() { this.error.set(''); this.notice.set(''); }
-    async reload() { this.clear(); try {
-        await this.resources.load();
-        this.repo.list<WorkflowDefinition>('workflow');
+    async reload(force = true) { if (this.busy()) return; this.clear(); this.busy.set(true); try {
+        await this.access.mine();
+        this.resources.assert();
+        await Promise.all([this.resources.load(false, force), this.repo.load('workflow', force), ...(this.access.hasPermission('rule_engine', 'view') ? [this.repo.load('rule', force)] : [])]);
     }
     catch (e) {
         this.fail(e);
-    } }
+    }
+    finally { this.busy.set(false); } }
     startCreate() { this.clear(); this.name.set(''); this.description.set(''); this.modelId.set(''); this.modelVersion.set(0); this.trigger.set('created'); this.createOpen.set(true); }
     setModel(id: string) { this.modelId.set(id); this.modelVersion.set(this.resources.version(id)); }
     create() { if (!this.can('create'))
@@ -116,7 +118,7 @@ export class WorkflowStudio {
     catch (e) {
         this.fail(e);
     } }
-    open(d: WorkflowDefinition) { this.clear(); try {
+    open(d: WorkflowDefinition) { if (this.busy()) return; this.clear(); try {
         this.resources.assert();
         this.draft.set(structuredClone(d));
         this.selected.set(d.nodes[0]?.id ?? '');
@@ -131,7 +133,7 @@ export class WorkflowStudio {
     catch (e) {
         this.fail(e);
     } }
-    close() { if (this.editable() && !confirm('Return to workflow library? Unsaved changes will be discarded.'))
+    close() { if (this.busy()) return; if (this.editable() && !confirm('Return to workflow library? Unsaved changes will be discarded.'))
         return; this.draft.set(null); this.resetSim(); this.clear(); }
     resetSim() { this.sim.set(null); this.simDefinition.set(null); this.taskSchema.set(null); this.humanInput.set('{}'); }
     private change(fn: (d: WorkflowDefinition) => void) { const d = this.draft(); if (!d || !this.editable())
@@ -219,36 +221,39 @@ export class WorkflowStudio {
         this.patchNode({ assignments: n.assignments.map((a, k) => k === i ? { ...a, ...p } : a) }); }
     removeAssignment(i: number) { const n = this.node(); if (n)
         this.patchNode({ assignments: n.assignments.filter((_, k) => k !== i) }); }
-    save(publish = false) { const d = this.draft(); if (!d || !this.editable())
-        return; this.clear(); try {
+    async save(publish = false) { const d = this.draft(); if (!d || !this.editable())
+        return; this.clear(); this.busy.set(true); try {
         this.resources.assert();
         if (!d.name.trim())
             throw new Error('Enter workflow name.');
         if (publish && this.validations().length)
             throw new Error(this.validations().join(' · '));
-        this.repo.save('workflow', d, publish);
-        this.notice.set(publish ? 'Workflow published in local preview storage.' : 'Draft saved in local preview storage.');
+        await this.repo.save('workflow', d, publish);
+        this.notice.set(publish ? 'Workflow published on the server.' : 'Draft saved on the server.');
     }
     catch (e) {
         this.fail(e);
-    } }
+    }
+    finally { this.busy.set(false); } }
     duplicate(d: WorkflowDefinition) { if (!this.can('create'))
         return; const c = structuredClone(d); c.id = crypto.randomUUID(); c.name += ' copy'; this.open(c); }
-    archive(r: AutomationRecord<WorkflowDefinition>) { try {
+    async archive(r: AutomationRecord<WorkflowDefinition>) { if (this.busy()) return; this.clear(); this.busy.set(true); try {
         this.resources.assert();
-        this.repo.archive('workflow', r.draft.id, !r.archived);
+        await this.repo.archive('workflow', r.draft.id, !r.archived);
     }
     catch (e) {
         this.fail(e);
-    } }
-    remove(r: AutomationRecord<WorkflowDefinition>) { if (!confirm('Delete this local workflow and its local versions?'))
-        return; try {
+    }
+    finally { this.busy.set(false); } }
+    async remove(r: AutomationRecord<WorkflowDefinition>) { if (this.busy() || !confirm('Delete this workflow from the library?'))
+        return; this.clear(); this.busy.set(true); try {
         this.resources.assert();
-        this.repo.remove('workflow', r.draft.id);
+        await this.repo.remove('workflow', r.draft.id);
     }
     catch (e) {
         this.fail(e);
-    } }
+    }
+    finally { this.busy.set(false); } }
     exportWorkflow(d: WorkflowDefinition) { if (this.can('export'))
         downloadJson(d.name, d); }
     async importWorkflow(e: Event) { if (!this.can('create'))

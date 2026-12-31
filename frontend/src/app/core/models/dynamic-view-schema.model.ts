@@ -14,6 +14,6 @@ export interface ViewSchema {
   conditional: {fieldId:string; equals:string; color:'amber'|'green'|'red'|'blue'};
 }
 export interface ViewDefinition { draft: ViewSchema; published: ViewSchema|null; version:number; archived:boolean; updatedAt:string; }
-export type PreviewRecord = JsonObject & {id:string};
+export type PreviewRecord = JsonObject & {_record_id?:string};
 
 export interface ViewVersionRecord { version:number; schema:ViewSchema; publishedAt:string; publishedBy:string; }

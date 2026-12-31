@@ -1788,11 +1788,11 @@ export class ViewBuilderStudio {
     record: PreviewRecord
   ) {
 
-    this.draggedRecord = record.id;
+    this.draggedRecord = record._record_id!;
 
     event.dataTransfer?.setData(
       'text/plain',
-      record.id
+      record._record_id!
     );
 
   }
@@ -1811,7 +1811,7 @@ export class ViewBuilderStudio {
     const draft = this.draft();
 
     const record = this.rows().find(
-      record => record.id === id
+      record => record._record_id! === id
     );
 
     const field = this.field(
@@ -1837,7 +1837,7 @@ export class ViewBuilderStudio {
           [field.key]:
             group === '(Unassigned)' ? '' : group
         },
-        record.id,
+        record._record_id!,
         false,
         true
       );
@@ -2701,7 +2701,7 @@ export class ViewBuilderStudio {
 
     if (await this.writeRecord(
       values,
-      modal.record?.id,
+      modal.record?._record_id,
       true
     )) {
 
@@ -2835,7 +2835,7 @@ export class ViewBuilderStudio {
       await this.repo.deleteRecord(
         draft,
         publication,
-        record.id
+        record._record_id!
       );
 
       this.notice.set('Record deleted.');

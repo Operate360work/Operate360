@@ -1789,7 +1789,7 @@
 
                     <tbody class="divide-y divide-slate-100">
 
-                      @for(r of pageRows();track r.id){
+                      @for(r of pageRows();track r._record_id){
 
                         <tr
                           [class]="colorClass(r) ||
@@ -2020,7 +2020,7 @@
 
                       <!-- KANBAN CARDS -->
 
-                      @for(r of groupRows(g);track r.id){
+                      @for(r of groupRows(g);track r._record_id){
 
                         <article
                           [attr.draggable]="d.kanban.movable && !!d.actions.edit && canRecord('edit')"
@@ -2271,7 +2271,7 @@
 
                         <div class="space-y-1">
 
-                          @for(r of events(day.key);track r.id){
+                          @for(r of events(day.key);track r._record_id){
 
                             <button
                               type="button"

@@ -47,7 +47,7 @@ export class ViewPreviewRepository {
   clearRows() { this.loadRevision++; this.records.set(null); }
   // PostgreSQL record API returns physical columns plus JSONB data. Flatten only declared fields.
   private flatten(raw:PreviewRecord, fields:ModelField[]):PreviewRecord {
-    const row:PreviewRecord={id:raw.id};
+    const row:PreviewRecord={_record_id: String(raw._record_id ?? raw['id'])};
     const json=raw['data'];
     for(const f of fields) {
       const value=f.storage==='jsonb' && json && typeof json==='object' && !Array.isArray(json) ? json[f.key] : raw[f.key];

@@ -4,7 +4,7 @@ from apps.identity.services import partner_memberships, partner_profile
 from apps.organizations.models import Partner, PartnerOrganization, OrganizationMembership, Organization
 
 ENGINE_CODES = ("form_builder", "application_builder", "dashboard_builder", "report_builder", "workflow_designer", "rule_engine", "data_model_designer", "view_builder", "access_management")
-IMPLEMENTED_ENGINES = ("form_builder", "data_model_designer", "view_builder")
+IMPLEMENTED_ENGINES = ("form_builder", "data_model_designer", "view_builder", "workflow_designer", "rule_engine")
 PARTNER_ACTIONS = ("view", "create", "edit", "delete", "archive", "publish")
 VIEW_PERMISSIONS = PARTNER_ACTIONS
 FORM_PERMISSIONS = ("view", "create", "edit", "delete", "export", "publish")
@@ -66,7 +66,7 @@ def current_engine_access(request):
         extra = set()
         if code == "form_builder" and "publish" in perms:
             extra.update(("archive", "restore"))
-        if code == "view_builder" and "archive" in perms:
+        if code in ("view_builder", "workflow_designer", "rule_engine") and "archive" in perms:
             extra.add("restore")
         if code == "data_model_designer":
             if "delete" in perms: extra.add("archive")
@@ -108,7 +108,7 @@ def engine_context(request, engine, action, lock=False):
             context = partner_membership(request)
         permissions = engine_payload(context).get(engine, [])
         if action in ("archive", "restore"):
-            required = "publish" if engine == "form_builder" else ("archive" if engine == "view_builder" else ("delete" if action == "archive" else "edit"))
+            required = "publish" if engine == "form_builder" else ("archive" if engine in ("view_builder", "workflow_designer", "rule_engine") else ("delete" if action == "archive" else "edit"))
         else:
             required = action
     if "view" not in permissions or required not in permissions:

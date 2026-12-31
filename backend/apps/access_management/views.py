@@ -31,7 +31,7 @@ class AdminEngineAccessView(APIView):
         if not isinstance(data, dict):
             raise ValidationError("Expected an engine permission object.")
         for code, permissions in data.items():
-            allowed = FORM_PERMISSIONS if code == "form_builder" else DATA_MODEL_PERMISSIONS if code == "data_model_designer" else VIEW_PERMISSIONS if code == "view_builder" else ()
+            allowed = FORM_PERMISSIONS if code == "form_builder" else DATA_MODEL_PERMISSIONS if code == "data_model_designer" else VIEW_PERMISSIONS if code in ("view_builder", "workflow_designer", "rule_engine") else ()
             if code not in ENGINE_CODES or not isinstance(permissions, list) or any(not isinstance(p, str) or p not in allowed for p in permissions):
                 raise ValidationError("Invalid engine or permission.")
         UserEngineAccess.objects.filter(membership=membership).update(is_del=True)

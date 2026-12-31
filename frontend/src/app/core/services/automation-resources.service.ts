@@ -24,16 +24,16 @@ export class AutomationResourcesService {
     readonly loading = signal(false);
     assert() { if (this.auth.session() !== this.session || !this.session?.authenticated || this.session.organization?.status !== 'Active')
         throw new Error('Client changed. Reopen the engine.'); }
-    async load() { this.assert(); if (this.loading())
+    async load(includeViews = true, force = false) { this.assert(); if (this.loading())
         return; this.loading.set(true); this.errors.set([]); try {
         await this.access.mine();
         this.assert();
         const jobs: Promise<unknown>[] = [];
         if (this.access.hasPermission('data_model_designer', 'view'))
-            jobs.push(this.data.load());
+            jobs.push(this.data.load(force));
         if (this.access.hasPermission('form_builder', 'view'))
             jobs.push(this.formsRepo.list().then(rows => { this.assert(); this.formState.set(rows.filter(r => !r.isArchived)); }));
-        if (this.access.hasPermission('view_builder', 'view'))
+        if (includeViews && this.access.hasPermission('view_builder', 'view'))
             jobs.push(this.viewsRepo.load());
         const results = await Promise.allSettled(jobs);
         this.assert();
@@ -44,7 +44,15 @@ export class AutomationResourcesService {
     } }
     fields(id: string, version: number): FieldInfo[] { const v = publishedVersion(this.models().find(m => m.id === id), version); return v ? modelFields(v).map(f => ({ id: f.id, key: f.key, label: f.label || f.key, type: f.type })) : []; }
     version(id: string): number { return publishedVersion(this.models().find(m => m.id === id))?.version ?? 0; }
+    private readonly versionCache = new Map<string, Promise<FormSchema>>();
     async formSchema(id: string, version: number): Promise<FormSchema> { this.assert(); if (!this.access.hasPermission('form_builder', 'view'))
         throw new Error('Form view permission required.'); const row = this.forms().find(r => r.id === id); if (!row)
-        throw new Error('Form unavailable.'); const result = version === 0 ? await this.formsRepo.get(id) : await this.formsRepo.version(id, version); this.assert(); return structuredClone(result.schema); }
+        throw new Error('Form unavailable.'); if (version === 0) { const result = await this.formsRepo.get(id); this.assert(); return structuredClone(result.schema); }
+        const key = `${id}@${version}`;
+        let request = this.versionCache.get(key);
+        if (!request) {
+            request = this.formsRepo.version(id, version).then(result => { this.assert(); return result.schema; }).catch(e => { this.versionCache.delete(key); throw e; });
+            this.versionCache.set(key, request);
+        }
+        const schema = await request; this.assert(); return structuredClone(schema); }
 }

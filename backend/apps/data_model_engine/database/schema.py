@@ -1,13 +1,13 @@
 from django.db import connection
 from ..models import DataModel
 from ..services.validation import TYPES, fail
-from .naming import allocate_name
+from .naming import allocate_name, organization_schema
 
 def q(name):
     return '"'+name.replace('"','""')+'"'
 
 def table(model):
-    return 'business_data.'+q(model.physical_table)
+    return q(organization_schema(model.organization_id))+'.'+q(model.physical_table)
 
 def plan(model):
     s=model.schema; old=model.published_schema; ops=[]
@@ -22,12 +22,14 @@ def plan(model):
         if not n or any(n[k]!=f[k] for k in ('key','type','storage','required','unique','indexed','primaryKey','system','deprecated')): fail('Published fields cannot be removed or structurally changed.')
     if not old:
         org=str(model.organization_id)
-        ops.append(f'CREATE TABLE {t} (id uuid PRIMARY KEY, organization_id uuid NOT NULL REFERENCES public.ubos_organizations(id) CHECK (organization_id = \'{org}\'::uuid), data jsonb NOT NULL DEFAULT \'{{}}\'::jsonb, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())')
+        legacy = any(f['key']=='id' and f['system'] for f in s['fields'])
+        identity = 'id uuid PRIMARY KEY' if legacy else '_record_id uuid NOT NULL UNIQUE'
+        ops.append(f'CREATE TABLE {t} ({identity}, organization_id uuid NOT NULL REFERENCES public.ubos_organizations(id) CHECK (organization_id = \'{org}\'::uuid), data jsonb NOT NULL DEFAULT \'{{}}\'::jsonb, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())')
     for f in s['fields']:
         if f['system'] or f['id'] in previous: continue
         if old and f['required']: fail('New published fields must be optional.')
         if f['storage']=='column':
-            col=q(f['key']); ops.append(f'ALTER TABLE {t} ADD COLUMN {col} {TYPES[f["type"]]}' + (' NOT NULL' if f['required'] else '') + (' UNIQUE' if f['unique'] else ''))
+            col=q(f['key']); ops.append(f'ALTER TABLE {t} ADD COLUMN {col} {TYPES[f["type"]]}' + (' NOT NULL' if f['required'] else '') + (' PRIMARY KEY' if f['primaryKey'] else ' UNIQUE' if f['unique'] else ''))
             if f['indexed'] and not f['unique']: ops.append(f'CREATE INDEX ON {t} ({col})')
     oldrels={r['id']:r for r in old['relationships']} if old else {}
     rels={r['id']:r for r in s['relationships']}

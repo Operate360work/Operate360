@@ -12,6 +12,7 @@ from .models import DataModel, DataModelVersion, SchemaChange
 from .permissions import member_for
 from .services.validation import validate, fail, uuid_value
 from .database.schema import plan, execute
+from .database.naming import ensure_organization_schema
 from .services.records import records
 
 def payload(m):
@@ -40,6 +41,7 @@ class ModelsView(EngineView):
     @transaction.atomic
     def post(self,request):
         member,qs=self.scope(request,'create',True); s=self.schema(request)
+        ensure_organization_schema(member.organization_id)
         m=DataModel.objects.create(organization_id=member.organization_id,created_by=request.user,key=s['key'],schema=s)
         return Response(payload(m),status=201)
 
