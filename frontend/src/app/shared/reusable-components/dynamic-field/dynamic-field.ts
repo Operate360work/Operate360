@@ -68,8 +68,6 @@ export interface DynamicAttachmentRequest {
     ReactiveFormsModule
   ],
 
-  styleUrl: './dynamic-field.css',
-
   templateUrl: './dynamic-field.html'
 
 })

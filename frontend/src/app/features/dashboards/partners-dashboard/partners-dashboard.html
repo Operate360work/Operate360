@@ -1,7 +1,9 @@
 
 <div class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
 
-  <!-- SIDEBAR -->
+  <!-- ====================================== -->
+  <!-- SIDEBAR                                -->
+  <!-- ====================================== -->
 
   <aside class="flex shrink-0 flex-col bg-slate-900 text-white lg:sticky lg:top-0 lg:h-screen lg:w-64">
 
@@ -47,23 +49,36 @@
     <nav class="flex flex-1 flex-wrap gap-2 p-4 lg:block lg:space-y-2 lg:overflow-y-auto">
 
       @if(auth.session()?.partnerRole === 'partner-user'){
-        <button type="button" (click)="goToUserDashboard()" class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-slate-800">
+
+        <button
+          type="button"
+          (click)="goToUserDashboard()"
+          class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-slate-800">
+
           Back to my dashboard
+
         </button>
+
       }
 
       <button
         type="button"
         (click)="menu.set('dashboard')"
-        [class]="menu()==='dashboard'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+        [class]="menu()==='dashboard'
+          ? 'bg-blue-600 text-white'
+          : 'text-slate-300 hover:bg-slate-800'"
         class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
+
         Dashboard
+
       </button>
 
       <button
         type="button"
         (click)="menu.set('organizations')"
-        [class]="menu()==='organizations'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+        [class]="menu()==='organizations'
+          ? 'bg-blue-600 text-white'
+          : 'text-slate-300 hover:bg-slate-800'"
         class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
 
         {{canManageOrganizations()
@@ -77,7 +92,9 @@
         <button
           type="button"
           (click)="menu.set('team')"
-          [class]="menu()==='team'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+          [class]="menu()==='team'
+            ? 'bg-blue-600 text-white'
+            : 'text-slate-300 hover:bg-slate-800'"
           class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
 
           Partner User Management
@@ -87,7 +104,9 @@
         <button
           type="button"
           (click)="menu.set('hierarchy')"
-          [class]="menu()==='hierarchy'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+          [class]="menu()==='hierarchy'
+            ? 'bg-blue-600 text-white'
+            : 'text-slate-300 hover:bg-slate-800'"
           class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
 
           Reporting Hierarchy
@@ -101,7 +120,9 @@
         <button
           type="button"
           (click)="menu.set('roles')"
-          [class]="menu()==='roles'?'bg-blue-600 text-white':'text-slate-300 hover:bg-slate-800'"
+          [class]="menu()==='roles'
+            ? 'bg-blue-600 text-white'
+            : 'text-slate-300 hover:bg-slate-800'"
           class="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold">
 
           Roles &amp; Permissions
@@ -144,7 +165,9 @@
   </aside>
 
 
-  <!-- MAIN CONTENT -->
+  <!-- ====================================== -->
+  <!-- MAIN CONTENT                           -->
+  <!-- ====================================== -->
 
   <main class="min-w-0 flex-1">
 
@@ -154,7 +177,39 @@
         {{menuTitle()}}
       </h2>
 
-      <div class="flex items-center gap-2 text-sm">
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+
+
+        <!-- MANUAL CACHE REFRESH -->
+
+        <button
+          type="button"
+          [disabled]="loading() || busy() || teamBusy()"
+          (click)="refreshDashboard()"
+          class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+
+          <svg
+            class="h-4 w-4"
+            [class.animate-spin]="loading()"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true">
+
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>
+
+          </svg>
+
+          {{loading() ? 'Loading...' : 'Refresh'}}
+
+        </button>
+
+
+        <!-- ACTIVE CLIENT -->
 
         <span class="text-slate-500">
           Active client:
@@ -185,26 +240,33 @@
 
     <div class="mx-auto max-w-375 space-y-6 p-5 sm:p-8">
 
+
       <!-- STATUS MESSAGES -->
 
       @if(loading()){
 
-        <p role="status" class="rounded-lg border bg-white p-4 text-sm text-slate-500">
+        <p
+          role="status"
+          class="rounded-lg border bg-white p-4 text-sm text-slate-500">
+
           Loading partner workspace...
+
         </p>
 
       }
 
       @if(error() && !modal()){
 
-        <p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
 
           {{error()}}
 
           <button
             type="button"
             [disabled]="busy()"
-            (click)="load()"
+            (click)="refreshDashboard()"
             class="ml-2 underline">
 
             Retry
@@ -217,8 +279,12 @@
 
       @if(feedback()){
 
-        <p role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+        <p
+          role="status"
+          class="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+
           {{feedback()}}
+
         </p>
 
       }
@@ -410,7 +476,9 @@
 
                   {{e.code==='form_builder'
                     ? 'Design and publish business forms.'
-                    : 'Design entities, fields and relationships.'}}
+                    : e.code==='view_builder'
+                      ? 'Design table, Kanban and calendar views.'
+                      : 'Design entities, fields and relationships.'}}
 
                 </p>
 
@@ -442,7 +510,6 @@
 
             }
 
-            
           </div>
 
           @if(tools().length && !selected()){
@@ -473,9 +540,7 @@
             </h1>
 
             <p class="mt-1 text-sm text-slate-500">
-
               Manage team members, reporting managers and client-wise access.
-
             </p>
 
           </div>
@@ -540,7 +605,7 @@
         </div>
 
 
-        <!-- USER TABLE -->
+        <!-- TEAM MEMBERS TABLE -->
 
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
 
@@ -684,7 +749,7 @@
         </div>
 
 
-        <!-- PARTNER USER DASHBOARD PREVIEW -->
+        <!-- PARTNER USER ACCESS PREVIEW -->
 
         @if(previewMember(); as m){
 
@@ -695,9 +760,7 @@
               <div>
 
                 <h2 class="font-semibold">
-
                   Partner User Dashboard — {{m.fullName}}
-
                 </h2>
 
                 <p class="mt-1 text-sm text-slate-500">
@@ -759,9 +822,7 @@
                   @if(g.delegateClient){
 
                     <p class="mt-1 text-xs font-medium text-blue-600">
-
                       Can delegate this client
-
                     </p>
 
                   }
@@ -938,9 +999,7 @@
           </h1>
 
           <p class="mt-1 text-sm text-slate-500">
-
             Reporting relationships are determined by each member's reporting manager, not their designation.
-
           </p>
 
         </div>
@@ -948,6 +1007,7 @@
         <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white p-5">
 
           <div class="min-w-130 space-y-2">
+
 
             <!-- ROOT USER -->
 
@@ -1022,9 +1082,7 @@
             } @empty {
 
               <p class="p-4 text-sm text-slate-500">
-
                 No direct or indirect reports yet.
-
               </p>
 
             }
@@ -1222,9 +1280,7 @@
                   <tr>
 
                     <td colspan="5" class="p-10 text-center text-slate-500">
-
                       No customer organizations found.
-
                     </td>
 
                   </tr>
@@ -1264,7 +1320,9 @@
 
       <div class="mb-5 flex justify-between">
 
-        <h2 id="organization-title" class="text-xl font-bold">
+        <h2
+          id="organization-title"
+          class="text-xl font-bold">
 
           {{modal()==='create'
             ? 'Add customer organization'
@@ -1286,8 +1344,12 @@
 
       @if(error()){
 
-        <p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+
           {{error()}}
+
         </p>
 
       }
@@ -1489,7 +1551,9 @@
 
         <div>
 
-          <h2 id="member-title" class="text-xl font-bold">
+          <h2
+            id="member-title"
+            class="text-xl font-bold">
 
             {{memberEditId()
               ? 'Manage partner user'
@@ -1519,7 +1583,9 @@
 
       @if(teamError()){
 
-        <p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
 
           {{teamError()}}
 
@@ -1603,18 +1669,40 @@
           </label>
 
 
+          <!-- PASSWORD -->
+
           <label class="text-sm font-medium">
-            {{memberEditId() ? 'New password (optional)' : 'Password *'}}
-            <input type="password" name="memberPassword" autocomplete="new-password"
-              [required]="!memberEditId()" maxlength="128" [(ngModel)]="memberPassword"
+
+            {{memberEditId()
+              ? 'New password (optional)'
+              : 'Password *'}}
+
+            <input
+              type="password"
+              name="memberPassword"
+              autocomplete="new-password"
+              [required]="!memberEditId()"
+              maxlength="128"
+              [(ngModel)]="memberPassword"
               class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
           </label>
+
           <label class="text-sm font-medium">
+
             Confirm password
-            <input type="password" name="memberConfirmPassword" autocomplete="new-password"
-              [required]="!memberEditId() || !!memberPassword" maxlength="128" [(ngModel)]="memberConfirmPassword"
+
+            <input
+              type="password"
+              name="memberConfirmPassword"
+              autocomplete="new-password"
+              [required]="!memberEditId() || !!memberPassword"
+              maxlength="128"
+              [(ngModel)]="memberConfirmPassword"
               class="mt-1 w-full rounded-lg border border-slate-300 p-2"/>
+
           </label>
+
 
           <!-- REPORTING MANAGER -->
 
@@ -1690,9 +1778,9 @@
         </fieldset>
 
 
-        <!-- ================================== -->
-        <!-- CLIENT-WISE ENGINE ASSIGNMENT      -->
-        <!-- ================================== -->
+        <!-- ====================================== -->
+        <!-- CLIENT-WISE ENGINE ASSIGNMENT          -->
+        <!-- ====================================== -->
 
         <fieldset
           [disabled]="teamBusy() || !memberDraft.roleId"
@@ -1754,9 +1842,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
 
                 <h3 class="font-semibold">
-
                   {{clientName(g.organizationId)}}
-
                 </h3>
 
                 <button
@@ -1806,7 +1892,6 @@
                     {{engineName(allowed.engine)}}
 
                   </label>
-
 
                   @if(engineGrant(g,allowed.engine); as assigned){
 
@@ -2026,7 +2111,9 @@
 
       <div class="mb-5 flex items-center justify-between">
 
-        <h2 id="role-title" class="text-xl font-bold">
+        <h2
+          id="role-title"
+          class="text-xl font-bold">
 
           {{roleEditId()
             ? 'Edit role'
@@ -2048,7 +2135,9 @@
 
       @if(teamError()){
 
-        <p role="alert" class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
 
           {{teamError()}}
 

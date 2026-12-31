@@ -1,3 +1,4 @@
+
 import {
   Component,
   computed,
@@ -14,8 +15,6 @@ import {
   type SidebarProfile
 } from '../../../shared/reusable-components/side-navigation-bar/side-navigation-bar';
 
-import { ApiService } from '../../../core/services/api.service';
-
 import {
   AuthService,
   type AuthSession
@@ -30,6 +29,10 @@ import {
 import {
   PartnerOrganizationService
 } from '../../../core/services/partner-organization.service';
+
+import {
+  PartnerDashboardCacheService
+} from '../../../core/services/partner-dashboard-cache.service';
 
 import type {
   Organization
@@ -218,6 +221,7 @@ const previewWorkspace: TeamWorkspace = {
         {
           organizationId: 'preview-a',
           delegateClient: false,
+
           engines: [
             {
               engine: 'data_model_designer',
@@ -253,8 +257,6 @@ export class PartnerUserDashboard implements OnInit {
 
   private readonly router = inject(Router);
 
-  private readonly api = inject(ApiService);
-
   private readonly auth = inject(AuthService);
 
   private readonly clientsService =
@@ -263,12 +265,21 @@ export class PartnerUserDashboard implements OnInit {
   private readonly accessService =
     inject(EngineAccessService);
 
+  // Shared root-level cache.
+  // The same service is used by PartnersDashboard.
+  // Cached data survives normal route navigation.
+
+  private readonly dashboardCache =
+    inject(PartnerDashboardCacheService);
+
 
   // ========================================
   // REQUEST MANAGEMENT
   // ========================================
 
   private loadInProgress = false;
+
+  private generation = 0;
 
 
   // ========================================
@@ -471,11 +482,17 @@ export class PartnerUserDashboard implements OnInit {
       role: this.designation(),
 
       initials: name
+
         .split(/\s+/)
+
         .filter(Boolean)
+
         .slice(0, 2)
+
         .map(part => part.charAt(0))
+
         .join('')
+
         .toUpperCase()
 
     };
@@ -518,8 +535,11 @@ export class PartnerUserDashboard implements OnInit {
 
       (this.workspace()?.actorGrants ?? [])
         .map(grant => [
+
           grant.organizationId,
+
           grant
+
         ])
 
     );
@@ -554,11 +574,17 @@ export class PartnerUserDashboard implements OnInit {
     return this.clients().filter(client =>
 
       [
+
         client.organization.name,
+
         client.organization.workspace
+
       ]
+
         .join(' ')
+
         .toLowerCase()
+
         .includes(query)
 
     );
@@ -811,6 +837,9 @@ export class PartnerUserDashboard implements OnInit {
 
   ngOnInit(): void {
 
+    // Normal route navigation must reuse
+    // the centralized dashboard cache.
+
     void this.load();
 
   }
@@ -860,8 +889,14 @@ export class PartnerUserDashboard implements OnInit {
 
     }
 
-    // Reuse cached permissions for this session.
-    // Only fetch when the shared cache is missing.
+
+    // ======================================
+    // REUSE CENTRALIZED ENGINE ACCESS CACHE
+    // ======================================
+
+    // IMPORTANT:
+    // Do not use mine(true) or refreshAccess()
+    // during normal dashboard navigation.
 
     await this.accessService.mine();
 
@@ -885,7 +920,7 @@ export class PartnerUserDashboard implements OnInit {
 
 
   // ========================================
-  // LOAD DASHBOARD
+  // OPTIMIZED DASHBOARD LOADING
   // ========================================
 
   async load(): Promise<void> {
@@ -903,6 +938,8 @@ export class PartnerUserDashboard implements OnInit {
     }
 
     this.loadInProgress = true;
+
+    const generation = ++this.generation;
 
     this.loading.set(true);
 
@@ -934,8 +971,17 @@ export class PartnerUserDashboard implements OnInit {
       // REUSE CENTRALIZED SESSION
       // ====================================
 
+      // Do not force a session refresh during
+      // ordinary navigation.
+
       const session =
         await this.auth.getSession();
+
+      if (generation !== this.generation) {
+
+        return;
+
+      }
 
       if (
 
@@ -953,6 +999,8 @@ export class PartnerUserDashboard implements OnInit {
 
         this.clearWorkspace();
 
+        this.dashboardCache.invalidate();
+
         this.accessService.invalidateAccess();
 
         await this.router.navigate(
@@ -964,21 +1012,50 @@ export class PartnerUserDashboard implements OnInit {
 
       }
 
+      if (this.auth.session() !== session) {
+
+        throw new Error(
+          'Authentication context has changed.'
+        );
+
+      }
+
 
       // ====================================
-      // PARALLEL WORKSPACE AND CLIENT REQUESTS
+      // CENTRALIZED DASHBOARD CACHE
       // ====================================
+
+      // OPTIMIZATION:
+      //
+      // Previously, the workspace API was
+      // called directly every time this
+      // component was recreated.
+      //
+      // Both requests now use root-level
+      // session-aware caching.
+      //
+      // APIs are called only when the cache
+      // is missing, expired or invalidated.
 
       const [context, organizations] =
         await Promise.all([
 
-          this.api.get<TeamWorkspace>(
-            '/partner/team/workspace/'
-          ),
+          this.dashboardCache.workspace(),
 
           this.clientsService.list()
 
         ]);
+
+
+      // ====================================
+      // PREVENT OUTDATED RESPONSE UPDATES
+      // ====================================
+
+      if (generation !== this.generation) {
+
+        return;
+
+      }
 
       if (
 
@@ -993,6 +1070,11 @@ export class PartnerUserDashboard implements OnInit {
         );
 
       }
+
+
+      // ====================================
+      // APPLY WORKSPACE AND CLIENT DATA
+      // ====================================
 
       this.workspace.set(context);
 
@@ -1053,39 +1135,102 @@ export class PartnerUserDashboard implements OnInit {
 
         } catch (e) {
 
-          this.error.set(
+          if (
 
-            this.auth.getErrorMessage(
-              e,
-              'Unable to load engine permissions.'
-            )
+            generation === this.generation &&
 
-          );
+            this.auth.session() === session
+
+          ) {
+
+            this.error.set(
+
+              this.auth.getErrorMessage(
+                e,
+                'Unable to load engine permissions.'
+              )
+
+            );
+
+          }
 
         }
+
+      } else {
+
+        // No valid selected client.
+        // Do not expose previously cached access.
+
+        this.accessService.invalidateAccess();
 
       }
 
     } catch (e) {
 
-      this.clearWorkspace();
+      if (generation === this.generation) {
 
-      this.error.set(
+        this.clearWorkspace();
 
-        this.auth.getErrorMessage(
-          e,
-          'Unable to load partner user dashboard.'
-        )
+        this.error.set(
 
-      );
+          this.auth.getErrorMessage(
+            e,
+            'Unable to load partner user dashboard.'
+          )
+
+        );
+
+      }
 
     } finally {
 
-      this.loading.set(false);
+      if (generation === this.generation) {
+
+        this.loading.set(false);
+
+      }
 
       this.loadInProgress = false;
 
     }
+
+  }
+
+
+  // ========================================
+  // MANUAL DASHBOARD REFRESH
+  // ========================================
+
+  async refreshDashboard(): Promise<void> {
+
+    if (
+
+      this.loadInProgress ||
+
+      this.busy() ||
+
+      this.loading()
+
+    ) {
+
+      return;
+
+    }
+
+    if (!this.preview) {
+
+      // Manual refresh is intentional.
+      //
+      // Retrieve fresh organizations, workspace
+      // and engine permissions from the server.
+
+      this.dashboardCache.invalidate();
+
+      this.accessService.invalidateAccess();
+
+    }
+
+    await this.load();
 
   }
 
@@ -1161,6 +1306,8 @@ export class PartnerUserDashboard implements OnInit {
 
     this.busy.set(true);
 
+    const generation = ++this.generation;
+
     const previous = this.auth.session();
 
     let selecting = !sameClient;
@@ -1170,7 +1317,12 @@ export class PartnerUserDashboard implements OnInit {
       if (selecting) {
 
 
-        // Remove previous client permissions.
+        // ==================================
+        // INVALIDATE OLD CLIENT PERMISSIONS
+        // ==================================
+
+        // This invalidation is intentional.
+        // Permissions are client-specific.
 
         this.accessService.invalidateAccess();
 
@@ -1180,6 +1332,12 @@ export class PartnerUserDashboard implements OnInit {
 
         const result =
           await this.auth.selectPartnerClient(id);
+
+        if (generation !== this.generation) {
+
+          return;
+
+        }
 
         if (
 
@@ -1213,24 +1371,52 @@ export class PartnerUserDashboard implements OnInit {
       }
 
 
-      // Fetch only the selected client's
-      // effective engine permissions.
+      // ====================================
+      // LOAD SELECTED CLIENT PERMISSIONS
+      // ====================================
+
+      // Only the engine permission request
+      // is required after changing clients.
+      //
+      // Existing organizations and workspace
+      // remain available in this dashboard.
 
       await this.loadEngineAccess(id);
 
+      if (generation !== this.generation) {
+
+        return;
+
+      }
+
 
       // IMPORTANT:
+      //
       // Do not call this.load() here.
       //
-      // Session, selected client and engine access
+      // The selected client and engine access
       // update through centralized signals.
+      //
+      // No unnecessary organization or
+      // team workspace requests are required.
 
     } catch (e) {
 
+      if (generation !== this.generation) {
+
+        return;
+
+      }
+
       if (selecting) {
 
-        // The server may have changed the selected
-        // client even if its response was lost.
+        // The server may have changed the
+        // selected client even if its
+        // response was lost.
+
+        this.dashboardCache.invalidate();
+
+        this.accessService.invalidateAccess();
 
         if (this.auth.session() === previous) {
 
@@ -1507,8 +1693,19 @@ export class PartnerUserDashboard implements OnInit {
     }
 
 
-    // Direct navigation. No forced session
-    // or permission request from this component.
+    // ======================================
+    // OPTIMIZED ENGINE NAVIGATION
+    // ======================================
+
+    // Direct navigation using cached access.
+    //
+    // No forced session refresh.
+    // No forced permission refresh.
+    // No organization API request.
+    // No team workspace API request.
+    //
+    // Existing route guards remain responsible
+    // for checking route authorization.
 
     void this.router.navigateByUrl(
       engine.route
@@ -1537,17 +1734,43 @@ export class PartnerUserDashboard implements OnInit {
 
     }
 
+    this.generation++;
+
     this.busy.set(true);
 
     this.error.set('');
 
     try {
 
-      await this.auth.logout();
+
+      // ====================================
+      // CLEAR CENTRALIZED DASHBOARD CACHE
+      // ====================================
+
+      // IMPORTANT:
+      //
+      // Never retain dashboard data across
+      // authentication sessions.
+      //
+      // Also invalidate pending requests so
+      // old responses cannot restore data.
+
+      this.dashboardCache.invalidate();
 
       this.accessService.invalidateAccess();
 
       this.clearWorkspace();
+
+      await this.auth.logout();
+
+
+      // Clear again after logout to prevent
+      // any requests started during logout
+      // from remaining cached.
+
+      this.dashboardCache.invalidate();
+
+      this.accessService.invalidateAccess();
 
       this.search.set('');
 
@@ -1561,6 +1784,8 @@ export class PartnerUserDashboard implements OnInit {
     } catch (e) {
 
       this.clearWorkspace();
+
+      this.dashboardCache.invalidate();
 
       this.accessService.invalidateAccess();
 

@@ -26,8 +26,7 @@ import {
     DatePipe
   ],
 
-  templateUrl: './data-model-dashboard.html',
-  styleUrl: './data-model-dashboard.css'
+  templateUrl: './data-model-dashboard.html'
 })
 export class DataModelDashboard {
   readonly clientOrganization = inject(AuthService).currentOrganization;

@@ -70,8 +70,7 @@ interface ConnectionSource {
     DatePipe
   ],
 
-  templateUrl: './data-model-designer.html',
-  styleUrl: './data-model-designer.css'
+  templateUrl: './data-model-designer.html'
 })
 export class DataModelDesigner {
   readonly clientOrganization = inject(AuthService).currentOrganization;

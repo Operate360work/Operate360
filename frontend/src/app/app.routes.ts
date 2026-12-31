@@ -172,6 +172,22 @@ export const routes: Routes = [
           },
 
 
+          // New automation engines (browser preview; existing permission guard).
+          {
+            path: 'rule-engine',
+            canActivate: [engineAccessGuard],
+            data: { engine: 'rule_engine', permission: 'view' },
+            loadComponent: () => import('./features/partners/engines/rule-engine/rule-studio').then(m => m.RuleStudio),
+            title: 'Rule & Expression Engine | Operate360'
+          },
+          {
+            path: 'workflow-designer',
+            canActivate: [engineAccessGuard],
+            data: { engine: 'workflow_designer', permission: 'view' },
+            loadComponent: () => import('./features/partners/engines/workflow-engine/workflow-studio').then(m => m.WorkflowStudio),
+            title: 'Workflow Designer | Operate360'
+          },
+
           // Persistent View Builder engine.
           {
             path: 'view-builder',

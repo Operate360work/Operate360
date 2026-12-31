@@ -1,97 +1,4028 @@
-<div class="studio">
-  <header class="topbar">
-    <div class="brand"><span class="brand-icon">▦</span> Operate<span>360</span></div>
-    <nav class="top-nav"><a routerLink="/partner/engines/data-model-designer">Data Models</a><a routerLink="/partner/engines/form-builder">Forms</a><button type="button" class="active" (click)="back()">Views</button></nav>
-    <span class="client">Client: {{client()?.name || 'Not selected'}}</span>
-  </header>
-  <div class="demo-banner"><span class="dot"></span> Connected to backend · Designer previews are read-only. Published views manage shared database records.</div>
-  @if(loading()){<div class="notice">Loading saved views, models and forms…</div>}
-  @if(error()) {<div class="warning">{{error()}} <button (click)="reloadSources()" [disabled]="loading() || busy() || modalBusy()">Retry sources</button></div>}
-  @if(notice()) {<div class="notice" role="status"><span>{{notice()}}</span><button (click)="notice.set('')" aria-label="Dismiss">×</button></div>}
-  @if(screen()==='dashboard') {
-    <main class="dashboard">
-      <div class="breadcrumb"><a routerLink="/partner/engines/form-builder">Development studio</a> / View Builder</div>
-      <div class="heading"><div><div class="eyebrow">PRESENTATION ENGINE</div><h1>View Builder</h1><p>Design reusable record management interfaces for your selected client.</p></div><button class="primary" [disabled]="loading() || busy() || !can('create') || !models().length" (click)="createOpen.set(true);newName.set('')">＋ Create view</button></div>
-      <div class="stats"><div><span>Total views</span><strong>{{repo.views().length}}</strong><small>Stored view definitions</small></div><div><span>Published</span><strong>{{publishedCount()}}</strong><small>Ready for use</small></div><div><span>Draft / archived</span><strong>{{draftCount()}}</strong><small>Not active</small></div><div><span>View types</span><strong>3</strong><small>Table, Kanban, Calendar</small></div></div>
-      <div class="panel library"><div class="panel-heading"><div><h2>View library</h2><p>Configure, preview and maintain your views.</p></div><div class="toolbar"><input class="search" placeholder="Search views…" [ngModel]="dashboardSearch()" (ngModelChange)="dashboardSearch.set($event)"><button [class.selected]="showArchived()" (click)="toggleArchived()">{{showArchived()?'Show active':'Archived'}}</button><label class="button">Import JSON<input type="file" accept=".json,application/json" class="sr-only" [disabled]="!can('create') || loading() || busy()" (change)="importJson($event)"></label></div></div>
-        <div class="scroll"><table class="library-table"><thead><tr><th>View name</th><th>Data source</th><th>Type</th><th>Status</th><th>Version</th><th>Actions</th></tr></thead><tbody>
-          @for(v of matches();track v.draft.id){<tr><td><div class="name-cell"><span class="type-icon">{{v.draft.type==='table'?'▤':v.draft.type==='kanban'?'▥':'▦'}}</span><div><strong>{{v.draft.name}}</strong><small>{{v.draft.description || 'Reusable view definition'}}</small></div></div></td><td>{{modelName(v.draft.modelId)}}</td><td><span class="chip">{{v.draft.type}}</span></td><td><span class="chip" [class.published]="v.published && !v.archived">{{state(v)}}</span></td><td>{{v.version ? 'V'+v.version : '—'}}</td><td><div class="row-actions">@if(!v.archived){<button [disabled]="busy() || !can('edit')" (click)="open(v.draft)">Edit</button>@if(v.published){<button (click)="publishedPreview(v)">Open published</button>}<button [disabled]="busy() || !can('create')" (click)="duplicate(v)">Duplicate</button>}<button [disabled]="busy() || !can('archive')" (click)="archive(v)">{{v.archived?'Restore':'Archive'}}</button>@if(v.version){<button [disabled]="busy()" (click)="showHistory(v)">History</button>}@if(v.archived){<button class="danger" [disabled]="busy() || !can('delete')" (click)="remove(v)">Delete</button>}</div></td></tr>}
-          @empty {<tr><td colspan="6" class="empty">No views found. Create a view to get started.</td></tr>}
-        </tbody></table></div>
-      </div>
-      <div class="guide"><div><h3>Table</h3><p>Search, filter, sort and manage records in a configurable grid.</p></div><div><h3>Kanban</h3><p>Group records by a status or category and move them between stages.</p></div><div><h3>Calendar</h3><p>Display dated records in a monthly schedule.</p></div></div>
-    </main>
-  }
-  @if(draft();as d){
-    @if(screen()!=='dashboard') {
-      <div class="editor-header"><div class="toolbar"><button (click)="screen()==='runtime'?closePreview():back()">← {{screen()==='runtime'&&publication()===null?'Back to designer':'All views'}}</button><div><h2>{{d.name || 'Untitled view'}}</h2><small>{{version()?.schema?.name || 'Unavailable model'}} · Model V{{d.modelVersion}} · {{d.type}}</small></div></div><div class="toolbar">@if(screen()==='designer'){<span class="chip" [class.published]="!errors().length">{{errors().length?errors().length+' validation issue(s)':'Valid'}}</span><button (click)="exportJson()">Export JSON</button><button [disabled]="busy() || loading()" (click)="save()">Save draft</button><button (click)="preview()">Full preview</button><button class="primary" (click)="save(true)" [disabled]="!!errors().length || busy() || loading() || !can('publish')">Publish</button>}@else{<span class="chip published">{{publication()!==null?'Published view · V'+publication():'Read-only preview'}}</span>}</div></div>
-      <div class="editor" [class.runtime]="screen()==='runtime'">
-        @if(screen()==='designer'){
-          <aside class="left-panel"><div class="aside-title">VIEW CONFIGURATION</div>@for(t of tabs;track t.id){<button class="nav-item" [class.selected]="tab()===t.id" (click)="tab.set(t.id)">{{t.label}}</button>}<div class="aside-title section-gap">VIEW TYPE</div>@for(t of types;track t){<button class="nav-item" [class.selected]="d.type===t" (click)="setType(t)">{{t==='table'?'▤ Table':t==='kanban'?'▥ Kanban':'▦ Calendar'}}</button>}
-            <div class="aside-title section-gap">MODEL FIELDS</div>@for(f of fields();track f.id){<label class="check-line"><input type="checkbox" [checked]="hasColumn(f.id)" (change)="toggleColumn(f,$any($event.target).checked)"><span>{{f.label || f.key}}<small>{{f.type}}</small></span></label>}
-          </aside>
-        }
-        <main class="preview-area">
-          @if(screen()==='designer'){<div class="preview-label"><strong>Live preview</strong><span>Changes appear instantly · live data (read-only)</span></div>}
-          @if(recordsLoading()){<div class="notice">Loading database records…</div>}
-          @if(recordError()){<div class="warning">{{recordError()}} <button (click)="loadRows()">Retry records</button></div>}
-          @if(repo.truncated()){<div class="warning">Showing the first 2,000 records. Search, filters and CSV apply to this loaded subset.</div>}
-          <div class="panel generated"><div class="panel-heading"><div><h2>{{d.name || 'Untitled view'}}</h2><p>{{d.description || 'Manage records'}}</p></div><div class="toolbar">@if(d.settings.csv){<button (click)="exportCsv()">Export CSV</button>}@if(d.actions.create && canRecord('create')){<button class="primary" (click)="openRecord('create')">＋ Add record</button>}</div></div>
-            <div class="runtime-toolbar">@if(d.settings.search){<input placeholder="Search records…" [ngModel]="query()" (ngModelChange)="query.set($event);page.set(1)">}@if(d.settings.filter){<select [ngModel]="filterField()" (ngModelChange)="filterField.set($event);filterValue.set('');page.set(1)"><option value="">All fields</option>@for(c of d.columns;track c.fieldId){@if(c.filterable){<option [value]="c.fieldId">{{c.label}}</option>}}</select>@if(filterField()){<select [ngModel]="filterValue()" (ngModelChange)="filterValue.set($event);page.set(1)"><option value="">All values</option>@for(v of filterValues();track v){<option [value]="v">{{v}}</option>}</select>}}<span class="count">{{filtered().length}} records</span></div>
-            @switch(d.type){
-              @case('table'){
-                <div class="scroll"><table class="records" [class.compact]="d.settings.density==='compact'" [class.striped]="d.settings.stripe"><thead><tr>@for(c of d.columns;track c.fieldId){<th [style.min-width.px]="c.width" [style.text-align]="c.align">@if(d.settings.sort && c.sortable){<button class="sort" (click)="sort(c.fieldId)">{{c.label}} {{sortField()===c.fieldId?(ascending()?'↑':'↓'):'↕'}}</button>}@else{ {{c.label}} }</th>}@if(d.actions.edit||d.actions.details||d.settings.delete){<th>Actions</th>}</tr></thead><tbody>@for(r of pageRows();track r.id){<tr [class]="colorClass(r)">@for(c of d.columns;track c.fieldId){<td [style.text-align]="c.align"><span [class.chip]="c.format==='badge'">{{format(r,c)}}</span></td>}@if(d.actions.edit||d.actions.details||d.settings.delete){<td><div class="row-actions">@if(d.actions.details){<button (click)="openRecord('details',r)">View</button>}@if(d.actions.edit && canRecord('edit')){<button (click)="openRecord('edit',r)">Edit</button>}@if(d.settings.delete && canRecord('delete')){<button class="danger" (click)="deleteRecord(r)">Delete</button>}</div></td>}</tr>}@empty{<tr><td [attr.colspan]="d.columns.length+1" class="empty">No records. Add a record using a bound create form.</td></tr>}</tbody></table></div>
-                @if(d.settings.pagination){<div class="pagination"><span>Page {{page()>pageCount()?pageCount():page()}} of {{pageCount()}}</span><div class="toolbar"><button [disabled]="page()<=1" (click)="page.set((page()>pageCount()?pageCount():page())-1)">‹ Previous</button><button [disabled]="page()>=pageCount()" (click)="nextPage()">Next ›</button></div></div>}
-              }
-              @case('kanban'){
-                <div class="kanban">@for(g of groups();track g){<section class="lane" (dragover)="$event.preventDefault()" (drop)="dropRecord($event,g)"><div class="lane-title"><strong>{{g}}</strong><span class="chip">{{groupRows(g).length}}</span>@if(d.actions.create && canRecord('create')){<button (click)="openRecord('create',null,undefined,g)">＋</button>}</div>@for(r of groupRows(g);track r.id){<article class="kanban-card" [class]="colorClass(r)" [attr.draggable]="d.kanban.movable && !!d.actions.edit && canRecord('edit')" (dragstart)="dragRecord($event,r)"><button class="card-title" (click)="openRecord(d.actions.details?'details':'edit',r)">{{value(r,d.kanban.titleFieldId) || 'Untitled record'}}</button>@for(id of d.kanban.cardFieldIds;track id){@if(id!==d.kanban.titleFieldId){<div class="card-field"><span>{{field(id)?.label}}</span><span>{{value(r,id) ?? '—'}}</span></div>}}<div class="row-actions">@if(d.actions.edit && canRecord('edit')){<button (click)="openRecord('edit',r)">Edit</button>}@if(d.settings.delete && canRecord('delete')){<button class="danger" (click)="deleteRecord(r)">Delete</button>}</div></article>}@empty{<div class="lane-empty">Drop records here</div>}</section>}@empty{<div class="empty">Configure grouping and add a record.</div>}</div>
-                <div class="pagination">{{d.kanban.movable && d.actions.edit && canRecord('edit')?'Drag cards between groups to update the shared database record.':'Card movement is disabled.'}}</div>
-              }
-              @case('calendar'){
-                <div class="calendar-heading"><button (click)="shiftMonth(-1)">‹</button><strong>{{monthLabel()}}</strong><button (click)="shiftMonth(1)">›</button><button (click)="month.set(newDateMonth())">Today</button></div>
-                <div class="calendar-scroll"><div class="calendar-grid">@for(w of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];track w){<div class="weekday">{{w}}</div>}@for(day of days();track day.key){<div class="day" [class.other-month]="!day.current"><div class="day-top"><span>{{day.day}}</span>@if(d.actions.create && canRecord('create')){<button (click)="openRecord('create',null,day.key)" [attr.aria-label]="'Add record on '+day.key">＋</button>}</div>@for(r of events(day.key);track r.id){<button class="event" [class]="eventColor(r)" (click)="openRecord(d.actions.details?'details':'edit',r)">{{value(r,d.calendar.titleFieldId) || 'Untitled'}}</button>}</div>}</div></div>
-              }
-            }
+
+<div class="flex h-dvh min-h-0 flex-col overflow-hidden bg-slate-50 text-slate-900">
+
+
+  <!-- ====================================== -->
+  <!-- VIEW BUILDER DASHBOARD HEADER          -->
+  <!-- ====================================== -->
+
+  @if(screen()==='dashboard'){
+
+    <header class="shrink-0 border-b border-slate-200 bg-white">
+
+      <div class="mx-auto max-w-375 px-5 py-4 sm:px-8">
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+
+          <a
+            [routerLink]="dashboardRoute()"
+            class="inline-flex items-center gap-2 text-sm
+                   font-semibold text-blue-600 hover:text-blue-800">
+
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2">
+
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M19 12H5m7-7-7 7 7 7"/>
+
+            </svg>
+
+            Back to Partner Dashboard
+
+          </a>
+
+          <div class="flex items-center gap-2 text-sm">
+
+            <span class="text-slate-500">
+              Active client:
+            </span>
+
+            <span class="font-semibold text-slate-900">
+              {{client()?.name || 'Not selected'}}
+            </span>
+
           </div>
-          @if(screen()==='designer' && errors().length){<div class="validation"><strong>Resolve before publish</strong>@for(e of errors();track $index){<div>{{e}}</div>}</div>}
-        </main>
-        @if(screen()==='designer'){
-          <aside class="right-panel"><div class="aside-title">{{tabs[tab()==='source'?0:tab()==='columns'?1:tab()==='behaviour'?2:tab()==='actions'?3:4].label}}</div>
-            @switch(tab()){
-              @case('source'){
-                <label>View name<input [ngModel]="d.name" (ngModelChange)="setName($event)"></label><label>Description<textarea rows="3" [ngModel]="d.description" (ngModelChange)="setDescription($event)"></textarea></label><label>Published data model<select [ngModel]="d.modelId" (ngModelChange)="changeModel($event)">@for(m of models();track m.id){<option [value]="m.id">{{m.name}}</option>}</select></label><p class="hint">Pinned to model version {{d.modelVersion}}. Select a different model to reset bindings.</p><button (click)="refreshVersion()">Use latest model version</button><button (click)="reloadSources()" [disabled]="loading()">{{loading()?'Loading…':'Refresh models & forms'}}</button>
-              }
-              @case('columns'){
-                @if(d.type==='table'){
-                  <p class="hint">Drag columns to reorder, or use the arrow buttons. Select a column to edit its properties.</p>
-                  @for(c of d.columns;track c.fieldId){<div class="column-item" [class.selected]="activeColumn()===c.fieldId" draggable="true" (dragstart)="dragColumn($event,c.fieldId)" (dragover)="$event.preventDefault()" (drop)="dropColumn($event,c.fieldId)"><button class="flat" (click)="activeColumn.set(c.fieldId)">⠿ {{c.label}}</button><button (click)="moveColumn(c.fieldId,-1)" aria-label="Move up">↑</button><button (click)="moveColumn(c.fieldId,1)" aria-label="Move down">↓</button></div>}
-                  @if(currentColumn();as c){<div class="separator"></div><label>Column label<input [ngModel]="c.label" (ngModelChange)="column(c.fieldId,'label',$event)"></label><label>Width (px)<input type="number" min="60" max="600" [ngModel]="c.width" (ngModelChange)="column(c.fieldId,'width',$event)"></label><label>Alignment<select [ngModel]="c.align" (ngModelChange)="column(c.fieldId,'align',$event)"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label><label>Format<select [ngModel]="c.format" (ngModelChange)="column(c.fieldId,'format',$event)">@for(f of ['plain','currency','date','badge'];track f){<option [value]="f">{{f}}</option>}</select></label><label class="check-line"><input type="checkbox" [ngModel]="c.searchable" (ngModelChange)="column(c.fieldId,'searchable',$event)">Searchable</label><label class="check-line"><input type="checkbox" [ngModel]="c.sortable" (ngModelChange)="column(c.fieldId,'sortable',$event)">Sortable</label><label class="check-line"><input type="checkbox" [ngModel]="c.filterable" (ngModelChange)="column(c.fieldId,'filterable',$event)">Filterable</label>}
-                }@else if(d.type==='kanban'){
-                  <label>Group by<select [ngModel]="d.kanban.groupFieldId" (ngModelChange)="kanban('groupFieldId',$event)"><option value="">Select field</option>@for(f of fields();track f.id){@if(f.type==='text'){<option [value]="f.id">{{f.label}}</option>}}</select></label><label>Card title<select [ngModel]="d.kanban.titleFieldId" (ngModelChange)="kanban('titleFieldId',$event)"><option value="">Select field</option>@for(f of fields();track f.id){<option [value]="f.id">{{f.label}}</option>}</select></label><div class="aside-title">CARD FIELDS</div>@for(f of fields();track f.id){<label class="check-line"><input type="checkbox" [checked]="d.kanban.cardFieldIds.includes(f.id)" (change)="toggleCard(f.id,$any($event.target).checked)">{{f.label}}</label>}<div class="aside-title">GROUPS</div>@for(g of d.kanban.groups;track g){<div class="group-item"><span>{{g}}</span><button (click)="removeGroup(g)">×</button></div>}<div class="toolbar"><input placeholder="New group" [ngModel]="groupInput()" (ngModelChange)="groupInput.set($event)"><button (click)="addGroup()">Add</button></div><label class="check-line"><input type="checkbox" [ngModel]="d.kanban.movable" (ngModelChange)="kanban('movable',$event)">Allow card movement</label>
-                }@else{
-                  <label>Event date<select [ngModel]="d.calendar.dateFieldId" (ngModelChange)="calendar('dateFieldId',$event)"><option value="">Select date field</option>@for(f of fields();track f.id){@if(f.type==='date'||f.type==='datetime'){<option [value]="f.id">{{f.label}}</option>}}</select></label><label>Event title<select [ngModel]="d.calendar.titleFieldId" (ngModelChange)="calendar('titleFieldId',$event)"><option value="">Select field</option>@for(f of fields();track f.id){<option [value]="f.id">{{f.label}}</option>}</select></label><label>Color grouping<select [ngModel]="d.calendar.colorFieldId" (ngModelChange)="calendar('colorFieldId',$event)"><option value="">None</option>@for(f of fields();track f.id){<option [value]="f.id">{{f.label}}</option>}</select></label><p class="hint">Monthly calendar. Click a date to create or an event to open a record.</p>
-                }
-              }
-              @case('behaviour'){
-                <label class="check-line"><input type="checkbox" [ngModel]="d.settings.search" (ngModelChange)="setting('search',$event)">Enable search</label><label class="check-line"><input type="checkbox" [ngModel]="d.settings.sort" (ngModelChange)="setting('sort',$event)">Enable sorting (table)</label><label class="check-line"><input type="checkbox" [ngModel]="d.settings.filter" (ngModelChange)="setting('filter',$event)">Enable filters</label><label class="check-line"><input type="checkbox" [ngModel]="d.settings.pagination" (ngModelChange)="setting('pagination',$event)">Pagination (table)</label><label>Page size<select [ngModel]="d.settings.pageSize" (ngModelChange)="setting('pageSize',$event)">@for(n of [5,10,20,50];track n){<option [ngValue]="n">{{n}}</option>}</select></label><p class="hint">Configure searchable, sortable and filterable fields in the Columns tab.</p>
-              }
-              @case('actions'){
-                <p class="hint">Select a published form bound to the same model and version. Unbound actions are hidden.</p>@for(a of actionTypes;track a){<label>{{a==='create'?'Create record':a==='edit'?'Edit record':'View details'}}<select [ngModel]="d.actions[a]" (ngModelChange)="action(a,$event)"><option value="">Disabled</option>@for(f of formOptions();track f.id){<option [value]="formRef(f)">{{f.name}} · V{{f.version}}</option>}</select></label>}<label class="check-line"><input type="checkbox" [ngModel]="d.settings.delete" (ngModelChange)="setting('delete',$event)">Allow deleting database records</label><label class="check-line"><input type="checkbox" [ngModel]="d.settings.csv" (ngModelChange)="setting('csv',$event)">Allow CSV export</label><a routerLink="/partner/engines/form-builder">Manage forms →</a>
-              }
-              @case('appearance'){
-                <label>Table density<select [ngModel]="d.settings.density" (ngModelChange)="setting('density',$event)"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="check-line"><input type="checkbox" [ngModel]="d.settings.stripe" (ngModelChange)="setting('stripe',$event)">Striped rows</label><div class="aside-title section-gap">CONDITIONAL HIGHLIGHT</div><label>Field<select [ngModel]="d.conditional.fieldId" (ngModelChange)="conditional('fieldId',$event)"><option value="">Disabled</option>@for(f of fields();track f.id){<option [value]="f.id">{{f.label}}</option>}</select></label><label>Equals<input [ngModel]="d.conditional.equals" (ngModelChange)="conditional('equals',$event)"></label><label>Highlight color<select [ngModel]="d.conditional.color" (ngModelChange)="conditional('color',$event)">@for(c of ['amber','green','red','blue'];track c){<option [value]="c">{{c}}</option>}</select></label>
-              }
+
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+
+          <div class="flex items-center gap-4">
+
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+
+              <svg
+                class="h-6 w-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7">
+
+                <rect
+                  x="3"
+                  y="3"
+                  width="18"
+                  height="18"
+                  rx="2"/>
+
+                <path d="M3 9h18M9 9v12"/>
+
+              </svg>
+
+            </div>
+
+            <div>
+
+              <h1 class="text-2xl font-bold tracking-tight">
+                View Builder
+              </h1>
+
+              <p class="mt-1 text-sm text-slate-500">
+                Design and manage reusable business views.
+              </p>
+
+            </div>
+
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+
+            <!-- REFRESH SOURCES -->
+
+            <button
+              type="button"
+              (click)="reloadSources()"
+              [disabled]="loading() || busy() || modalBusy()"
+              class="inline-flex items-center gap-2 rounded-lg
+                     border border-slate-300 bg-white px-4 py-2.5
+                     text-sm font-semibold text-slate-600
+                     hover:bg-slate-50 disabled:opacity-50">
+
+              <svg
+                class="h-4 w-4"
+                [class.animate-spin]="loading()"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8">
+
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>
+
+              </svg>
+
+              Refresh
+
+            </button>
+
+            <!-- CREATE VIEW -->
+
+            @if(can('create')){
+
+              <button
+                type="button"
+                [disabled]="loading() || busy() || !publishedModels().length"
+                (click)="createOpen.set(true);newName.set('')"
+                class="inline-flex items-center gap-2 rounded-lg
+                       bg-blue-600 px-4 py-2.5 text-sm
+                       font-semibold text-white hover:bg-blue-700
+                       disabled:cursor-not-allowed disabled:opacity-40">
+
+                <svg
+                  class="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2">
+
+                  <path d="M12 5v14M5 12h14"/>
+
+                </svg>
+
+                Create view
+
+              </button>
+
             }
-          </aside>
-        }
+
+          </div>
+
+        </div>
+
       </div>
+
+    </header>
+
+  }
+
+
+  <!-- ====================================== -->
+  <!-- GENERAL STATUS MESSAGES                -->
+  <!-- ====================================== -->
+
+  @if(loading() || error() || notice()){
+
+    <div class="shrink-0 space-y-2 px-4 pt-3 sm:px-6">
+
+      @if(loading()){
+
+        <div
+          role="status"
+          class="flex items-center gap-3 rounded-lg
+                 border border-slate-200 bg-white
+                 px-4 py-3 text-sm text-slate-500">
+
+          <svg
+            class="h-4 w-4 animate-spin text-blue-600"
+            viewBox="0 0 24 24"
+            fill="none">
+
+            <circle
+              cx="12"
+              cy="12"
+              r="9"
+              stroke="currentColor"
+              stroke-width="3"
+              opacity=".2"/>
+
+            <path
+              d="M12 3a9 9 0 0 1 9 9"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"/>
+
+          </svg>
+
+          Loading saved views, models and forms...
+
+        </div>
+
+      }
+
+      @if(error()){
+
+        <div
+          role="alert"
+          class="flex max-h-40 flex-wrap items-center
+                 justify-between gap-3 overflow-y-auto
+                 rounded-lg border border-red-200 bg-red-50
+                 px-4 py-3 text-sm text-red-700">
+
+          <span class="min-w-0 flex-1 whitespace-pre-line wrap-break-word">
+            {{error()}}
+          </span>
+
+          <button
+            type="button"
+            (click)="reloadSources()"
+            [disabled]="loading() || busy() || modalBusy()"
+            class="shrink-0 rounded-md border border-red-200
+                   bg-white px-3 py-1.5 text-xs
+                   font-semibold hover:bg-red-100
+                   disabled:opacity-50">
+
+            Retry sources
+
+          </button>
+
+        </div>
+
+      }
+
+      @if(notice()){
+
+        <div
+          role="status"
+          class="flex max-h-40 items-start justify-between
+                 gap-3 overflow-y-auto rounded-lg
+                 border border-blue-200 bg-blue-50
+                 px-4 py-3 text-sm text-blue-700">
+
+          <span class="min-w-0 flex-1 whitespace-pre-line wrap-break-word">
+            {{notice()}}
+          </span>
+
+          <button
+            type="button"
+            (click)="notice.set('')"
+            aria-label="Dismiss notification"
+            class="shrink-0 text-lg leading-none
+                   text-blue-500 hover:text-blue-900">
+
+            ×
+
+          </button>
+
+        </div>
+
+      }
+
+    </div>
+
+  }
+
+
+  <!-- ====================================== -->
+  <!-- VIEW BUILDER DASHBOARD                 -->
+  <!-- ====================================== -->
+
+  @if(screen()==='dashboard'){
+
+    <main class="min-h-0 flex-1 overflow-y-auto">
+
+      <div class="mx-auto max-w-375 space-y-6 p-5 sm:p-8">
+
+
+        <!-- ================================== -->
+        <!-- MODEL PREREQUISITE                 -->
+        <!-- ================================== -->
+
+        @if(!loading() && !error() && !publishedModels().length && can('create')){
+
+          <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 p-5">
+
+            <div class="flex items-start gap-3">
+
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8">
+
+                  <ellipse cx="12" cy="5" rx="8" ry="3"/>
+
+                  <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
+
+                </svg>
+
+              </div>
+
+              <div>
+
+                <h2 class="font-semibold text-amber-900">
+                  A published data model is required
+                </h2>
+
+                <p class="mt-1 text-sm text-amber-700">
+                  Create and publish a data model for this
+                  organization before creating a view.
+                </p>
+
+              </div>
+
+            </div>
+
+            <a
+              [routerLink]="dashboardRoute()"
+              class="rounded-lg border border-amber-300
+                     bg-white px-4 py-2 text-sm
+                     font-semibold text-amber-800
+                     hover:bg-amber-100">
+
+              Back to dashboard
+
+            </a>
+
+          </div>
+
+        }
+
+
+        <!-- ================================== -->
+        <!-- STATISTICS                         -->
+        <!-- ================================== -->
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+          @for(stat of [
+
+            {
+              label:'Total views',
+              value:repo.views().length,
+              description:'All view definitions',
+              color:'blue'
+            },
+
+            {
+              label:'Published',
+              value:publishedCount(),
+              description:'Ready for runtime',
+              color:'green'
+            },
+
+            {
+              label:'Draft',
+              value:draftCount(),
+              description:'Not published yet',
+              color:'amber'
+            },
+
+            {
+              label:'Archived',
+              value:archivedCount(),
+              description:'Inactive view definitions',
+              color:'slate'
+            }
+
+          ];track stat.label){
+
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
+              <div class="flex items-start justify-between gap-3">
+
+                <p class="text-sm font-medium text-slate-500">
+                  {{stat.label}}
+                </p>
+
+                <div
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+                  [class]="stat.color==='blue'
+                    ? 'bg-blue-50 text-blue-600'
+                    : stat.color==='green'
+                      ? 'bg-green-50 text-green-600'
+                      : stat.color==='amber'
+                        ? 'bg-amber-50 text-amber-600'
+                        : 'bg-slate-100 text-slate-600'">
+
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8">
+
+                    @switch(stat.color){
+
+                      @case('green'){
+
+                        <circle cx="12" cy="12" r="9"/>
+
+                        <path d="m8 12 3 3 5-6"/>
+
+                      }
+
+                      @case('amber'){
+
+                        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h6"/>
+
+                      }
+
+                      @case('slate'){
+
+                        <rect x="3" y="3" width="18" height="5" rx="1"/>
+
+                        <path d="M5 8v12h14V8M10 12h4"/>
+
+                      }
+
+                      @default{
+
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+
+                        <path d="M3 9h18M9 9v12"/>
+
+                      }
+
+                    }
+
+                  </svg>
+
+                </div>
+
+              </div>
+
+              <p class="mt-3 text-3xl font-bold tabular-nums">
+
+                {{loading() ? '—' : stat.value}}
+
+              </p>
+
+              <p class="mt-2 text-xs text-slate-500">
+
+                {{stat.description}}
+
+              </p>
+
+            </div>
+
+          }
+
+        </div>
+
+
+        <!-- ================================== -->
+        <!-- VIEW LIBRARY                       -->
+        <!-- ================================== -->
+
+        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+
+          <!-- LIBRARY HEADER -->
+
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 p-5">
+
+            <div>
+
+              <h2 class="text-lg font-semibold">
+                View library
+              </h2>
+
+              <p class="mt-1 text-sm text-slate-500">
+                Configure, preview and maintain your views.
+              </p>
+
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+
+
+              <!-- SEARCH -->
+
+              <div class="relative">
+
+                <svg
+                  class="pointer-events-none absolute left-3
+                         top-1/2 h-4 w-4 -translate-y-1/2
+                         text-slate-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2">
+
+                  <circle cx="11" cy="11" r="7"/>
+
+                  <path d="m16 16 4 4"/>
+
+                </svg>
+
+                <input
+                  type="search"
+                  placeholder="Search views..."
+                  aria-label="Search views"
+                  [ngModel]="dashboardSearch()"
+                  (ngModelChange)="setDashboardSearch($event)"
+                  class="w-56 rounded-lg border border-slate-300
+                         bg-white py-2 pl-9 pr-3 text-sm
+                         outline-none focus:border-blue-500
+                         focus:ring-2 focus:ring-blue-100"/>
+
+              </div>
+
+
+              <!-- ARCHIVE FILTER -->
+
+              <button
+                type="button"
+                (click)="toggleArchived()"
+                [attr.aria-pressed]="showArchived()"
+                class="rounded-lg border px-4 py-2 text-sm font-semibold"
+                [class]="showArchived()
+                  ? 'border-blue-200 bg-blue-50 text-blue-700'
+                  : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'">
+
+                {{showArchived() ? 'Show active' : 'Archived'}}
+
+              </button>
+
+
+              <!-- IMPORT JSON -->
+
+              @if(can('create')){
+
+                <label
+                  class="inline-flex cursor-pointer items-center
+                         gap-2 rounded-lg border border-slate-300
+                         bg-white px-4 py-2 text-sm font-semibold
+                         text-slate-600 hover:bg-slate-50
+                         focus-within:ring-2 focus-within:ring-blue-500"
+                  [class.opacity-50]="loading() || busy()">
+
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8">
+
+                    <path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/>
+
+                  </svg>
+
+                  Import JSON
+
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    class="sr-only"
+                    [disabled]="loading() || busy()"
+                    (change)="importJson($event)"/>
+
+                </label>
+
+              }
+
+            </div>
+
+          </div>
+
+
+          <!-- ================================== -->
+          <!-- LIBRARY TABLE                      -->
+          <!-- ================================== -->
+
+          <div class="overflow-x-auto">
+
+            <table class="w-full min-w-237.5 text-left text-sm">
+
+              <thead class="border-b border-slate-200 bg-slate-50">
+
+                <tr>
+
+                  @for(heading of [
+
+                    'View name',
+                    'Data source',
+                    'Type',
+                    'Status',
+                    'Version',
+                    'Actions'
+
+                  ];track heading){
+
+                    <th class="whitespace-nowrap px-5 py-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
+
+                      {{heading}}
+
+                    </th>
+
+                  }
+
+                </tr>
+
+              </thead>
+
+              <tbody class="divide-y divide-slate-100">
+
+
+                <!-- LOADING SKELETON -->
+
+                @if(loading() && !repo.views().length){
+
+                  @for(row of [1,2,3,4];track row){
+
+                    <tr class="animate-pulse">
+
+                      @for(cell of [1,2,3,4,5,6];track cell){
+
+                        <td class="px-5 py-5">
+
+                          <div class="h-4 rounded bg-slate-100"></div>
+
+                        </td>
+
+                      }
+
+                    </tr>
+
+                  }
+
+                } @else {
+
+                  @for(v of libraryRows();track v.draft.id){
+
+                    <tr class="hover:bg-slate-50/70">
+
+
+                      <!-- VIEW NAME -->
+
+                      <td class="px-5 py-4">
+
+                        <div class="flex min-w-45 items-center gap-3">
+
+                          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xl text-blue-600">
+
+                            {{v.draft.type==='table'
+                              ? '▤'
+                              : v.draft.type==='kanban'
+                                ? '▥'
+                                : '▦'}}
+
+                          </div>
+
+                          <div class="min-w-0">
+
+                            <p class="font-semibold text-slate-900">
+                              {{v.draft.name}}
+                            </p>
+
+                            <p class="mt-1 max-w-60 truncate text-xs text-slate-500">
+
+                              {{v.draft.description || 'Reusable view definition'}}
+
+                            </p>
+
+                          </div>
+
+                        </div>
+
+                      </td>
+
+
+                      <!-- DATA SOURCE -->
+
+                      <td class="px-5 py-4 text-slate-600">
+
+                        {{modelName(v.draft.modelId)}}
+
+                      </td>
+
+
+                      <!-- VIEW TYPE -->
+
+                      <td class="px-5 py-4">
+
+                        <span class="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">
+
+                          {{v.draft.type}}
+
+                        </span>
+
+                      </td>
+
+
+                      <!-- PUBLICATION STATUS -->
+
+                      <td class="px-5 py-4">
+
+                        <span
+                          class="inline-flex whitespace-nowrap
+                                 rounded-full px-2.5 py-1
+                                 text-xs font-semibold"
+                          [class]="v.archived
+                            ? 'bg-slate-100 text-slate-600'
+                            : v.published
+                              ? 'bg-green-50 text-green-700'
+                              : 'bg-amber-50 text-amber-700'">
+
+                          {{state(v)}}
+
+                        </span>
+
+                      </td>
+
+
+                      <!-- VERSION -->
+
+                      <td class="px-5 py-4 text-sm font-medium text-slate-600">
+
+                        {{v.version ? 'V'+v.version : '—'}}
+
+                      </td>
+
+
+                      <!-- ACTIONS -->
+
+                      <td class="px-5 py-4">
+
+                        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+
+                          @if(!v.archived){
+
+                            @if(can('edit')){
+
+                              <button
+                                type="button"
+                                [disabled]="busy() || loading()"
+                                (click)="open(v.draft)"
+                                class="text-blue-600 hover:underline disabled:opacity-40">
+
+                                Edit
+
+                              </button>
+
+                            }
+
+                            @if(v.published){
+
+                              <button
+                                type="button"
+                                [disabled]="busy() || loading()"
+                                (click)="publishedPreview(v)"
+                                class="text-green-700 hover:underline disabled:opacity-40">
+
+                                Open published
+
+                              </button>
+
+                            }
+
+                            @if(can('create')){
+
+                              <button
+                                type="button"
+                                [disabled]="busy() || loading()"
+                                (click)="duplicate(v)"
+                                class="text-slate-600 hover:underline disabled:opacity-40">
+
+                                Duplicate
+
+                              </button>
+
+                            }
+
+                          }
+
+                          @if(can('archive')){
+
+                            <button
+                              type="button"
+                              [disabled]="busy() || loading()"
+                              (click)="archive(v)"
+                              class="text-amber-700 hover:underline disabled:opacity-40">
+
+                              {{v.archived ? 'Restore' : 'Archive'}}
+
+                            </button>
+
+                          }
+
+                          @if(v.version){
+
+                            <button
+                              type="button"
+                              [disabled]="busy() || loading()"
+                              (click)="showHistory(v)"
+                              class="text-slate-600 hover:underline disabled:opacity-40">
+
+                              History
+
+                            </button>
+
+                          }
+
+                          @if(v.archived && can('delete')){
+
+                            <button
+                              type="button"
+                              [disabled]="busy() || loading()"
+                              (click)="remove(v)"
+                              class="text-red-600 hover:underline disabled:opacity-40">
+
+                              Delete
+
+                            </button>
+
+                          }
+
+                        </div>
+
+                      </td>
+
+                    </tr>
+
+                  } @empty {
+
+                    <tr>
+
+                      <td colspan="6">
+
+                        <div class="flex flex-col items-center justify-center px-5 py-16 text-center">
+
+                          <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+
+                            <svg
+                              class="h-7 w-7"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.5">
+
+                              <rect x="3" y="3" width="18" height="18" rx="2"/>
+
+                              <path d="M3 9h18M9 9v12"/>
+
+                            </svg>
+
+                          </div>
+
+                          <h3 class="font-semibold text-slate-700">
+
+                            {{showArchived()
+                              ? 'No archived views'
+                              : 'No views found'}}
+
+                          </h3>
+
+                          <p class="mt-2 text-sm text-slate-500">
+
+                            {{dashboardSearch()
+                              ? 'Try searching using a different view name.'
+                              : showArchived()
+                                ? 'Archived views will appear here.'
+                                : 'Create a view using one of your published data models.'}}
+
+                          </p>
+
+                          @if(!showArchived() && !dashboardSearch() && can('create') && publishedModels().length){
+
+                            <button
+                              type="button"
+                              (click)="createOpen.set(true);newName.set('')"
+                              [disabled]="loading() || busy()"
+                              class="mt-4 rounded-lg bg-blue-600
+                                     px-4 py-2 text-sm font-semibold
+                                     text-white hover:bg-blue-700
+                                     disabled:opacity-40">
+
+                              + Create view
+
+                            </button>
+
+                          }
+
+                        </div>
+
+                      </td>
+
+                    </tr>
+
+                  }
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+
+          <!-- ================================== -->
+          <!-- LIBRARY PAGINATION                 -->
+          <!-- ================================== -->
+
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-4">
+
+            <p class="text-sm text-slate-500">
+
+              @if(matches().length){
+
+                Showing
+
+                {{(libraryCurrentPage()-1)*libraryPageSize()+1}}
+
+                –
+
+                {{(libraryCurrentPage()-1)*libraryPageSize()+libraryRows().length}}
+
+                of {{matches().length}} views
+
+              } @else {
+
+                Showing 0 views
+
+              }
+
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3">
+
+              <label class="flex items-center gap-2 text-xs text-slate-500">
+
+                Rows per page
+
+                <select
+                  [ngModel]="libraryPageSize()"
+                  (ngModelChange)="setLibraryPageSize($event)"
+                  class="rounded-lg border border-slate-300
+                         bg-white px-2 py-1.5 text-sm
+                         text-slate-700 outline-none">
+
+                  @for(size of [5,10,20,50];track size){
+
+                    <option [ngValue]="size">
+                      {{size}}
+                    </option>
+
+                  }
+
+                </select>
+
+              </label>
+
+              <button
+                type="button"
+                [disabled]="libraryCurrentPage()<=1"
+                (click)="changeLibraryPage(-1)"
+                class="rounded-lg border border-slate-300
+                       bg-white px-3 py-1.5 text-sm
+                       hover:bg-slate-50 disabled:opacity-40">
+
+                ‹
+
+              </button>
+
+              <span class="text-sm font-medium text-slate-600">
+
+                {{libraryCurrentPage()}} / {{libraryPageCount()}}
+
+              </span>
+
+              <button
+                type="button"
+                [disabled]="libraryCurrentPage()>=libraryPageCount()"
+                (click)="changeLibraryPage(1)"
+                class="rounded-lg border border-slate-300
+                       bg-white px-3 py-1.5 text-sm
+                       hover:bg-slate-50 disabled:opacity-40">
+
+                ›
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ================================== -->
+        <!-- AVAILABLE VIEW TYPES               -->
+        <!-- ================================== -->
+
+        <section>
+
+          <h2 class="mb-4 text-lg font-semibold">
+            Available view types
+          </h2>
+
+          <div class="grid gap-4 md:grid-cols-3">
+
+            @for(item of [
+
+              {
+                icon:'▤',
+                name:'Table View',
+                description:'Search, filter, sort and manage records in a configurable grid.'
+              },
+
+              {
+                icon:'▥',
+                name:'Kanban View',
+                description:'Group records by status or category and move them between stages.'
+              },
+
+              {
+                icon:'▦',
+                name:'Calendar View',
+                description:'Display dated records in a monthly schedule.'
+              }
+
+            ];track item.name){
+
+              <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
+                <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-xl text-blue-600">
+
+                  {{item.icon}}
+
+                </div>
+
+                <h3 class="font-semibold">
+                  {{item.name}}
+                </h3>
+
+                <p class="mt-2 text-sm leading-relaxed text-slate-500">
+                  {{item.description}}
+                </p>
+
+              </div>
+
+            }
+
+          </div>
+
+        </section>
+
+      </div>
+
+    </main>
+
+  }
+
+
+  <!-- ====================================== -->
+  <!-- VIEW DESIGNER AND RUNTIME              -->
+  <!-- ====================================== -->
+
+  @if(draft();as d){
+
+    @if(screen()!=='dashboard'){
+
+
+      <!-- ================================== -->
+      <!-- DESIGNER HEADER                    -->
+      <!-- ================================== -->
+
+      <header class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+
+        <div class="flex min-w-0 flex-wrap items-center gap-3">
+
+          <button
+            type="button"
+            [disabled]="busy() || modalBusy()"
+            (click)="screen()==='runtime'?closePreview():back()"
+            class="inline-flex shrink-0 items-center gap-2
+                   rounded-lg border border-slate-300
+                   bg-white px-3 py-2 text-sm font-semibold
+                   text-slate-600 hover:bg-slate-50
+                   disabled:opacity-40">
+
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2">
+
+              <path d="M19 12H5m7-7-7 7 7 7"/>
+
+            </svg>
+
+            {{screen()==='runtime' && publication()===null
+              ? 'Back to designer'
+              : 'All views'}}
+
+          </button>
+
+          <div class="hidden h-9 w-px bg-slate-200 sm:block"></div>
+
+          <div class="min-w-0">
+
+            <h2 class="truncate text-lg font-bold">
+
+              {{d.name || 'Untitled view'}}
+
+            </h2>
+
+            <p class="mt-0.5 text-xs text-slate-500">
+
+              {{version()?.schema?.name || 'Unavailable model'}}
+
+              · Model V{{d.modelVersion}}
+
+              · <span class="capitalize">{{d.type}}</span>
+
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <!-- DESIGNER ACTIONS -->
+
+        <div class="flex flex-wrap items-center gap-2">
+
+          @if(screen()==='designer'){
+
+            <span
+              class="rounded-full px-3 py-1.5 text-xs font-semibold"
+              [class]="errors().length
+                ? 'bg-amber-50 text-amber-700'
+                : 'bg-green-50 text-green-700'">
+
+              {{errors().length
+                ? errors().length+' validation issue(s)'
+                : 'Valid configuration'}}
+
+            </span>
+
+            <button
+              type="button"
+              (click)="exportJson()"
+              [disabled]="busy()"
+              class="rounded-lg border border-slate-300
+                     bg-white px-3 py-2 text-sm font-semibold
+                     text-slate-600 hover:bg-slate-50
+                     disabled:opacity-40">
+
+              Export JSON
+
+            </button>
+
+            <button
+              type="button"
+              (click)="save()"
+              [disabled]="busy() || loading()"
+              class="rounded-lg border border-slate-300
+                     bg-white px-3 py-2 text-sm font-semibold
+                     text-slate-700 hover:bg-slate-50
+                     disabled:opacity-40">
+
+              {{busy() ? 'Working...' : 'Save draft'}}
+
+            </button>
+
+            <button
+              type="button"
+              (click)="preview()"
+              [disabled]="busy() || loading()"
+              class="rounded-lg border border-blue-200
+                     bg-blue-50 px-3 py-2 text-sm
+                     font-semibold text-blue-700
+                     hover:bg-blue-100 disabled:opacity-40">
+
+              Full preview
+
+            </button>
+
+            @if(can('publish')){
+
+              <button
+                type="button"
+                (click)="save(true)"
+                [disabled]="!!errors().length || busy() || loading()"
+                class="rounded-lg bg-blue-600 px-4 py-2
+                       text-sm font-semibold text-white
+                       hover:bg-blue-700
+                       disabled:cursor-not-allowed
+                       disabled:opacity-40">
+
+                Publish
+
+              </button>
+
+            }
+
+          } @else {
+
+            <span
+              class="rounded-full px-3 py-1.5 text-xs font-semibold"
+              [class]="publication()!==null
+                ? 'bg-green-50 text-green-700'
+                : 'bg-blue-50 text-blue-700'">
+
+              {{publication()!==null
+                ? 'Published view · V'+publication()
+                : 'Read-only preview'}}
+
+            </span>
+
+          }
+
+        </div>
+
+      </header>
+
+
+      <!-- ================================== -->
+      <!-- DESIGNER WORKSPACE                 -->
+      <!-- ================================== -->
+
+      <div
+        class="grid min-h-0 flex-1 grid-cols-1
+               overflow-y-auto lg:overflow-hidden"
+        [class]="screen()==='designer'
+          ? 'lg:grid-cols-[210px_minmax(0,1fr)_290px] xl:grid-cols-[240px_minmax(0,1fr)_320px]'
+          : 'lg:grid-cols-1'">
+
+
+        <!-- ================================== -->
+        <!-- LEFT CONFIGURATION SIDEBAR         -->
+        <!-- ================================== -->
+
+        @if(screen()==='designer'){
+
+          <aside class="min-h-0 min-w-0 space-y-6 border-b border-slate-200 bg-white p-4 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+
+
+            <!-- CONFIGURATION TABS -->
+
+            <section>
+
+              <h3 class="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+
+                Configuration
+
+              </h3>
+
+              <div class="grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
+
+                @for(t of tabs;track t.id){
+
+                  <button
+                    type="button"
+                    (click)="tab.set(t.id)"
+                    [attr.aria-pressed]="tab()===t.id"
+                    class="flex w-full items-center gap-2
+                           rounded-lg px-3 py-2.5 text-left
+                           text-sm font-medium transition"
+                    [class]="tab()===t.id
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'text-slate-600 hover:bg-slate-100'">
+
+                    <svg
+                      class="h-4 w-4 shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7">
+
+                      @switch(t.id){
+
+                        @case('source'){
+
+                          <ellipse cx="12" cy="5" rx="8" ry="3"/>
+
+                          <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>
+
+                        }
+
+                        @case('columns'){
+
+                          <rect x="3" y="3" width="18" height="18" rx="2"/>
+
+                          <path d="M9 3v18M15 3v18"/>
+
+                        }
+
+                        @case('behaviour'){
+
+                          <path d="M4 6h16M7 12h10M10 18h4"/>
+
+                        }
+
+                        @case('actions'){
+
+                          <path d="m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M16 8l2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(2 1) scale(.83)"/>
+
+                        }
+
+                        @case('appearance'){
+
+                          <circle cx="12" cy="12" r="9"/>
+
+                          <path d="M12 3v18M3 12h18"/>
+
+                        }
+
+                      }
+
+                    </svg>
+
+                    {{t.label}}
+
+                  </button>
+
+                }
+
+              </div>
+
+            </section>
+
+
+            <!-- VIEW TYPE SELECTOR -->
+
+            <section class="border-t border-slate-200 pt-5">
+
+              <h3 class="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+
+                View type
+
+              </h3>
+
+              <div class="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
+
+                @for(t of types;track t){
+
+                  <button
+                    type="button"
+                    (click)="setType(t)"
+                    [disabled]="busy()"
+                    [attr.aria-pressed]="d.type===t"
+                    class="flex w-full items-center gap-3
+                           rounded-lg border px-3 py-2.5
+                           text-left text-sm font-medium
+                           capitalize disabled:opacity-40"
+                    [class]="d.type===t
+                      ? 'border-blue-200 bg-blue-50 text-blue-700'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
+
+                    <span class="text-lg">
+
+                      {{t==='table'
+                        ? '▤'
+                        : t==='kanban'
+                          ? '▥'
+                          : '▦'}}
+
+                    </span>
+
+                    {{t}}
+
+                  </button>
+
+                }
+
+              </div>
+
+            </section>
+
+
+            <!-- MODEL FIELDS -->
+
+            <section class="border-t border-slate-200 pt-5">
+
+              <div class="mb-3 flex items-center justify-between gap-2">
+
+                <h3 class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+
+                  Model fields
+
+                </h3>
+
+                <span class="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-500">
+
+                  {{fields().length}}
+
+                </span>
+
+              </div>
+
+              <div class="space-y-1">
+
+                @for(f of fields();track f.id){
+
+                  <label class="flex cursor-pointer items-center gap-3 rounded-lg p-2.5 hover:bg-slate-50">
+
+                    <input
+                      type="checkbox"
+                      [checked]="hasColumn(f.id)"
+                      [disabled]="busy()"
+                      (change)="toggleColumn(f,$any($event.target).checked)"
+                      class="h-4 w-4 shrink-0 accent-blue-600"/>
+
+                    <span class="min-w-0 flex-1">
+
+                      <span class="block wrap-break-word text-sm font-medium text-slate-700">
+
+                        {{f.label || f.key}}
+
+                      </span>
+
+                      <span class="mt-0.5 block text-xs text-slate-400">
+
+                        {{f.type}}
+
+                      </span>
+
+                    </span>
+
+                  </label>
+
+                } @empty {
+
+                  <p class="px-2 text-xs text-slate-500">
+
+                    No model fields available.
+
+                  </p>
+
+                }
+
+              </div>
+
+            </section>
+
+          </aside>
+
+        }
+
+
+        <!-- ================================== -->
+        <!-- CENTER LIVE PREVIEW                -->
+        <!-- ================================== -->
+
+        <main
+          class="min-h-0 min-w-0 w-full space-y-4
+                 bg-slate-50 p-4 sm:p-6 lg:overflow-auto"
+          [class]="screen()==='runtime'
+            ? 'mx-auto max-w-375'
+            : ''">
+
+
+          @if(screen()==='designer'){
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+
+              <div>
+
+                <h3 class="text-sm font-semibold text-slate-700">
+
+                  Live preview
+
+                </h3>
+
+                <p class="mt-1 text-xs text-slate-500">
+
+                  Changes appear instantly.
+
+                </p>
+
+              </div>
+
+              <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500">
+
+                Live data · Read only
+
+              </span>
+
+            </div>
+
+          }
+
+
+          <!-- DATABASE LOADING -->
+
+          @if(recordsLoading()){
+
+            <div
+              role="status"
+              class="rounded-lg border border-blue-200
+                     bg-blue-50 px-4 py-3
+                     text-sm text-blue-700">
+
+              Loading database records...
+
+            </div>
+
+          }
+
+
+          <!-- DATABASE ERROR -->
+
+          @if(recordError()){
+
+            <div
+              role="alert"
+              class="flex flex-wrap items-center
+                     justify-between gap-3 rounded-lg
+                     border border-red-200 bg-red-50
+                     p-4 text-sm text-red-700">
+
+              <span class="whitespace-pre-line">
+
+                {{recordError()}}
+
+              </span>
+
+              <button
+                type="button"
+                (click)="loadRows()"
+                [disabled]="recordsLoading()"
+                class="rounded-md border border-red-200
+                       bg-white px-3 py-1.5 text-xs
+                       font-semibold disabled:opacity-40">
+
+                Retry records
+
+              </button>
+
+            </div>
+
+          }
+
+
+          <!-- ================================== -->
+          <!-- GENERATED VIEW                     -->
+          <!-- ================================== -->
+
+          <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+
+            <!-- GENERATED VIEW HEADER -->
+
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 p-5">
+
+              <div class="min-w-0">
+
+                <h2 class="wrap-break-word text-xl font-semibold">
+
+                  {{d.name || 'Untitled view'}}
+
+                </h2>
+
+                <p class="mt-1 wrap-break-word text-sm text-slate-500">
+
+                  {{d.description || 'Manage records'}}
+
+                </p>
+
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+
+                @if(d.settings.csv){
+
+                  <button
+                    type="button"
+                    (click)="exportCsv()"
+                    [disabled]="recordsLoading() || !!recordError()"
+                    class="rounded-lg border border-slate-300
+                           bg-white px-3 py-2 text-xs
+                           font-semibold text-slate-600
+                           hover:bg-slate-50 disabled:opacity-40">
+
+                    Export CSV
+
+                  </button>
+
+                }
+
+                @if(d.actions.create && canRecord('create')){
+
+                  <button
+                    type="button"
+                    (click)="openRecord('create')"
+                    [disabled]="modalBusy() || busy()"
+                    class="rounded-lg bg-blue-600
+                           px-4 py-2 text-sm font-semibold
+                           text-white hover:bg-blue-700
+                           disabled:opacity-40">
+
+                    + Add record
+
+                  </button>
+
+                }
+
+              </div>
+
+            </div>
+
+
+            <!-- ================================== -->
+            <!-- SEARCH AND FILTER TOOLBAR          -->
+            <!-- ================================== -->
+
+            <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4">
+
+              @if(d.settings.search){
+
+                <input
+                  type="search"
+                  placeholder="Search records..."
+                  aria-label="Search records"
+                  [ngModel]="query()"
+                  (ngModelChange)="query.set($event);page.set(1)"
+                  class="min-w-0 flex-1 rounded-lg
+                         border border-slate-300 bg-white
+                         px-3 py-2 text-sm outline-none
+                         focus:border-blue-500
+                         focus:ring-2 focus:ring-blue-100
+                         sm:max-w-60"/>
+
+              }
+
+              @if(d.settings.filter){
+
+                <select
+                  aria-label="Filter field"
+                  [ngModel]="filterField()"
+                  (ngModelChange)="filterField.set($event);filterValue.set('');page.set(1)"
+                  class="min-w-0 max-w-full rounded-lg
+                         border border-slate-300 bg-white
+                         px-3 py-2 text-sm outline-none
+                         focus:border-blue-500">
+
+                  <option value="">
+
+                    All fields
+
+                  </option>
+
+                  @for(c of d.columns;track c.fieldId){
+
+                    @if(c.filterable){
+
+                      <option [value]="c.fieldId">
+
+                        {{c.label}}
+
+                      </option>
+
+                    }
+
+                  }
+
+                </select>
+
+                @if(filterField()){
+
+                  <select
+                    aria-label="Filter value"
+                    [ngModel]="filterValue()"
+                    (ngModelChange)="filterValue.set($event);page.set(1)"
+                    class="min-w-0 max-w-full rounded-lg
+                           border border-slate-300 bg-white
+                           px-3 py-2 text-sm outline-none
+                           focus:border-blue-500">
+
+                    <option value="">
+
+                      All values
+
+                    </option>
+
+                    @for(v of filterValues();track v){
+
+                      <option [value]="v">
+
+                        {{v}}
+
+                      </option>
+
+                    }
+
+                  </select>
+
+                }
+
+              }
+
+              <span class="ml-auto text-xs font-medium text-slate-500">
+
+                {{filtered().length}} records
+
+              </span>
+
+            </div>
+
+
+            <!-- ================================== -->
+            <!-- VIEW TYPE RENDERING                -->
+            <!-- ================================== -->
+
+            @switch(d.type){
+
+
+              <!-- ================================== -->
+              <!-- TABLE VIEW                         -->
+              <!-- ================================== -->
+
+              @case('table'){
+
+                <div class="overflow-x-auto">
+
+                  <table class="w-full text-left text-sm">
+
+                    <thead class="bg-slate-50">
+
+                      <tr>
+
+                        @for(c of d.columns;track c.fieldId){
+
+                          <th
+                            [style.min-width.px]="c.width"
+                            [style.text-align]="c.align"
+                            class="whitespace-nowrap border-b
+                                   border-slate-200 px-4 py-3
+                                   text-xs font-semibold
+                                   uppercase tracking-wide
+                                   text-slate-500">
+
+                            @if(d.settings.sort && c.sortable){
+
+                              <button
+                                type="button"
+                                (click)="sort(c.fieldId)"
+                                class="inline-flex items-center gap-2 hover:text-blue-600">
+
+                                {{c.label}}
+
+                                <span>
+
+                                  {{sortField()===c.fieldId
+                                    ? ascending() ? '↑' : '↓'
+                                    : '↕'}}
+
+                                </span>
+
+                              </button>
+
+                            } @else {
+
+                              {{c.label}}
+
+                            }
+
+                          </th>
+
+                        }
+
+                        @if(d.actions.edit || d.actions.details || d.settings.delete){
+
+                          <th class="whitespace-nowrap border-b border-slate-200 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+
+                            Actions
+
+                          </th>
+
+                        }
+
+                      </tr>
+
+                    </thead>
+
+                    <tbody class="divide-y divide-slate-100">
+
+                      @for(r of pageRows();track r.id){
+
+                        <tr
+                          [class]="colorClass(r) ||
+                            (d.settings.stripe && $odd
+                              ? 'bg-slate-50'
+                              : '')">
+
+                          @for(c of d.columns;track c.fieldId){
+
+                            <td
+                              [style.text-align]="c.align"
+                              class="whitespace-nowrap px-4"
+                              [class]="d.settings.density==='compact'
+                                ? 'py-2'
+                                : 'py-4'">
+
+                              <span
+                                [class]="c.format==='badge'
+                                  ? 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700'
+                                  : ''">
+
+                                {{format(r,c)}}
+
+                              </span>
+
+                            </td>
+
+                          }
+
+                          @if(d.actions.edit || d.actions.details || d.settings.delete){
+
+                            <td class="whitespace-nowrap px-4 py-3">
+
+                              <div class="flex items-center gap-3 text-xs font-semibold">
+
+                                @if(d.actions.details){
+
+                                  <button
+                                    type="button"
+                                    (click)="openRecord('details',r)"
+                                    [disabled]="modalBusy() || recordsLoading()"
+                                    class="text-slate-600 hover:underline disabled:opacity-40">
+
+                                    View
+
+                                  </button>
+
+                                }
+
+                                @if(d.actions.edit && canRecord('edit')){
+
+                                  <button
+                                    type="button"
+                                    (click)="openRecord('edit',r)"
+                                    [disabled]="modalBusy() || busy()"
+                                    class="text-blue-600 hover:underline disabled:opacity-40">
+
+                                    Edit
+
+                                  </button>
+
+                                }
+
+                                @if(d.settings.delete && canRecord('delete')){
+
+                                  <button
+                                    type="button"
+                                    (click)="deleteRecord(r)"
+                                    [disabled]="modalBusy() || busy()"
+                                    class="text-red-600 hover:underline disabled:opacity-40">
+
+                                    Delete
+
+                                  </button>
+
+                                }
+
+                              </div>
+
+                            </td>
+
+                          }
+
+                        </tr>
+
+                      } @empty {
+
+                        <tr>
+
+                          <td
+                            [attr.colspan]="d.columns.length +
+                              ((d.actions.edit || d.actions.details || d.settings.delete) ? 1 : 0) || 1"
+                            class="p-12 text-center text-sm text-slate-500">
+
+                            {{recordsLoading()
+                              ? 'Loading records...'
+                              : recordError()
+                                ? 'Records are currently unavailable.'
+                                : 'No records found.'}}
+
+                            @if(!recordsLoading() && !recordError() && d.actions.create && canRecord('create')){
+
+                              <p class="mt-2">
+
+                                Add a record using the bound create form.
+
+                              </p>
+
+                            }
+
+                          </td>
+
+                        </tr>
+
+                      }
+
+                    </tbody>
+
+                  </table>
+
+                </div>
+
+
+                <!-- RECORD PAGINATION -->
+
+                @if(d.settings.pagination){
+
+                  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+
+                    <span class="text-xs text-slate-500">
+
+                      Page {{page()>pageCount()?pageCount():page()}}
+
+                      of {{pageCount()}}
+
+                    </span>
+
+                    <div class="flex items-center gap-2">
+
+                      <button
+                        type="button"
+                        [disabled]="page()<=1 || pageCount()<=1"
+                        (click)="page.set((page()>pageCount()?pageCount():page())-1)"
+                        class="rounded-lg border border-slate-300
+                               bg-white px-3 py-1.5 text-xs
+                               font-medium text-slate-600
+                               hover:bg-slate-50 disabled:opacity-40">
+
+                        ‹ Previous
+
+                      </button>
+
+                      <button
+                        type="button"
+                        [disabled]="page()>=pageCount()"
+                        (click)="nextPage()"
+                        class="rounded-lg border border-slate-300
+                               bg-white px-3 py-1.5 text-xs
+                               font-medium text-slate-600
+                               hover:bg-slate-50 disabled:opacity-40">
+
+                        Next ›
+
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                }
+
+              }
+
+
+              <!-- ================================== -->
+              <!-- KANBAN VIEW                        -->
+              <!-- ================================== -->
+
+              @case('kanban'){
+
+                <div class="flex min-h-95 items-start gap-4 overflow-x-auto p-4">
+
+                  @for(g of groups();track g){
+
+                    <section
+                      (dragover)="$event.preventDefault()"
+                      (drop)="dropRecord($event,g)"
+                      class="w-64 shrink-0 space-y-3
+                             rounded-xl border border-slate-200
+                             bg-slate-100 p-3">
+
+
+                      <!-- LANE HEADER -->
+
+                      <div class="flex items-center gap-2">
+
+                        <h3 class="min-w-0 flex-1 wrap-break-word text-sm font-semibold text-slate-700">
+
+                          {{g}}
+
+                        </h3>
+
+                        <span class="rounded-full bg-white px-2 py-1 text-xs font-medium text-slate-500">
+
+                          {{groupRows(g).length}}
+
+                        </span>
+
+                        @if(d.actions.create && canRecord('create')){
+
+                          <button
+                            type="button"
+                            (click)="openRecord('create',null,undefined,g)"
+                            [disabled]="busy() || modalBusy()"
+                            aria-label="Add record to group"
+                            class="rounded-md bg-white px-2 py-1
+                                   font-semibold text-blue-600
+                                   hover:bg-blue-50 disabled:opacity-40">
+
+                            +
+
+                          </button>
+
+                        }
+
+                      </div>
+
+
+                      <!-- KANBAN CARDS -->
+
+                      @for(r of groupRows(g);track r.id){
+
+                        <article
+                          [attr.draggable]="d.kanban.movable && !!d.actions.edit && canRecord('edit')"
+                          (dragstart)="dragRecord($event,r)"
+                          class="space-y-3 rounded-lg border
+                                 border-slate-200 p-3 shadow-sm"
+                          [class.cursor-grab]="d.kanban.movable && !!d.actions.edit && canRecord('edit')"
+                          [class]="colorClass(r) || 'bg-white'">
+
+                          <button
+                            type="button"
+                            (click)="openRecord(d.actions.details?'details':'edit',r)"
+                            [disabled]="!d.actions.details && (!d.actions.edit || !canRecord('edit'))"
+                            class="block w-full wrap-break-word text-left
+                                   text-sm font-semibold text-blue-700
+                                   hover:underline disabled:cursor-default
+                                   disabled:text-slate-700
+                                   disabled:no-underline">
+
+                            {{value(r,d.kanban.titleFieldId) || 'Untitled record'}}
+
+                          </button>
+
+                          @for(id of d.kanban.cardFieldIds;track id){
+
+                            @if(id!==d.kanban.titleFieldId){
+
+                              <div class="flex items-start justify-between gap-3 text-xs">
+
+                                <span class="text-slate-500">
+
+                                  {{field(id)?.label}}
+
+                                </span>
+
+                                <span class="max-w-[60%] wrap-break-word text-right font-medium">
+
+                                  {{value(r,id) ?? '—'}}
+
+                                </span>
+
+                              </div>
+
+                            }
+
+                          }
+
+                          @if((d.actions.edit && canRecord('edit')) || (d.settings.delete && canRecord('delete'))){
+
+                            <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-2 text-xs font-semibold">
+
+                              @if(d.actions.edit && canRecord('edit')){
+
+                                <button
+                                  type="button"
+                                  (click)="openRecord('edit',r)"
+                                  [disabled]="modalBusy() || busy()"
+                                  class="text-blue-600 hover:underline disabled:opacity-40">
+
+                                  Edit
+
+                                </button>
+
+                              }
+
+                              @if(d.settings.delete && canRecord('delete')){
+
+                                <button
+                                  type="button"
+                                  (click)="deleteRecord(r)"
+                                  [disabled]="modalBusy() || busy()"
+                                  class="text-red-600 hover:underline disabled:opacity-40">
+
+                                  Delete
+
+                                </button>
+
+                              }
+
+                            </div>
+
+                          }
+
+                        </article>
+
+                      } @empty {
+
+                        <div class="rounded-lg border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400">
+
+                          {{d.kanban.movable && d.actions.edit && canRecord('edit')
+                            ? 'Drop records here'
+                            : 'No records'}}
+
+                        </div>
+
+                      }
+
+                    </section>
+
+                  } @empty {
+
+                    <div class="flex min-h-72 w-full flex-col items-center justify-center text-center">
+
+                      <span class="mb-3 text-3xl text-slate-300">
+                        ▥
+                      </span>
+
+                      <h3 class="font-semibold text-slate-700">
+
+                        No Kanban groups
+
+                      </h3>
+
+                      <p class="mt-2 text-sm text-slate-500">
+
+                        Configure a grouping field and groups to get started.
+
+                      </p>
+
+                    </div>
+
+                  }
+
+                </div>
+
+                <div class="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+
+                  {{d.kanban.movable && d.actions.edit && canRecord('edit')
+                    ? 'Drag cards between groups to update the shared database record.'
+                    : 'Card movement is disabled.'}}
+
+                </div>
+
+              }
+
+
+              <!-- ================================== -->
+              <!-- CALENDAR VIEW                      -->
+              <!-- ================================== -->
+
+              @case('calendar'){
+
+                <div class="flex flex-wrap items-center justify-center gap-3 border-b border-slate-200 p-4">
+
+                  <button
+                    type="button"
+                    (click)="shiftMonth(-1)"
+                    aria-label="Previous month"
+                    class="rounded-lg border border-slate-300
+                           bg-white px-3 py-1.5
+                           hover:bg-slate-50">
+
+                    ‹
+
+                  </button>
+
+                  <h3 class="min-w-36 text-center text-sm font-semibold">
+
+                    {{monthLabel()}}
+
+                  </h3>
+
+                  <button
+                    type="button"
+                    (click)="shiftMonth(1)"
+                    aria-label="Next month"
+                    class="rounded-lg border border-slate-300
+                           bg-white px-3 py-1.5
+                           hover:bg-slate-50">
+
+                    ›
+
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="month.set(newDateMonth())"
+                    class="rounded-lg border border-slate-300
+                           bg-white px-3 py-1.5 text-xs
+                           font-semibold text-slate-600
+                           hover:bg-slate-50">
+
+                    Today
+
+                  </button>
+
+                </div>
+
+                <div class="overflow-x-auto">
+
+                  <div class="grid min-w-175 grid-cols-7">
+
+                    <!-- WEEKDAYS -->
+
+                    @for(w of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];track w){
+
+                      <div class="border-b border-slate-200 bg-slate-50 py-3 text-center text-xs font-semibold text-slate-500">
+
+                        {{w}}
+
+                      </div>
+
+                    }
+
+
+                    <!-- CALENDAR DAYS -->
+
+                    @for(day of days();track day.key){
+
+                      <div
+                        class="min-h-28 min-w-0 border-b
+                               border-r border-slate-200 p-2"
+                        [class]="day.current
+                          ? 'bg-white'
+                          : 'bg-slate-50'">
+
+                        <div class="mb-2 flex items-center justify-between gap-1">
+
+                          <span
+                            class="text-xs font-medium"
+                            [class]="day.current
+                              ? 'text-slate-700'
+                              : 'text-slate-400'">
+
+                            {{day.day}}
+
+                          </span>
+
+                          @if(d.actions.create && canRecord('create')){
+
+                            <button
+                              type="button"
+                              (click)="openRecord('create',null,day.key)"
+                              [disabled]="busy() || modalBusy()"
+                              [attr.aria-label]="'Add record on '+day.key"
+                              class="rounded px-1.5 py-0.5
+                                     text-sm font-semibold
+                                     text-blue-600 hover:bg-blue-50
+                                     disabled:opacity-40">
+
+                              +
+
+                            </button>
+
+                          }
+
+                        </div>
+
+                        <div class="space-y-1">
+
+                          @for(r of events(day.key);track r.id){
+
+                            <button
+                              type="button"
+                              (click)="openRecord(d.actions.details?'details':'edit',r)"
+                              [disabled]="!d.actions.details && (!d.actions.edit || !canRecord('edit'))"
+                              class="block w-full wrap-break-word
+                                     rounded-md border px-2 py-1.5
+                                     text-left text-[11px]
+                                     font-medium disabled:cursor-default"
+                              [class]="eventColor(r)">
+
+                              {{value(r,d.calendar.titleFieldId) || 'Untitled'}}
+
+                            </button>
+
+                          }
+
+                        </div>
+
+                      </div>
+
+                    }
+
+                  </div>
+
+                </div>
+
+              }
+
+            }
+
+          </section>
+
+
+          <!-- ================================== -->
+          <!-- VALIDATION ISSUES                  -->
+          <!-- ================================== -->
+
+          @if(screen()==='designer' && errors().length){
+
+            <section class="rounded-xl border border-red-200 bg-red-50 p-4">
+
+              <div class="mb-3 flex items-center gap-2">
+
+                <svg
+                  class="h-5 w-5 text-red-600"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8">
+
+                  <circle cx="12" cy="12" r="9"/>
+
+                  <path d="M12 7v6M12 17h.01"/>
+
+                </svg>
+
+                <h3 class="text-sm font-semibold text-red-800">
+
+                  Resolve before publishing
+
+                </h3>
+
+              </div>
+
+              <ul class="list-disc space-y-1 pl-6 text-sm text-red-700">
+
+                @for(e of errors();track $index){
+
+                  <li>
+
+                    {{e}}
+
+                  </li>
+
+                }
+
+              </ul>
+
+            </section>
+
+          }
+
+        </main>
+
+
+        <!-- ================================== -->
+        <!-- RIGHT PROPERTIES PANEL             -->
+        <!-- ================================== -->
+
+        @if(screen()==='designer'){
+
+          <aside class="min-h-0 min-w-0 border-t border-slate-200 bg-white lg:overflow-y-auto lg:border-l lg:border-t-0">
+
+            <div class="border-b border-slate-200 px-5 py-4">
+
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+
+                Properties
+
+              </p>
+
+              <h3 class="mt-1 text-sm font-semibold text-slate-900">
+
+                {{activeTabLabel()}}
+
+              </h3>
+
+            </div>
+
+            <div class="space-y-5 p-5">
+
+              @switch(tab()){
+
+
+                <!-- ================================== -->
+                <!-- DATA SOURCE CONFIGURATION          -->
+                <!-- ================================== -->
+
+                @case('source'){
+
+                  <label class="block space-y-2">
+
+                    <span class="text-xs font-semibold text-slate-700">
+
+                      View name
+
+                    </span>
+
+                    <input
+                      [ngModel]="d.name"
+                      (ngModelChange)="setName($event)"
+                      [disabled]="busy()"
+                      class="w-full rounded-lg border
+                             border-slate-300 bg-white px-3 py-2
+                             text-sm outline-none focus:border-blue-500
+                             focus:ring-2 focus:ring-blue-100"/>
+
+                  </label>
+
+                  <label class="block space-y-2">
+
+                    <span class="text-xs font-semibold text-slate-700">
+
+                      Description
+
+                    </span>
+
+                    <textarea
+                      rows="4"
+                      [ngModel]="d.description"
+                      (ngModelChange)="setDescription($event)"
+                      [disabled]="busy()"
+                      class="w-full resize-y rounded-lg border
+                             border-slate-300 bg-white px-3 py-2
+                             text-sm outline-none focus:border-blue-500
+                             focus:ring-2 focus:ring-blue-100">
+                    </textarea>
+
+                  </label>
+
+                  <label class="block space-y-2">
+
+                    <span class="text-xs font-semibold text-slate-700">
+
+                      Published data model
+
+                    </span>
+
+                    <select
+                      [ngModel]="d.modelId"
+                      (ngModelChange)="changeModel($event)"
+                      [disabled]="busy()"
+                      class="w-full rounded-lg border
+                             border-slate-300 bg-white px-3 py-2
+                             text-sm outline-none focus:border-blue-500">
+
+                      @for(m of publishedModels();track m.id){
+
+                        <option [value]="m.id">
+
+                          {{m.name}}
+
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </label>
+
+                  <div class="rounded-lg border border-blue-100 bg-blue-50 p-3">
+
+                    <p class="text-xs font-semibold text-blue-800">
+
+                      Model version {{d.modelVersion}}
+
+                    </p>
+
+                    <p class="mt-1 text-xs leading-relaxed text-blue-700">
+
+                      This view is pinned to a published model version.
+                      Selecting a different model resets columns and form bindings.
+
+                    </p>
+
+                  </div>
+
+                  <button
+                    type="button"
+                    (click)="refreshVersion()"
+                    [disabled]="busy() || loading()"
+                    class="w-full rounded-lg border border-slate-300
+                           bg-white px-3 py-2 text-xs font-semibold
+                           text-slate-600 hover:bg-slate-50
+                           disabled:opacity-40">
+
+                    Use latest model version
+
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="reloadSources()"
+                    [disabled]="loading() || busy()"
+                    class="w-full rounded-lg border border-blue-200
+                           bg-blue-50 px-3 py-2 text-xs font-semibold
+                           text-blue-700 hover:bg-blue-100
+                           disabled:opacity-40">
+
+                    {{loading() ? 'Loading...' : 'Refresh models & forms'}}
+
+                  </button>
+
+                }
+
+
+                <!-- ================================== -->
+                <!-- COLUMNS AND LAYOUT                 -->
+                <!-- ================================== -->
+
+                @case('columns'){
+
+
+                  <!-- TABLE COLUMN SETTINGS -->
+
+                  @if(d.type==='table'){
+
+                    <p class="text-xs leading-relaxed text-slate-500">
+
+                      Drag columns to reorder them, or use
+                      the arrow buttons. Select a column
+                      to configure its properties.
+
+                    </p>
+
+                    <div class="space-y-2">
+
+                      @for(c of d.columns;track c.fieldId){
+
+                        <div
+                          draggable="true"
+                          (dragstart)="dragColumn($event,c.fieldId)"
+                          (dragover)="$event.preventDefault()"
+                          (drop)="dropColumn($event,c.fieldId)"
+                          class="flex cursor-grab items-center
+                                 gap-1 rounded-lg border p-2"
+                          [class]="activeColumn()===c.fieldId
+                            ? 'border-blue-300 bg-blue-50'
+                            : 'border-slate-200 bg-white'">
+
+                          <span class="px-1 text-slate-400">
+
+                            ⠿
+
+                          </span>
+
+                          <button
+                            type="button"
+                            (click)="activeColumn.set(c.fieldId)"
+                            class="min-w-0 flex-1 wrap-break-word
+                                   text-left text-xs font-medium
+                                   text-slate-700">
+
+                            {{c.label}}
+
+                          </button>
+
+                          <button
+                            type="button"
+                            (click)="moveColumn(c.fieldId,-1)"
+                            [disabled]="$first || busy()"
+                            aria-label="Move column up"
+                            class="rounded border border-slate-200
+                                   bg-white px-2 py-1 text-xs
+                                   hover:bg-slate-100
+                                   disabled:opacity-30">
+
+                            ↑
+
+                          </button>
+
+                          <button
+                            type="button"
+                            (click)="moveColumn(c.fieldId,1)"
+                            [disabled]="$last || busy()"
+                            aria-label="Move column down"
+                            class="rounded border border-slate-200
+                                   bg-white px-2 py-1 text-xs
+                                   hover:bg-slate-100
+                                   disabled:opacity-30">
+
+                            ↓
+
+                          </button>
+
+                        </div>
+
+                      }
+
+                    </div>
+
+                    @if(currentColumn();as c){
+
+                      <div class="space-y-4 border-t border-slate-200 pt-5">
+
+                        <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+
+                          Column properties
+
+                        </h3>
+
+                        <label class="block space-y-2">
+
+                          <span class="text-xs font-semibold text-slate-700">
+
+                            Column label
+
+                          </span>
+
+                          <input
+                            [ngModel]="c.label"
+                            (ngModelChange)="column(c.fieldId,'label',$event)"
+                            class="w-full rounded-lg border
+                                   border-slate-300 px-3 py-2
+                                   text-sm outline-none
+                                   focus:border-blue-500"/>
+
+                        </label>
+
+                        <label class="block space-y-2">
+
+                          <span class="text-xs font-semibold text-slate-700">
+
+                            Width (px)
+
+                          </span>
+
+                          <input
+                            type="number"
+                            min="60"
+                            max="600"
+                            [ngModel]="c.width"
+                            (ngModelChange)="column(c.fieldId,'width',$event)"
+                            class="w-full rounded-lg border
+                                   border-slate-300 px-3 py-2
+                                   text-sm outline-none
+                                   focus:border-blue-500"/>
+
+                        </label>
+
+                        <label class="block space-y-2">
+
+                          <span class="text-xs font-semibold text-slate-700">
+
+                            Alignment
+
+                          </span>
+
+                          <select
+                            [ngModel]="c.align"
+                            (ngModelChange)="column(c.fieldId,'align',$event)"
+                            class="w-full rounded-lg border
+                                   border-slate-300 bg-white
+                                   px-3 py-2 text-sm outline-none
+                                   focus:border-blue-500">
+
+                            <option value="left">Left</option>
+
+                            <option value="center">Center</option>
+
+                            <option value="right">Right</option>
+
+                          </select>
+
+                        </label>
+
+                        <label class="block space-y-2">
+
+                          <span class="text-xs font-semibold text-slate-700">
+
+                            Format
+
+                          </span>
+
+                          <select
+                            [ngModel]="c.format"
+                            (ngModelChange)="column(c.fieldId,'format',$event)"
+                            class="w-full rounded-lg border
+                                   border-slate-300 bg-white
+                                   px-3 py-2 text-sm capitalize
+                                   outline-none focus:border-blue-500">
+
+                            @for(f of ['plain','currency','date','badge'];track f){
+
+                              <option [value]="f">
+
+                                {{f}}
+
+                              </option>
+
+                            }
+
+                          </select>
+
+                        </label>
+
+
+                        <!-- COLUMN CAPABILITIES -->
+
+                        <div class="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+
+                          <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+
+                            <input
+                              type="checkbox"
+                              [ngModel]="c.searchable"
+                              (ngModelChange)="column(c.fieldId,'searchable',$event)"
+                              class="h-4 w-4 accent-blue-600"/>
+
+                            Searchable
+
+                          </label>
+
+                          <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+
+                            <input
+                              type="checkbox"
+                              [ngModel]="c.sortable"
+                              (ngModelChange)="column(c.fieldId,'sortable',$event)"
+                              class="h-4 w-4 accent-blue-600"/>
+
+                            Sortable
+
+                          </label>
+
+                          <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+
+                            <input
+                              type="checkbox"
+                              [ngModel]="c.filterable"
+                              (ngModelChange)="column(c.fieldId,'filterable',$event)"
+                              class="h-4 w-4 accent-blue-600"/>
+
+                            Filterable
+
+                          </label>
+
+                        </div>
+
+                      </div>
+
+                    }
+
+
+                  <!-- KANBAN LAYOUT SETTINGS -->
+
+                  } @else if(d.type==='kanban'){
+
+                    <label class="block space-y-2">
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        Group by
+
+                      </span>
+
+                      <select
+                        [ngModel]="d.kanban.groupFieldId"
+                        (ngModelChange)="kanban('groupFieldId',$event)"
+                        class="w-full rounded-lg border
+                               border-slate-300 bg-white px-3 py-2
+                               text-sm outline-none focus:border-blue-500">
+
+                        <option value="">Select field</option>
+
+                        @for(f of fields();track f.id){
+
+                          @if(f.type==='text'){
+
+                            <option [value]="f.id">
+
+                              {{f.label}}
+
+                            </option>
+
+                          }
+
+                        }
+
+                      </select>
+
+                    </label>
+
+                    <label class="block space-y-2">
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        Card title
+
+                      </span>
+
+                      <select
+                        [ngModel]="d.kanban.titleFieldId"
+                        (ngModelChange)="kanban('titleFieldId',$event)"
+                        class="w-full rounded-lg border
+                               border-slate-300 bg-white px-3 py-2
+                               text-sm outline-none focus:border-blue-500">
+
+                        <option value="">Select field</option>
+
+                        @for(f of fields();track f.id){
+
+                          <option [value]="f.id">
+
+                            {{f.label}}
+
+                          </option>
+
+                        }
+
+                      </select>
+
+                    </label>
+
+
+                    <!-- KANBAN CARD FIELDS -->
+
+                    <section class="space-y-3 border-t border-slate-200 pt-4">
+
+                      <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+
+                        Card fields
+
+                      </h3>
+
+                      @for(f of fields();track f.id){
+
+                        <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+
+                          <input
+                            type="checkbox"
+                            [checked]="d.kanban.cardFieldIds.includes(f.id)"
+                            (change)="toggleCard(f.id,$any($event.target).checked)"
+                            class="h-4 w-4 accent-blue-600"/>
+
+                          {{f.label}}
+
+                        </label>
+
+                      }
+
+                    </section>
+
+
+                    <!-- KANBAN GROUPS -->
+
+                    <section class="space-y-3 border-t border-slate-200 pt-4">
+
+                      <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+
+                        Groups
+
+                      </h3>
+
+                      @for(g of d.kanban.groups;track g){
+
+                        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
+
+                          <span class="min-w-0 wrap-break-word text-sm text-slate-700">
+
+                            {{g}}
+
+                          </span>
+
+                          <button
+                            type="button"
+                            (click)="removeGroup(g)"
+                            aria-label="Remove group"
+                            class="text-lg leading-none text-red-500 hover:text-red-700">
+
+                            ×
+
+                          </button>
+
+                        </div>
+
+                      }
+
+                      <div class="flex items-center gap-2">
+
+                        <input
+                          placeholder="New group"
+                          [ngModel]="groupInput()"
+                          (ngModelChange)="groupInput.set($event)"
+                          class="min-w-0 flex-1 rounded-lg
+                                 border border-slate-300 px-3 py-2
+                                 text-sm outline-none
+                                 focus:border-blue-500"/>
+
+                        <button
+                          type="button"
+                          (click)="addGroup()"
+                          [disabled]="!groupInput().trim()"
+                          class="rounded-lg bg-blue-600 px-3 py-2
+                                 text-xs font-semibold text-white
+                                 hover:bg-blue-700 disabled:opacity-40">
+
+                          Add
+
+                        </button>
+
+                      </div>
+
+                    </section>
+
+                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="d.kanban.movable"
+                        (ngModelChange)="kanban('movable',$event)"
+                        class="mt-0.5 h-4 w-4 accent-blue-600"/>
+
+                      <span>
+
+                        Allow card movement
+
+                        <span class="mt-1 block text-xs text-slate-500">
+
+                          Update the record's grouping field
+                          when moved between lanes.
+
+                        </span>
+
+                      </span>
+
+                    </label>
+
+
+                  <!-- CALENDAR LAYOUT SETTINGS -->
+
+                  } @else {
+
+                    <label class="block space-y-2">
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        Event date
+
+                      </span>
+
+                      <select
+                        [ngModel]="d.calendar.dateFieldId"
+                        (ngModelChange)="calendar('dateFieldId',$event)"
+                        class="w-full rounded-lg border
+                               border-slate-300 bg-white px-3 py-2
+                               text-sm outline-none focus:border-blue-500">
+
+                        <option value="">
+
+                          Select date field
+
+                        </option>
+
+                        @for(f of fields();track f.id){
+
+                          @if(f.type==='date' || f.type==='datetime'){
+
+                            <option [value]="f.id">
+
+                              {{f.label}}
+
+                            </option>
+
+                          }
+
+                        }
+
+                      </select>
+
+                    </label>
+
+                    <label class="block space-y-2">
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        Event title
+
+                      </span>
+
+                      <select
+                        [ngModel]="d.calendar.titleFieldId"
+                        (ngModelChange)="calendar('titleFieldId',$event)"
+                        class="w-full rounded-lg border
+                               border-slate-300 bg-white px-3 py-2
+                               text-sm outline-none focus:border-blue-500">
+
+                        <option value="">Select field</option>
+
+                        @for(f of fields();track f.id){
+
+                          <option [value]="f.id">
+
+                            {{f.label}}
+
+                          </option>
+
+                        }
+
+                      </select>
+
+                    </label>
+
+                    <label class="block space-y-2">
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        Color grouping
+
+                      </span>
+
+                      <select
+                        [ngModel]="d.calendar.colorFieldId"
+                        (ngModelChange)="calendar('colorFieldId',$event)"
+                        class="w-full rounded-lg border
+                               border-slate-300 bg-white px-3 py-2
+                               text-sm outline-none focus:border-blue-500">
+
+                        <option value="">None</option>
+
+                        @for(f of fields();track f.id){
+
+                          <option [value]="f.id">
+
+                            {{f.label}}
+
+                          </option>
+
+                        }
+
+                      </select>
+
+                    </label>
+
+                    <div class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-blue-700">
+
+                      Records are displayed in a monthly calendar.
+                      With appropriate bindings and permissions,
+                      click a date to create a record or an event
+                      to open its details.
+
+                    </div>
+
+                  }
+
+                }
+
+
+                <!-- ================================== -->
+                <!-- SEARCH, FILTER AND SORT SETTINGS  -->
+                <!-- ================================== -->
+
+                @case('behaviour'){
+
+                  <div class="space-y-4">
+
+                    <label class="flex cursor-pointer items-start gap-3">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="d.settings.search"
+                        (ngModelChange)="setting('search',$event)"
+                        class="mt-0.5 h-4 w-4 accent-blue-600"/>
+
+                      <span>
+
+                        <span class="block text-sm font-medium text-slate-700">
+
+                          Enable search
+
+                        </span>
+
+                        <span class="mt-1 block text-xs text-slate-500">
+
+                          Search configured searchable fields.
+
+                        </span>
+
+                      </span>
+
+                    </label>
+
+                    <label class="flex cursor-pointer items-start gap-3">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="d.settings.sort"
+                        (ngModelChange)="setting('sort',$event)"
+                        class="mt-0.5 h-4 w-4 accent-blue-600"/>
+
+                      <span>
+
+                        <span class="block text-sm font-medium text-slate-700">
+
+                          Enable sorting
+
+                        </span>
+
+                        <span class="mt-1 block text-xs text-slate-500">
+
+                          Sort table records using column headers.
+
+                        </span>
+
+                      </span>
+
+                    </label>
+
+                    <label class="flex cursor-pointer items-start gap-3">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="d.settings.filter"
+                        (ngModelChange)="setting('filter',$event)"
+                        class="mt-0.5 h-4 w-4 accent-blue-600"/>
+
+                      <span>
+
+                        <span class="block text-sm font-medium text-slate-700">
+
+                          Enable filters
+
+                        </span>
+
+                        <span class="mt-1 block text-xs text-slate-500">
+
+                          Filter records using selected field values.
+
+                        </span>
+
+                      </span>
+
+                    </label>
+
+                    <label class="flex cursor-pointer items-start gap-3">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="d.settings.pagination"
+                        (ngModelChange)="setting('pagination',$event)"
+                        class="mt-0.5 h-4 w-4 accent-blue-600"/>
+
+                      <span>
+
+                        <span class="block text-sm font-medium text-slate-700">
+
+                          Enable table pagination
+
+                        </span>
+
+                        <span class="mt-1 block text-xs text-slate-500">
+
+                          Divide records into manageable pages.
+
+                        </span>
+
+                      </span>
+
+                    </label>
+
+                  </div>
+
+                  <label class="block space-y-2 border-t border-slate-200 pt-4">
+
+                    <span class="text-xs font-semibold text-slate-700">
+
+                      Page size
+
+                    </span>
+
+                    <select
+                      [ngModel]="d.settings.pageSize"
+                      (ngModelChange)="setting('pageSize',$event)"
+                      class="w-full rounded-lg border
+                             border-slate-300 bg-white px-3 py-2
+                             text-sm outline-none focus:border-blue-500">
+
+                      @for(n of [5,10,20,50];track n){
+
+                        <option [ngValue]="n">
+
+                          {{n}} records
+
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </label>
+
+                  <p class="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
+
+                    Configure which fields are searchable,
+                    sortable and filterable in the Columns
+                    & layout section.
+
+                  </p>
+
+                }
+
+
+                <!-- ================================== -->
+                <!-- FORM AND ACTION BINDINGS           -->
+                <!-- ================================== -->
+
+                @case('actions'){
+
+                  <div class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-blue-700">
+
+                    Bind published forms that use the same
+                    data model and model version. Unbound
+                    form actions remain disabled.
+
+                  </div>
+
+                  @if(!formOptions().length){
+
+                    <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-700">
+
+                      No compatible published forms are available.
+                      You can still configure a read-only view.
+
+                    </p>
+
+                  }
+
+                  @for(a of actionTypes;track a){
+
+                    <label class="block space-y-2">
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        {{a==='create'
+                          ? 'Create record'
+                          : a==='edit'
+                            ? 'Edit record'
+                            : 'View details'}}
+
+                      </span>
+
+                      <select
+                        [ngModel]="d.actions[a]"
+                        (ngModelChange)="action(a,$event)"
+                        class="w-full rounded-lg border
+                               border-slate-300 bg-white
+                               px-3 py-2 text-sm outline-none
+                               focus:border-blue-500">
+
+                        <option value="">
+
+                          Disabled
+
+                        </option>
+
+                        @for(f of formOptions();track f.id){
+
+                          <option [value]="formRef(f)">
+
+                            {{f.name}} · V{{f.version}}
+
+                          </option>
+
+                        }
+
+                      </select>
+
+                    </label>
+
+                  }
+
+
+                  <!-- ADDITIONAL RECORD ACTIONS -->
+
+                  <div class="space-y-4 border-t border-slate-200 pt-4">
+
+                    <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+
+                      Additional actions
+
+                    </h3>
+
+                    <label class="flex cursor-pointer items-start gap-2">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="d.settings.delete"
+                        (ngModelChange)="setting('delete',$event)"
+                        class="mt-0.5 h-4 w-4 accent-blue-600"/>
+
+                      <span>
+
+                        <span class="block text-sm font-medium text-slate-700">
+
+                          Allow deleting records
+
+                        </span>
+
+                        <span class="mt-1 block text-xs text-slate-500">
+
+                          Deletes shared database records,
+                          subject to user permissions.
+
+                        </span>
+
+                      </span>
+
+                    </label>
+
+                    <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+
+                      <input
+                        type="checkbox"
+                        [ngModel]="d.settings.csv"
+                        (ngModelChange)="setting('csv',$event)"
+                        class="h-4 w-4 accent-blue-600"/>
+
+                      Allow CSV export
+
+                    </label>
+
+                  </div>
+
+                  <!-- CONTEXTUAL LINK ONLY -->
+
+                  <a
+                    routerLink="/partner/engines/form-builder"
+                    class="inline-flex text-sm font-semibold text-blue-600 hover:underline">
+
+                    Manage forms →
+
+                  </a>
+
+                }
+
+
+                <!-- ================================== -->
+                <!-- APPEARANCE SETTINGS                -->
+                <!-- ================================== -->
+
+                @case('appearance'){
+
+                  <label class="block space-y-2">
+
+                    <span class="text-xs font-semibold text-slate-700">
+
+                      Table density
+
+                    </span>
+
+                    <select
+                      [ngModel]="d.settings.density"
+                      (ngModelChange)="setting('density',$event)"
+                      class="w-full rounded-lg border
+                             border-slate-300 bg-white px-3 py-2
+                             text-sm outline-none focus:border-blue-500">
+
+                      <option value="comfortable">
+
+                        Comfortable
+
+                      </option>
+
+                      <option value="compact">
+
+                        Compact
+
+                      </option>
+
+                    </select>
+
+                  </label>
+
+                  <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+
+                    <input
+                      type="checkbox"
+                      [ngModel]="d.settings.stripe"
+                      (ngModelChange)="setting('stripe',$event)"
+                      class="h-4 w-4 accent-blue-600"/>
+
+                    Striped rows
+
+                  </label>
+
+
+                  <!-- CONDITIONAL FORMATTING -->
+
+                  <div class="space-y-4 border-t border-slate-200 pt-5">
+
+                    <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+
+                      Conditional highlight
+
+                    </h3>
+
+                    <p class="text-xs leading-relaxed text-slate-500">
+
+                      Highlight matching table rows
+                      and Kanban cards based on a field value.
+
+                    </p>
+
+                    <label class="block space-y-2">
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        Field
+
+                      </span>
+
+                      <select
+                        [ngModel]="d.conditional.fieldId"
+                        (ngModelChange)="conditional('fieldId',$event)"
+                        class="w-full rounded-lg border
+                               border-slate-300 bg-white px-3 py-2
+                               text-sm outline-none focus:border-blue-500">
+
+                        <option value="">
+
+                          Disabled
+
+                        </option>
+
+                        @for(f of fields();track f.id){
+
+                          <option [value]="f.id">
+
+                            {{f.label}}
+
+                          </option>
+
+                        }
+
+                      </select>
+
+                    </label>
+
+                    <label class="block space-y-2">
+
+                      <span class="text-xs font-semibold text-slate-700">
+
+                        Equals
+
+                      </span>
+
+                      <input
+                        [ngModel]="d.conditional.equals"
+                        (ngModelChange)="conditional('equals',$event)"
+                        placeholder="Matching value"
+                        class="w-full rounded-lg border
+                               border-slate-300 px-3 py-2
+                               text-sm outline-none
+                               focus:border-blue-500"/>
+
+                    </label>
+
+                    <div>
+
+                      <p class="mb-3 text-xs font-semibold text-slate-700">
+
+                        Highlight color
+
+                      </p>
+
+                      <div class="grid grid-cols-2 gap-2">
+
+                        @for(c of ['amber','green','red','blue'];track c){
+
+                          <button
+                            type="button"
+                            (click)="conditional('color',$any(c))"
+                            [attr.aria-pressed]="d.conditional.color===c"
+                            class="rounded-lg border px-3 py-3
+                                   text-xs font-semibold capitalize"
+                            [class.ring-2]="d.conditional.color===c"
+                            [class.ring-blue-500]="d.conditional.color===c"
+                            [class.ring-offset-2]="d.conditional.color===c"
+                            [class]="c==='amber'
+                              ? 'border-amber-200 bg-amber-100 text-amber-800'
+                              : c==='green'
+                                ? 'border-green-200 bg-green-100 text-green-800'
+                                : c==='red'
+                                  ? 'border-red-200 bg-red-100 text-red-800'
+                                  : 'border-blue-200 bg-blue-100 text-blue-800'">
+
+                            {{c}}
+
+                          </button>
+
+                        }
+
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                }
+
+              }
+
+            </div>
+
+          </aside>
+
+        }
+
+      </div>
+
     }
+
   }
+
+
+  <!-- ====================================== -->
+  <!-- CREATE VIEW MODAL                      -->
+  <!-- ====================================== -->
+
   @if(createOpen()){
-    <div class="overlay" (click)="createOpen.set(false)"><section class="dialog" role="dialog" aria-modal="true" aria-label="Create view" (click)="$event.stopPropagation()"><div class="panel-heading"><h2>Create a view</h2><button (click)="createOpen.set(false)">×</button></div><div class="dialog-body"><label>View name<input [ngModel]="newName()" (ngModelChange)="newName.set($event)" placeholder="e.g. Work item register"></label><label>Data source<select [ngModel]="selectedModel()" (ngModelChange)="selectedModel.set($event)">@for(m of models();track m.id){<option [value]="m.id">{{m.name}}</option>}</select></label><label>View type<select [ngModel]="selectedType()" (ngModelChange)="selectedType.set($event)">@for(t of types;track t){<option [value]="t">{{t}}</option>}</select></label><p class="hint">The view starts with the latest published model fields.</p></div><div class="dialog-footer"><button (click)="createOpen.set(false)">Cancel</button><button class="primary" [disabled]="!selectedModel() || loading() || busy() || !can('create')" (click)="create()">Create view</button></div></section></div>
+
+    <div
+      (click)="createOpen.set(false)"
+      class="fixed inset-0 z-50 flex items-center
+             justify-center bg-slate-900/50 p-4">
+
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-view-title"
+        (click)="$event.stopPropagation()"
+        class="flex max-h-[92dvh] w-full max-w-xl
+               flex-col overflow-hidden rounded-2xl
+               bg-white shadow-xl">
+
+
+        <!-- MODAL HEADER -->
+
+        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 p-6">
+
+          <div>
+
+            <h2 id="create-view-title" class="text-xl font-bold">
+
+              Create a view
+
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+
+              Select a published data model and a view type.
+
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            (click)="createOpen.set(false)"
+            aria-label="Close create view"
+            class="rounded-lg p-1 text-xl leading-none
+                   text-slate-400 hover:bg-slate-100
+                   hover:text-slate-700">
+
+            ×
+
+          </button>
+
+        </div>
+
+
+        <!-- MODAL BODY -->
+
+        <div class="min-h-0 space-y-5 overflow-y-auto p-6">
+
+          <label class="block space-y-2">
+
+            <span class="text-sm font-medium text-slate-700">
+
+              View name
+
+            </span>
+
+            <input
+              [ngModel]="newName()"
+              (ngModelChange)="newName.set($event)"
+              placeholder="e.g. Purchase Order Register"
+              class="w-full rounded-lg border
+                     border-slate-300 px-3 py-2.5
+                     text-sm outline-none focus:border-blue-500
+                     focus:ring-2 focus:ring-blue-100"/>
+
+          </label>
+
+          <label class="block space-y-2">
+
+            <span class="text-sm font-medium text-slate-700">
+
+              Data source
+
+            </span>
+
+            <select
+              [ngModel]="selectedModel()"
+              (ngModelChange)="selectedModel.set($event)"
+              class="w-full rounded-lg border
+                     border-slate-300 bg-white px-3 py-2.5
+                     text-sm outline-none focus:border-blue-500">
+
+              <option value="">
+
+                Select a published data model
+
+              </option>
+
+              @for(m of publishedModels();track m.id){
+
+                <option [value]="m.id">
+
+                  {{m.name}}
+
+                </option>
+
+              }
+
+            </select>
+
+          </label>
+
+
+          <!-- VIEW TYPE CARDS -->
+
+          <div>
+
+            <p class="mb-3 text-sm font-medium text-slate-700">
+
+              View type
+
+            </p>
+
+            <div class="grid gap-3 sm:grid-cols-3">
+
+              @for(t of types;track t){
+
+                <button
+                  type="button"
+                  (click)="selectedType.set(t)"
+                  [attr.aria-pressed]="selectedType()===t"
+                  class="flex flex-col items-center gap-2
+                         rounded-xl border p-4 text-center
+                         transition"
+                  [class]="selectedType()===t
+                    ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
+                    : 'border-slate-200 bg-white hover:border-blue-300'">
+
+                  <span class="text-3xl text-blue-600">
+
+                    {{t==='table'
+                      ? '▤'
+                      : t==='kanban'
+                        ? '▥'
+                        : '▦'}}
+
+                  </span>
+
+                  <span class="text-sm font-semibold capitalize text-slate-700">
+
+                    {{t}}
+
+                  </span>
+
+                </button>
+
+              }
+
+            </div>
+
+          </div>
+
+          <p class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-blue-700">
+
+            Your view will be initialized with fields from
+            the latest published version of the selected model.
+            You can customize its layout and bind forms afterwards.
+
+          </p>
+
+        </div>
+
+
+        <!-- MODAL FOOTER -->
+
+        <div class="flex shrink-0 items-center justify-end gap-3 border-t border-slate-200 px-6 py-4">
+
+          <button
+            type="button"
+            (click)="createOpen.set(false)"
+            class="rounded-lg border border-slate-300
+                   bg-white px-4 py-2 text-sm
+                   font-semibold text-slate-600
+                   hover:bg-slate-50">
+
+            Cancel
+
+          </button>
+
+          <button
+            type="button"
+            (click)="create()"
+            [disabled]="!selectedModel() || loading() || busy() || !can('create')"
+            class="rounded-lg bg-blue-600 px-4 py-2
+                   text-sm font-semibold text-white
+                   hover:bg-blue-700
+                   disabled:cursor-not-allowed
+                   disabled:opacity-40">
+
+            Create view
+
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
   }
-  @if(history();as versions){<div class="overlay" (click)="history.set(null)"><section class="dialog" role="dialog" aria-modal="true" aria-label="Version history" (click)="$event.stopPropagation()"><div class="panel-heading"><h2>Published versions</h2><button (click)="history.set(null)">×</button></div><div class="dialog-body">@for(v of versions;track v.version){<div><strong>Version {{v.version}}</strong> · {{v.schema.name}} <small>{{v.publishedAt}}</small></div>}@empty{<p>No published versions.</p>}</div><div class="dialog-footer"><button (click)="history.set(null)">Close</button></div></section></div>}
+
+
+  <!-- ====================================== -->
+  <!-- VERSION HISTORY MODAL                  -->
+  <!-- ====================================== -->
+
+  @if(history();as versions){
+
+    <div
+      (click)="history.set(null)"
+      class="fixed inset-0 z-50 flex items-center
+             justify-center bg-slate-900/50 p-4">
+
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="version-history-title"
+        (click)="$event.stopPropagation()"
+        class="flex max-h-[90dvh] w-full max-w-lg
+               flex-col overflow-hidden rounded-2xl
+               bg-white shadow-xl">
+
+        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 p-6">
+
+          <div>
+
+            <h2 id="version-history-title" class="text-xl font-bold">
+
+              Version history
+
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+
+              Previously published view versions.
+
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            (click)="history.set(null)"
+            aria-label="Close history"
+            class="text-xl text-slate-400 hover:text-slate-700">
+
+            ×
+
+          </button>
+
+        </div>
+
+        <div class="min-h-0 space-y-3 overflow-y-auto p-6">
+
+          @for(v of versions;track v.version){
+
+            <div class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-4">
+
+              <div>
+
+                <p class="font-semibold">
+
+                  {{v.schema.name}}
+
+                </p>
+
+                <p class="mt-1 text-xs text-slate-500">
+
+                  {{v.publishedAt}}
+
+                </p>
+
+              </div>
+
+              <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+
+                V{{v.version}}
+
+              </span>
+
+            </div>
+
+          } @empty {
+
+            <p class="py-8 text-center text-sm text-slate-500">
+
+              No published versions.
+
+            </p>
+
+          }
+
+        </div>
+
+        <div class="flex shrink-0 justify-end border-t border-slate-200 p-4">
+
+          <button
+            type="button"
+            (click)="history.set(null)"
+            class="rounded-lg border border-slate-300
+                   px-4 py-2 text-sm font-semibold
+                   text-slate-600 hover:bg-slate-50">
+
+            Close
+
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+
+  <!-- ====================================== -->
+  <!-- DYNAMIC RECORD FORM MODAL              -->
+  <!-- ====================================== -->
+
   @if(modal();as m){
-    <div class="overlay" (click)="closeRecord()"><section class="dialog wide" role="dialog" aria-modal="true" aria-label="Record form" (click)="$event.stopPropagation()"><div class="panel-heading"><div><h2>{{m.action==='create'?'Add record':m.action==='edit'?'Edit record':'Record details'}}</h2><p>{{m.schema.metadata.name}} · Published bound form</p></div><button (click)="closeRecord()">×</button></div><div class="dialog-body">@if(modalBusy()){<p>Saving record…</p>}@if(modalError()){<div class="validation">{{modalError()}}</div>}@if(m.action==='details'){<dl class="details">@for(item of detailFields(m);track item.key){<dt>{{item.label}}</dt><dd>{{item.value ?? '—'}}</dd>}</dl>@if(draft()?.actions?.edit && m.record && canRecord('edit')){<button (click)="openRecord('edit',m.record)">Edit record</button>}}@else{<app-dynamic-form [schema]="m.schema" [initialData]="m.initial" [showHeader]="false" [allowReset]="false" (submitted)="submit($event)"></app-dynamic-form>}</div><div class="dialog-footer"><button (click)="closeRecord()">Close</button></div></section></div>
+
+    <div
+      (click)="closeRecord()"
+      class="fixed inset-0 z-60 flex items-center
+             justify-center bg-slate-900/50 p-4">
+
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="record-form-title"
+        (click)="$event.stopPropagation()"
+        class="flex max-h-[92dvh] w-full max-w-3xl
+               flex-col overflow-hidden rounded-2xl
+               bg-white shadow-xl">
+
+
+        <!-- RECORD FORM HEADER -->
+
+        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 p-6">
+
+          <div>
+
+            <h2 id="record-form-title" class="text-xl font-bold">
+
+              {{m.action==='create'
+                ? 'Add record'
+                : m.action==='edit'
+                  ? 'Edit record'
+                  : 'Record details'}}
+
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-500">
+
+              {{m.schema.metadata.name}} · Published bound form
+
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            (click)="closeRecord()"
+            [disabled]="modalBusy()"
+            aria-label="Close record form"
+            class="rounded-lg p-1 text-xl leading-none
+                   text-slate-400 hover:bg-slate-100
+                   disabled:opacity-40">
+
+            ×
+
+          </button>
+
+        </div>
+
+
+        <!-- RECORD FORM BODY -->
+
+        <div class="min-h-0 space-y-4 overflow-y-auto p-6">
+
+          @if(modalBusy()){
+
+            <p
+              role="status"
+              class="rounded-lg bg-blue-50 p-3 text-sm text-blue-700">
+
+              Processing record...
+
+            </p>
+
+          }
+
+          @if(modalError()){
+
+            <p
+              role="alert"
+              class="whitespace-pre-line rounded-lg
+                     border border-red-200 bg-red-50
+                     p-3 text-sm text-red-700">
+
+              {{modalError()}}
+
+            </p>
+
+          }
+
+
+          <!-- READ-ONLY RECORD DETAILS -->
+
+          @if(m.action==='details'){
+
+            <dl class="divide-y divide-slate-100">
+
+              @for(item of detailFields(m);track item.key){
+
+                <div class="grid gap-2 py-4 sm:grid-cols-[1fr_2fr]">
+
+                  <dt class="text-sm font-medium text-slate-500">
+
+                    {{item.label}}
+
+                  </dt>
+
+                  <dd class="min-w-0 wrap-break-word text-sm font-semibold text-slate-800">
+
+                    {{item.value ?? '—'}}
+
+                  </dd>
+
+                </div>
+
+              }
+
+            </dl>
+
+            @if(draft()?.actions?.edit && m.record && canRecord('edit')){
+
+              <button
+                type="button"
+                (click)="openRecord('edit',m.record)"
+                [disabled]="modalBusy()"
+                class="rounded-lg bg-blue-600 px-4 py-2
+                       text-sm font-semibold text-white
+                       hover:bg-blue-700 disabled:opacity-40">
+
+                Edit record
+
+              </button>
+
+            }
+
+
+          <!-- EXISTING DYNAMIC FORM RENDERER -->
+
+          } @else {
+
+            <app-dynamic-form
+              [schema]="m.schema"
+              [initialData]="m.initial"
+              [showHeader]="false"
+              [allowReset]="false"
+              (submitted)="submit($event)">
+            </app-dynamic-form>
+
+          }
+
+        </div>
+
+
+        <!-- RECORD FORM FOOTER -->
+
+        <div class="flex shrink-0 justify-end border-t border-slate-200 px-6 py-4">
+
+          <button
+            type="button"
+            (click)="closeRecord()"
+            [disabled]="modalBusy()"
+            class="rounded-lg border border-slate-300
+                   bg-white px-4 py-2 text-sm
+                   font-semibold text-slate-600
+                   hover:bg-slate-50 disabled:opacity-40">
+
+            Close
+
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
   }
+
 </div>

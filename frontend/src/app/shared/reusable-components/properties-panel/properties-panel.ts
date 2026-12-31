@@ -46,12 +46,6 @@ type PropertiesTab = 'node' | 'form';
 
 type ValidationKey = keyof ValidationValueMap;
 
-type LogicTarget =
-  | 'rules'
-  | 'formula'
-  | 'groupCondition';
-
-
 /* ==========================================================
    PARENT COMMUNICATION CONTRACT
    ========================================================== */
@@ -78,12 +72,6 @@ export type PropertiesAction =
       kind: 'renameTemplate';
       templateId: string;
       name: string;
-    }
-
-  | {
-      kind: 'editLogic';
-      target: LogicTarget;
-      nodeId?: string;
     };
 
 
@@ -304,12 +292,6 @@ export class PropertiesPanel {
       label: 'Count Driven',
       description: 'Generate instances from a numeric field.'
     },
-
-    {
-      value: 'conditional',
-      label: 'Conditional',
-      description: 'Generate a group when a condition is met.'
-    }
 
   ];
 
@@ -1744,7 +1726,7 @@ export class PropertiesPanel {
       // RuleBuilder will construct the actual condition.
       // Do not generate an incomplete conditional definition.
 
-      this.requestLogic('groupCondition');
+      this.fail('Configure conditional generation in the Rule Engine.');
 
       return;
 
@@ -2036,31 +2018,6 @@ export class PropertiesPanel {
         node.columns = columns;
 
       }
-
-    });
-
-  }
-
-
-  /* ========================================================
-     RULE BUILDER COMMUNICATION
-     ======================================================== */
-
-  requestLogic(target: LogicTarget): void {
-
-    const node = this.selectedNode();
-
-    if (target !== 'rules' && !node) {
-      return;
-    }
-
-    this.emitAction({
-
-      kind: 'editLogic',
-
-      target,
-
-      ...(node ? { nodeId: node.id } : {})
 
     });
 

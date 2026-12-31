@@ -29,7 +29,7 @@ import type { OrganizationLoginRequest } from '../../../../core/services/auth.se
 
   templateUrl: './multi-tenant-login.html',
 
-  styleUrl: './multi-tenant-login.css'
+  host: { class: 'block w-full min-w-0 m-0 p-0' }
 
 })
 export class MultiTenantLogin {

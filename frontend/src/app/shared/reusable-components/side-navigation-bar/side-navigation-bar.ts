@@ -40,7 +40,7 @@ export interface SidebarProfile {
   standalone: true,
   imports: [NgTemplateOutlet],
   templateUrl: './side-navigation-bar.html',
-  styleUrl: './side-navigation-bar.css'
+  host: { class: 'flex shrink-0 h-full' }
 })
 export class SideNavigationBar {
 

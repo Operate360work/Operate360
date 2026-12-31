@@ -1,0 +1,179 @@
+@if(!resources.active()){<div class="flex min-h-dvh items-center justify-center bg-slate-50 p-6"><p class="rounded-xl border border-slate-200 bg-white p-6 text-sm font-semibold text-slate-700">Client context changed. Return to the dashboard and reopen the engine.</p>
+</div>}@else{
+<div class="flex min-h-dvh min-w-0 flex-col bg-[#F4F6FA] text-slate-900 lg:h-dvh lg:min-h-0 lg:overflow-hidden">
+  @if(draft();as d){
+    <app-engine-header [title]="d.name || 'Rule designer'" [subtitle]="label(d.category)+' · '+resourceName(d)" backLabel="My rules" [localBack]="true" (backRequested)="close()">
+      @if(can('export')){<button type="button" (click)="exportRule(d)" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Export JSON</button>}
+      <button type="button" (click)="save()" [disabled]="!editable()" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 disabled:opacity-50">Save draft</button>
+      <button type="button" (click)="tab.set('test')" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Test rule</button>
+      @if(can('publish')){<button type="button" (click)="save(true)" [disabled]="!editable()" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Publish locally</button>}
+    </app-engine-header>
+  } @else {
+    <app-engine-header title="Rule & Expression Engine" subtitle="Configure reusable application logic">
+      <button type="button" (click)="reload()" [disabled]="resources.loading()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium disabled:opacity-50">Refresh</button>
+      @if(can('create')){<button type="button" (click)="startCreate()" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">+ Create rule</button>}
+    </app-engine-header>
+  }
+  <div class="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">Frontend preview · Rule drafts and published versions are stored on this browser, scoped to the signed-in user and client. Business and view rules are simulations until the new backend is connected.</div>
+  @if(error()){<div role="alert" class="flex shrink-0 items-start justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700"><span class="break-words">{{error()}}</span><button type="button" (click)="error.set('')" class="font-bold">×</button>
+</div>}
+  @if(notice()){<div role="status" class="flex shrink-0 items-start justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-700"><span>{{notice()}}</span><button type="button" (click)="notice.set('')">×</button>
+</div>}
+  @for(err of resources.errors();track $index){<p class="shrink-0 bg-red-50 px-4 py-2 text-xs text-red-700">Resource load: {{err}}</p>}
+  @if(resources.loading()||busy()){<div class="h-1 shrink-0 animate-pulse bg-blue-400">
+</div>}
+  @if(draft();as d){
+    <main class="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[220px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[245px_minmax(0,1fr)_340px]">
+      <aside class="min-h-0 min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 lg:overflow-y-auto">
+        <div><h2 class="text-xs font-bold uppercase tracking-wide text-slate-500">Configuration</h2>
+<div class="mt-3 space-y-1"><button type="button" (click)="tab.set('definition')" [class.bg-blue-50]="tab()==='definition'" [class.text-blue-700]="tab()==='definition'" class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-slate-100">Rule definition</button><button type="button" (click)="tab.set('test')" [class.bg-blue-50]="tab()==='test'" [class.text-blue-700]="tab()==='test'" class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-slate-100">Testing playground</button>
+</div>
+</div>
+        <div class="border-t border-slate-200 pt-4"><h2 class="text-xs font-bold uppercase tracking-wide text-slate-500">Target resource</h2><p class="mt-2 break-words text-sm font-semibold">{{resourceName(d)}}</p><p class="text-xs text-slate-500">{{d.resourceVersion ? 'Version '+d.resourceVersion : 'Current draft / standalone'}}</p><p class="mt-2 text-xs text-slate-500">{{d.trigger}}</p>
+</div>
+        @if(formCategory()){<div class="space-y-2 border-t border-slate-200 pt-4"><h2 class="text-xs font-bold uppercase tracking-wide text-slate-500">Form scope</h2><select class="w-full rounded-lg border border-slate-300 p-2 text-xs" [disabled]="!editable()" [ngModel]="scopeIndex()" (ngModelChange)="selectScope($event)">@for(scope of scopeOptions();track $index){<option [ngValue]="$index">{{scope.label}}</option>}</select>@if(d.category!=='form'){<label class="block text-xs font-medium text-slate-600">Target element<select class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs" [disabled]="!editable()" [ngModel]="nodeId()" (ngModelChange)="selectNode($event)"><option value="">Select target</option>@for(n of targetNodes();track n.id){<option [value]="n.id">{{n.label}}</option>}</select>
+</label>}<p class="text-xs leading-relaxed text-slate-500">Select the appropriate root, layout or group template scope before configuring logic.</p>
+</div>}
+        @else{<div class="space-y-2 border-t border-slate-200 pt-4"><h2 class="text-xs font-bold uppercase tracking-wide text-slate-500">Available model fields</h2>@for(f of fields();track f.id){<div class="rounded-lg border border-slate-200 px-3 py-2"><p class="break-words text-xs font-semibold">{{f.label}}</p><p class="break-all font-mono text-[10px] text-slate-500">{{f.key}} · {{f.type}}</p>
+</div>}@empty{<p class="text-xs text-slate-500">No model fields. Standalone expressions can use constants.</p>}</div>}
+      </aside>
+      <section class="min-h-0 min-w-0 space-y-4 lg:overflow-y-auto lg:overscroll-contain">
+        @if(tab()==='definition'){
+          @if(formCategory()){
+            @if(editorSchema();as schema){<app-rule-builder [schema]="schema" [path]="activePath()" [nodeId]="nodeId() || null" [target]="logicTarget()" [disabled]="!editable()" [standaloneEditor]="true" [initialRule]="initialRule()" (actionRequested)="formAction($event)" (closeRequested)="cancelLogic()"/>}@else{<div class="rounded-xl border bg-white p-5 text-sm text-slate-500">Select an available form.</div>}
+            @if(d.formLogic){<p class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Logic applied to rule draft. Save or publish locally in the header. Test with the actual dynamic form runtime.</p>}
+          }@else{
+            <fieldset [disabled]="!editable()" class="min-w-0 space-y-4 border-0 p-0 disabled:opacity-80">
+              <section class="rounded-xl border border-slate-200 bg-white p-4">
+<div class="flex items-center justify-between gap-2">
+<div><h2 class="text-sm font-bold">Data lookups</h2><p class="mt-1 text-xs text-slate-500">Resolve related sample records using stable model field references.</p>
+</div><button type="button" (click)="addSource()" [disabled]="!resources.models().length || d.sources.length>=10" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-600 disabled:opacity-50">+ Lookup</button>
+</div>
+                @for(s of d.sources;track s.id;let i=$index){<div class="mt-3 space-y-3 rounded-lg border border-slate-200 p-3">
+<div class="flex items-center justify-between"><span class="font-mono text-xs font-semibold text-blue-700">{{s.id}}</span><button type="button" (click)="removeSource(i)" class="text-xs text-red-600">Remove</button>
+</div>
+<div class="grid gap-2 sm:grid-cols-2">
+<label class="text-xs font-semibold text-slate-600">Related model<select [ngModel]="s.modelId" (ngModelChange)="sourceModel(i,$event)" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs">@for(m of resources.models();track m.id){<option [value]="m.id">{{m.name}}</option>}</select>
+</label>
+<label class="text-xs font-semibold text-slate-600">Match field<select [ngModel]="s.matchFieldId" (ngModelChange)="updateSource(i,{matchFieldId:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs">@for(f of sourceFields()[s.id];track f.id){<option [value]="f.id">{{f.label}}</option>}</select>
+</label>
+<label class="text-xs font-semibold text-slate-600">Lookup mode<select [ngModel]="s.mode" (ngModelChange)="updateSource(i,{mode:$event})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="one">One record</option><option value="many">Matching records (list)</option></select>
+</label>
+</div>
+<label class="block text-xs font-semibold text-slate-600">Match against</label>
+<app-expression-builder [value]="s.match" [fields]="fields()" [disabled]="!editable()" (changed)="updateSource(i,{match:$event})"/>
+</div>}
+              </section>
+              @if(d.category==='expression'){<section class="rounded-xl border border-violet-200 bg-white p-4"><h2 class="mb-3 text-sm font-bold text-violet-700">Reusable expression</h2>
+<app-expression-builder [value]="d.expression" [fields]="fields()" [sources]="sourceFields()" [disabled]="!editable()" (changed)="patch({expression:$event})"/>
+</section>}
+              @else{<section class="space-y-3 rounded-xl border border-blue-200 bg-white p-4">
+<div class="flex items-center gap-3"><span class="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-bold text-white">WHEN</span><p class="text-xs text-slate-500">Define a boolean condition using fields, values and functions.</p>
+</div>
+<app-expression-builder [value]="d.condition" [fields]="fields()" [sources]="sourceFields()" [disabled]="!editable()" (changed)="patch({condition:$event})"/>
+</section>
+                @for(branch of ['then','otherwise'];track branch){<section class="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+<div class="flex items-center justify-between gap-3"><h2 class="text-sm font-bold">{{branch==='then'?'THEN — Condition is true':'OTHERWISE — Condition is false'}}</h2><button type="button" (click)="addAction($any(branch))" [disabled]="(branch==='then'?d.then:d.otherwise).length>=30" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-600">+ Action</button>
+</div>
+                  @for(a of (branch==='then'?d.then:d.otherwise);track $index;let i=$index){<article class="space-y-3 rounded-lg border border-slate-200 p-3">
+<div class="flex items-center justify-between"><p class="text-xs font-semibold text-slate-500">Action {{i+1}}</p>
+<div class="flex gap-3 text-xs"><button type="button" (click)="moveAction($any(branch),i,-1)">↑</button><button type="button" (click)="moveAction($any(branch),i,1)">↓</button><button type="button" (click)="removeAction($any(branch),i)" class="text-red-600">Remove</button>
+</div>
+</div><select [ngModel]="a.kind" (ngModelChange)="actionKind($any(branch),i,$event)" class="w-full rounded-lg border border-slate-300 p-2 text-sm">@if(d.category==='business'){<option value="block">Block transaction</option>@if(d.trigger!=='beforeDelete'){<option value="set">Set record value</option>}}@if(d.category==='view'){<option value="highlight">Highlight record</option>}<option value="warn">Warning message</option></select>
+                    @if(a.kind==='set'){<label class="block text-xs font-semibold text-slate-600">Target field<select [ngModel]="a.fieldId" (ngModelChange)="updateAction($any(branch),i,{kind:'set',fieldId:$event,value:a.value})" class="mt-1 w-full rounded-md border border-slate-300 p-2 text-xs"><option value="">Select field</option>@for(f of fields();track f.id){<option [value]="f.id">{{f.label}}</option>}</select>
+</label>
+<app-expression-builder [value]="a.value" [fields]="fields()" [sources]="sourceFields()" [disabled]="!editable()" (changed)="updateAction($any(branch),i,{kind:'set',fieldId:a.fieldId,value:$event})"/>}
+                    @else if(a.kind==='highlight'){<select [ngModel]="a.color" (ngModelChange)="updateAction($any(branch),i,{kind:'highlight',color:$event})" class="w-full rounded-md border border-slate-300 p-2 text-xs">@for(c of ['amber','green','red','blue'];track c){<option [value]="c">{{c}}</option>}</select>}
+                    @else{<textarea rows="2" placeholder="Enter a message" [ngModel]="a.message" (ngModelChange)="updateAction($any(branch),i,{kind:a.kind,message:$event})" class="w-full rounded-md border border-slate-300 p-2 text-sm"></textarea>}
+                  </article>}@empty{<p class="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">No actions configured.</p>}
+                </section>}
+              }
+            </fieldset>
+          }
+        }@else{
+          <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+<div><h2 class="text-lg font-bold">Testing playground</h2><p class="text-xs text-slate-500">Run isolated tests. No database records are written.</p>
+</div>
+            @if(formCategory()){@if(testSchema();as s){<app-dynamic-form [schema]="s" [showHeader]="true" (submitted)="formResult.set($event)"/>}@if(formResult();as submitted){<pre class="overflow-auto rounded-lg bg-slate-100 p-3 text-xs">{{submitted|json}}</pre>}}
+            @else{<label class="block text-xs font-semibold text-slate-700">Current record (JSON keys)<textarea rows="6" [ngModel]="currentInput()" (ngModelChange)="currentInput.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs"></textarea>
+</label>
+<label class="block text-xs font-semibold text-slate-700">Previous record<textarea rows="4" [ngModel]="previousInput()" (ngModelChange)="previousInput.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs"></textarea>
+</label>@if(d.sources.length){<label class="block text-xs font-semibold text-slate-700">Sample lookup data (source ID → array of records)<textarea rows="6" [ngModel]="lookupInput()" (ngModelChange)="lookupInput.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs"></textarea>
+</label>}<button type="button" (click)="test()" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Run simulation</button>
+              @if(result();as r){<div class="space-y-3 rounded-lg border border-slate-200 p-4"><h3 [class.text-red-700]="r.blocked" [class.text-emerald-700]="!r.blocked" class="font-bold">{{r.blocked?'Transaction blocked':'Simulation passed'}}</h3>@for(t of r.trace;track $index){<div class="border-l-2 border-blue-300 pl-3"><p class="text-xs font-bold">{{t.step}}</p><p class="break-words text-xs text-slate-600">{{t.detail}}</p>
+</div>}<p class="text-xs font-bold">Result record / expression</p><pre class="overflow-auto rounded-md bg-slate-100 p-3 text-xs">{{r|json}}</pre>
+</div>}
+            }
+          </section>
+        }
+      </section>
+      <aside class="min-h-0 min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 lg:overflow-y-auto"><h2 class="text-xs font-bold uppercase tracking-wide text-slate-500">Properties</h2>
+<fieldset [disabled]="!editable()" class="space-y-3 border-0 p-0 disabled:opacity-60">
+<label class="block text-xs font-semibold text-slate-700">Rule name<input [ngModel]="d.name" (ngModelChange)="patch({name:$event})" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"/>
+</label>
+<label class="block text-xs font-semibold text-slate-700">Description<textarea rows="3" [ngModel]="d.description" (ngModelChange)="patch({description:$event})" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs"></textarea>
+</label>
+<label class="block text-xs font-semibold text-slate-700">Priority<input type="number" step="1" [ngModel]="d.priority" (ngModelChange)="patch({priority:$event})" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"/>
+</label><p class="text-[11px] text-slate-500">Higher numerical priorities execute later in the existing form runtime.</p>@if(d.category==='business'){<label class="block text-xs font-semibold text-slate-700">Record trigger<select [ngModel]="d.trigger" (ngModelChange)="patch({trigger:$event})" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-xs"><option value="beforeCreate">Before create</option><option value="beforeUpdate">Before update</option><option value="beforeDelete">Before delete</option><option value="manual">On invocation</option></select>
+</label>}<label class="flex items-center gap-2 text-sm"><input type="checkbox" [ngModel]="d.enabled" (ngModelChange)="patch({enabled:$event})" class="accent-blue-600"/>Enabled</label>
+</fieldset>
+<div class="border-t border-slate-200 pt-4"><p class="text-xs font-semibold text-slate-700">Version history</p><p class="mt-1 text-xs text-slate-500">{{selectedRecord()?.versions?.length || 0}} local published versions</p>@if(selectedRecord();as record){<button type="button" (click)="history.set(record)" class="mt-2 rounded-lg border border-slate-300 px-3 py-2 text-xs">View versions</button>}</div>
+      @if(canApplyServer){<div class="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3"><p class="text-xs font-semibold text-blue-800">Existing form integration</p><p class="text-xs text-blue-700">Apply the locally published form logic to its server draft, then publish the form normally. This is an explicit compatibility bridge, not centralized server rule storage.</p><button type="button" [disabled]="busy()" (click)="applyServerDraft()" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Apply to server form draft</button>
+</div>}
+      </aside>
+    </main>
+  }@else{
+    <main class="min-h-0 flex-1 overflow-y-auto">
+<div class="mx-auto max-w-[1600px] space-y-5 p-4 sm:p-6">
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">@for(s of stats();track s.label){<div class="rounded-xl border border-slate-200 bg-white p-5"><p class="text-sm font-medium text-slate-500">{{s.label}}</p><p class="mt-2 text-3xl font-bold">{{s.value}}</p>
+</div>}</div>
+      <section class="rounded-xl border border-slate-200 bg-white p-5"><h2 class="text-base font-bold">Logic categories</h2>
+<div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">@for(c of categories;track c.id){<button type="button" (click)="filter.set(filter()===c.id?'all':c.id);page.set(1)" [class.border-blue-500]="filter()===c.id" [class.bg-blue-50]="filter()===c.id" class="rounded-xl border border-slate-200 p-4 text-left hover:border-blue-300"><p class="font-semibold text-slate-800">{{c.label}}</p><p class="mt-1 text-xs text-slate-500">{{c.description}}</p></button>}</div>
+</section>
+      <section class="rounded-xl border border-slate-200 bg-white">
+<div class="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4"><h2 class="mr-auto text-base font-bold">Rule library</h2><input placeholder="Search rules..." [ngModel]="search()" (ngModelChange)="search.set($event);page.set(1)" class="min-w-36 rounded-lg border border-slate-300 px-3 py-2 text-sm"/><select [ngModel]="filter()" (ngModelChange)="filter.set($event);page.set(1)" class="rounded-lg border border-slate-300 p-2 text-sm"><option value="all">All categories</option>@for(c of categories;track c.id){<option [value]="c.id">{{c.label}}</option>}</select><select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event);page.set(1)" class="rounded-lg border border-slate-300 p-2 text-sm">@for(s of ['Active','All','Draft','Published','Published with changes','Archived'];track s){<option [value]="s">{{s}}</option>}</select>@if(can('create')){<label class="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Import JSON<input type="file" accept=".json,application/json" class="hidden" (change)="importRule($event)"/>
+</label>}</div>
+        <div class="overflow-x-auto">
+<table class="w-full min-w-[720px] text-left text-sm">
+<thead class="bg-slate-50 text-xs text-slate-500">
+<tr>@for(h of ['Rule name','Target resource','Status','Version','Actions'];track h){<th class="px-4 py-3 font-semibold">{{h}}</th>}</tr>
+</thead>
+<tbody class="divide-y divide-slate-100">@for(r of rows();track r.draft.id){<tr class="hover:bg-slate-50"><td class="px-4 py-4"><button type="button" (click)="open(r.draft)" class="font-semibold text-blue-700 hover:underline">{{r.draft.name}}</button><p class="text-xs text-slate-500">{{label(r.draft.category)}} · {{r.draft.trigger}}</p></td><td class="px-4 py-4 text-xs">{{resourceName(r.draft)}}</td><td class="px-4 py-4"><span class="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium" [class.text-emerald-700]="state(r)==='Published'">{{state(r)}}</span>@if(!r.draft.enabled){<p class="mt-1 text-xs text-slate-500">Disabled</p>}</td><td class="px-4 py-4 text-xs">{{r.versions.at(-1)?.version || '—'}}</td><td class="px-4 py-4">
+<div class="flex flex-wrap gap-2 text-xs font-medium"><button (click)="open(r.draft)" class="text-blue-600">{{can('edit')&&!r.archived?'Edit':'Open'}}</button>@if(can('create')){<button (click)="duplicate(r.draft)" class="text-slate-600">Duplicate</button>}<button (click)="history.set(r)" class="text-slate-600">Versions</button>@if(can('edit')){<button (click)="archive(r)" class="text-slate-600">{{r.archived?'Restore':'Archive'}}</button>}@if(can('delete')){<button (click)="remove(r)" class="text-red-600">Delete</button>}</div></td>
+</tr>}@empty{<tr><td colspan="5" class="p-12 text-center text-slate-500">{{resources.loading()?'Loading resources…':'No matching rules. Create your first rule to get started.'}}</td>
+</tr>}</tbody>
+</table>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4 text-xs text-slate-500"><span>{{filtered().length}} matching rules</span>
+<div class="flex items-center gap-2"><select [ngModel]="pageSize()" (ngModelChange)="pageSize.set($event);page.set(1)" class="rounded-md border border-slate-300 p-1">@for(n of [5,10,20,50];track n){<option [ngValue]="n">{{n}} / page</option>}</select><button [disabled]="pageNow()<=1" (click)="page.set(pageNow()-1)" class="rounded border px-2 py-1 disabled:opacity-40">Previous</button><span>{{pageNow()}} / {{pageCount()}}</span><button [disabled]="pageNow()>=pageCount()" (click)="page.set(pageNow()+1)" class="rounded border px-2 py-1 disabled:opacity-40">Next</button>
+</div>
+</div>
+      </section>
+    </div>
+</main>
+  }
+  @if(createOpen()){<div class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4">
+<section role="dialog" aria-modal="true" class="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+<div class="flex justify-between">
+<div><h2 class="text-lg font-bold">Create rule</h2><p class="text-sm text-slate-500">Select a resource and logic category.</p>
+</div><button (click)="createOpen.set(false)" class="text-xl text-slate-500">×</button>
+</div>@if(error()){<p class="text-sm text-red-700">{{error()}}</p>}<label class="block text-xs font-semibold">Rule name<input [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="Enter rule name" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"/>
+</label>
+<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">@for(c of categories;track c.id){<button (click)="setCategory(c.id)" [class.border-blue-500]="category()===c.id" [class.bg-blue-50]="category()===c.id" class="rounded-lg border border-slate-200 p-3 text-left"><p class="text-sm font-semibold">{{c.label}}</p><p class="mt-1 text-xs text-slate-500">{{c.description}}</p></button>}</div>
+<label class="block text-xs font-semibold">Target resource<select [ngModel]="resourceId()" (ngModelChange)="setResource($event)" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="">{{category()==='expression'?'Standalone (no model)':'Select target'}}</option>@for(r of availableResources();track r.id){<option [value]="r.id">{{r.label}}</option>}</select>
+</label>@if(resourceId()){<label class="block text-xs font-semibold">Target version<select [ngModel]="resourceVersion()" (ngModelChange)="resourceVersion.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm">@for(v of versionOptions();track v.value){<option [ngValue]="v.value">{{v.label}}</option>}</select>
+</label>}@if(category()==='business'){<label class="block text-xs font-semibold">Trigger<select [ngModel]="trigger()" (ngModelChange)="trigger.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="beforeCreate">Before create</option><option value="beforeUpdate">Before update</option><option value="beforeDelete">Before delete</option><option value="manual">On invocation</option></select>
+</label>}<div class="flex justify-end gap-2 border-t border-slate-200 pt-4"><button (click)="createOpen.set(false)" class="rounded-lg border px-4 py-2 text-sm">Cancel</button><button (click)="create()" [disabled]="busy()||!name().trim()||(!resourceId()&&category()!=='expression')" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Open designer</button>
+</div>
+</section>
+</div>}
+  @if(history();as h){<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+<section role="dialog" aria-modal="true" class="max-h-[85dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-xl bg-white p-5">
+<div class="flex justify-between"><h2 class="font-bold">Version history · {{h.draft.name}}</h2><button (click)="history.set(null)">×</button>
+</div>@for(v of h.versions;track v.version){<div class="flex justify-between rounded-lg border p-3 text-sm">
+<div><p class="font-semibold">Version {{v.version}}</p><p class="text-xs text-slate-500">{{v.publishedAt}}</p>
+</div>@if(can('export')){<button (click)="exportRule(v.schema)" class="text-xs text-blue-700">Export</button>}</div>}@empty{<p class="text-sm text-slate-500">No published versions.</p>}</section>
+</div>}
+</div>
+
+}

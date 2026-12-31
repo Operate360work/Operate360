@@ -488,17 +488,7 @@
 
                       </p>
 
-                      <button
-                        type="button"
-                        class="w-full rounded-lg border
-                               border-violet-200 bg-white
-                               px-3 py-2 text-xs font-semibold
-                               text-violet-700 transition
-                               hover:bg-violet-100"
-                        (click)="requestLogic('formula')"
-                      >
-                        Configure Formula
-                      </button>
+                      <p class="text-xs font-medium text-violet-700">Configure expressions in Rule Engine after saving this form.</p>
 
                     </div>
 
@@ -1312,16 +1302,7 @@
                     its configured condition.
                   </p>
 
-                  <button
-                    type="button"
-                    class="mt-3 w-full rounded-lg border
-                           border-blue-200 bg-white px-3 py-2
-                           text-xs font-semibold text-blue-600
-                           hover:bg-blue-100"
-                    (click)="requestLogic('groupCondition')"
-                  >
-                    Edit Generation Condition
-                  </button>
+                  <p class="text-xs font-medium text-blue-700">Manage the condition in Rule Engine.</p>
 
                 </div>
 
@@ -1478,54 +1459,7 @@
           }
 
 
-          <!-- ========================================== -->
-          <!-- RULE BUILDER ENTRY                         -->
-          <!-- ========================================== -->
 
-          <section class="space-y-3 border-t border-slate-200 pt-5">
-
-            <h3
-              class="text-[11px] font-bold uppercase
-                     tracking-wider text-slate-400"
-            >
-              Dynamic Rules
-            </h3>
-
-            <button
-              type="button"
-              class="flex w-full items-center justify-between
-                     gap-3 rounded-lg border border-blue-200
-                     bg-blue-50 p-3 text-left
-                     transition hover:bg-blue-100"
-              (click)="requestLogic('rules')"
-            >
-
-              <div class="min-w-0">
-
-                <p class="text-xs font-semibold text-blue-700">
-                  Configure Rules
-                </p>
-
-                <p class="mt-1 text-[11px] leading-relaxed text-blue-600">
-                  Visibility, validation and field behaviour.
-                </p>
-
-              </div>
-
-              <svg
-                class="h-4 w-4 shrink-0 text-blue-600"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-
-            </button>
-
-          </section>
 
         }
 
