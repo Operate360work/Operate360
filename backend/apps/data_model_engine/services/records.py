@@ -32,6 +32,9 @@ def records(model, method, body=None, record_id=None, limit=50, offset=0):
         cols={}; data={}
         for k,f in fields.items():
             if k not in body:
+                if method == 'POST' and f['primaryKey'] and f['type'] == 'uuid':
+                    cols[k] = str(uuid4())
+                    continue
                 if method=='POST' and f['required']: fail(f'{k} is required.')
                 continue
             v=body[k]

@@ -97,6 +97,7 @@ export interface CanvasDragPayload {
   canvasId: string;
 
   nodeId: string;
+  rowId?: string;
 
 }
 
@@ -121,6 +122,8 @@ export type CanvasAction =
 
       index: number;
     }
+
+  | { kind: 'rowDrop'; container: CanvasContainerRef; rowId?: string; sourceRowId?: string; nodeId?: string; item?: PaletteItem; index: number }
 
   // Reorder an existing node.
 
@@ -523,6 +526,72 @@ export class FormCanvas {
   );
 
 
+  rowListId(id: string): string { return this.canvasId() + '-row-' + id; }
+  rowListIds(): string[] {
+    return this.nodes().filter(n => n.kind === 'layout' && n.type === 'columns').map(n => this.rowListId(n.id));
+  }
+  rowConnections(id?: string): string[] {
+    return [...this.rowListIds().filter(x => x !== id), this.outsideListId(), this.canvasId()].filter(x => x !== id);
+  }
+  outsideListId(): string { return this.canvasId() + '-outside-row'; }
+
+  readonly allowOutsideEntry = (drag: CdkDrag<PaletteItem | CanvasDragPayload>): boolean => {
+    const data = drag.data;
+    return !!data && data.source === 'canvas' && !!data.rowId && this.allowRowEntry(drag);
+  };
+
+  moveOutsideRow(rowId: string, nodeId: string): void {
+    if (this.disabled()) return;
+    const index = this.nodes().findIndex(node => node.id === rowId);
+    const row = this.nodes()[index];
+    if (row?.kind !== 'layout' || !row.children?.some(node => node.id === nodeId && node.kind !== 'layout')) return;
+    this.actionRequested.emit({kind: 'rowDrop', container: this.activeContainer(),
+      sourceRowId: rowId, nodeId, index: index + 1});
+  }
+
+  dropOutsideRow(event: CdkDragDrop<FormNode[], unknown, PaletteItem | CanvasDragPayload>): void {
+    if (!event.isPointerOverContainer || !this.allowOutsideEntry(event.item)) return;
+    const data = event.item.data;
+    if (data.source === 'canvas' && data.rowId) this.moveOutsideRow(data.rowId, data.nodeId);
+  }
+
+  readonly allowRowEntry = (drag: CdkDrag<PaletteItem | CanvasDragPayload>): boolean => {
+    const d = drag.data;
+    if (this.disabled() || !d) return false;
+    if (d.source === 'palette') return true;
+    if (d.canvasId !== this.canvasId()) return false;
+    const row = this.nodes().find(n => n.id === d.rowId);
+    const node = d.rowId && row?.kind === 'layout' ? row.children?.find(n => n.id === d.nodeId) : this.nodes().find(n => n.id === d.nodeId);
+    return !!node && node.kind !== 'layout';
+  };
+  dropInRow(event: CdkDragDrop<FormNode[], unknown, PaletteItem | CanvasDragPayload>, rowId?: string): void {
+    if (this.disabled() || !event.isPointerOverContainer) return;
+    const d = event.item.data;
+    if (!d) return;
+    if (d.source === 'canvas' && d.canvasId !== this.canvasId()) return;
+    this.actionRequested.emit({kind: 'rowDrop', container: this.activeContainer(), rowId,
+      sourceRowId: d.source === 'canvas' ? d.rowId : undefined,
+      nodeId: d.source === 'canvas' ? d.nodeId : undefined,
+      item: d.source === 'palette' ? d : undefined, index: event.currentIndex});
+  }
+  rowSlots(node: FormNode): number[] {
+    return Array.from({length: node.kind === 'layout' ? (node.columns ?? 2) : 1}, (_, i) => i + 1);
+  }
+  rowChildSpan(row: FormNode, child: FormNode): number {
+    return Math.max(1, Math.min(row.kind === 'layout' ? (row.columns ?? 2) : 1, child.layout?.columnSpan ?? 1));
+  }
+  designColumns(): number {
+    const ref = this.activeContainer();
+    if (ref.kind === 'root') return Math.max(1, this.schema().settings.columns);
+    if (ref.kind === 'layout') {
+      const parent = this.breadcrumbs().at(-2)?.nodes.find(n => n.id === ref.nodeId);
+      if (parent?.kind === 'layout' && parent.type === 'columns') return parent.columns ?? 2;
+    }
+    return 1;
+  }
+  designSpan(node: FormNode): number {
+    return Math.max(1, Math.min(this.designColumns(), node.layout?.columnSpan ?? 1));
+  }
   readonly nodes = computed(
 
     () => this.activeView().nodes
@@ -637,7 +706,7 @@ export class FormCanvas {
      CANVAS DRAG PAYLOAD
      ======================================================== */
 
-  getDragPayload(node: FormNode): CanvasDragPayload {
+  getDragPayload(node: FormNode, rowId?: string): CanvasDragPayload {
 
     return {
 
@@ -645,7 +714,8 @@ export class FormCanvas {
 
       canvasId: this.canvasId(),
 
-      nodeId: node.id
+      nodeId: node.id,
+      rowId
 
     };
 
@@ -695,11 +765,11 @@ export class FormCanvas {
 
         data.canvasId === this.canvasId()
 
-        && this.nodes().some(
+        && (data.rowId ? this.allowRowEntry(drag) : this.nodes().some(
 
           node => node.id === data.nodeId
 
-        )
+        ))
 
       );
 
@@ -763,6 +833,8 @@ export class FormCanvas {
     /* ======================================================
        REORDER EXISTING CANVAS NODE
        ====================================================== */
+
+    if (data.source === 'canvas' && data.rowId) { this.dropInRow(event); return; }
 
     if (event.previousContainer === event.container) {
 

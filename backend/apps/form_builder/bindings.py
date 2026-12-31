@@ -4,7 +4,7 @@ from rest_framework.exceptions import ValidationError
 from apps.data_model_engine.models import DataModel, DataModelVersion
 
 COMPATIBLE = {
-    'uuid': {'text'}, 'text': {'text','textarea','email','phone','url','select','radio'},
+    'uuid': {'text','select'}, 'text': {'text','textarea','email','phone','url','select','radio'},
     'integer': {'number','slider','rating'}, 'decimal': {'number','currency','percentage','calculated'},
     'boolean': {'checkbox','toggle'}, 'date': {'date'}, 'datetime': {'datetime'},
 }
@@ -31,7 +31,7 @@ def model_version(organization_id, model_id, version):
 
 
 def fields_for(snapshot):
-    return {f['id']: f for f in snapshot.schema['fields'] if not f['system'] and not f['deprecated']}
+    return {f['id']: f for f in snapshot.schema['fields'] if not f['system'] and not f['deprecated'] and not (f['primaryKey'] and f['type'] == 'uuid')}
 
 
 def form_fields(nodes):
@@ -41,14 +41,14 @@ def form_fields(nodes):
         elif node['kind'] == 'layout':
             yield from form_fields(node.get('children', []))
         elif node['kind'] == 'group':
-            fail('Repeating groups are not supported by flat model bindings.')
+            continue
 
 
 def validate_binding(schema, organization_id, *, publishing=False, mode='create'):
     binding = schema.get('modelBinding')
     if binding is None:
         return None
-    if not isinstance(binding, dict) or set(binding) != {'modelId','modelVersion','fields'} or not isinstance(binding['fields'], dict):
+    if not isinstance(binding, dict) or not {'modelId','modelVersion','fields'} <= set(binding) or set(binding)-{'modelId','modelVersion','fields','details'} or not isinstance(binding['fields'], dict):
         fail('Invalid form model binding.')
     model, snapshot = model_version(organization_id, binding['modelId'], binding['modelVersion'])
     mapping = binding['fields']
@@ -57,6 +57,7 @@ def validate_binding(schema, organization_id, *, publishing=False, mode='create'
         fail('Binding references an unavailable model field.')
     if not publishing:
         return model, snapshot, binding
+    validate_details(schema, organization_id, model, snapshot, binding, mode)
     nodes = {f['id']: f for f in form_fields(schema['nodes'])}
     # Old mappings of removed form controls must not affect record writes.
     seen = set()
@@ -72,3 +73,37 @@ def validate_binding(schema, organization_id, *, publishing=False, mode='create'
     if mode == 'create' and any(f['required'] and f['id'] not in seen for f in fields.values()):
         fail('Required model fields must be mapped.')
     return model, snapshot, binding
+
+
+def groups(nodes):
+    for node in nodes:
+        if node['kind']=='group': yield node
+        elif node['kind']=='layout': yield from groups(node.get('children',[]))
+
+
+def validate_details(schema, organization_id, model, snapshot, binding, mode):
+    details=binding.get('details',{})
+    nodes={g['id']:g for g in groups(schema['nodes'])}
+    if not isinstance(details,dict) or set(details)!=set(nodes): fail('Every repeating group must have a child relationship.')
+    if details and mode!='create': fail('Master-detail forms currently support create only.')
+    result={}
+    for gid,d in details.items():
+        if not isinstance(d,dict) or set(d)!={'modelId','modelVersion','relationshipId','fields'} or not isinstance(d['fields'],dict): fail('Invalid child binding.')
+        child,version=model_version(organization_id,d['modelId'],d['modelVersion'])
+        rel=next((r for r in version.schema['relationships'] if r['id']==d['relationshipId'] and r['targetModelId']==str(model.pk) and r['type']=='many-to-one'),None)
+        if not rel: fail('Invalid child relationship.')
+        parent=next((f for f in snapshot.schema['fields'] if f['id']==rel['targetFieldId'] and not f['deprecated']),None)
+        fk=next((f for f in version.schema['fields'] if f['id']==rel['fieldId'] and not f['deprecated'] and not f['system']),None)
+        if not parent or not fk: fail('Relationship fields unavailable.')
+        template=schema['groupTemplates'][nodes[gid]['templateId']]['nodes']
+        if list(groups(template)): fail('Nested child groups are unsupported.')
+        fields=fields_for(version); seen=set(); mapping={}
+        for node in form_fields(template):
+            if node['id'] not in d['fields']: fail('Every child field must be mapped or temporary.')
+            target=d['fields'][node['id']]
+            if target is None: continue
+            if not isinstance(target,str) or target not in fields or target==fk['id'] or target in seen or node['type'] not in COMPATIBLE[fields[target]['type']]: fail('Invalid child field mapping.')
+            seen.add(target); mapping[node['id']]=fields[target]['key']
+        if any(f['required'] and f['id'] not in seen and f['id']!=fk['id'] for f in fields.values()): fail('Required child fields must be mapped.')
+        result[gid]=(child,version,parent,fk,mapping,nodes[gid])
+    return result

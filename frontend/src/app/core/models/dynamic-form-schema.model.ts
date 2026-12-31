@@ -615,6 +615,8 @@ export interface GroupNode extends BaseNode {
 
   kind: 'group';
 
+  presentation?: 'table';
+
   key: string;
 
   templateId: string;
@@ -859,7 +861,7 @@ export interface GroupTemplate {
 export interface FormSchema {
 
   /** Versioned server-side model binding. Null denotes a standalone form. */
-  modelBinding?: { modelId:string; modelVersion:number; fields:Record<string,string|null> } | null;
+  modelBinding?: { modelId:string; modelVersion:number; fields:Record<string,string|null>; details?: Record<string,{modelId:string;modelVersion:number;relationshipId:string;fields:Record<string,string|null>}> } | null;
 
   schemaVersion: 1;
 

@@ -116,7 +116,12 @@ export class FormBuilder {
   private readonly bindingService = inject(EngineBindingService);
   private readonly dataModels = inject(DataModelService);
   readonly binding = signal<FormBinding | null>(null);
-  readonly bindingOpen = signal(false);
+  readonly activePanel = signal<'binding' | 'palette' | 'properties' | null>(null);
+  togglePanel(panel: 'binding' | 'palette' | 'properties'): void {
+    if (this.activePanel() === panel) { this.activePanel.set(null); return; }
+    if (panel === 'binding') { void this.openBindings(); return; }
+    this.activePanel.set(panel);
+  }
   readonly bindingLoading = signal(false);
   readonly bindingError = signal('');
   readonly chosenModel = signal('');
@@ -128,7 +133,7 @@ export class FormBuilder {
   readonly canUseModels = computed(() => this.localAccess.hasPermission('data_model_designer','view'));
   async openBindings() {
     if (!this.canUseModels()) { this.message.set({type:'error',text:'Data Model view permission is required.'}); return; }
-    this.bindingOpen.set(true); this.bindingLoading.set(true); this.bindingError.set('');
+    this.activePanel.set('binding'); this.bindingLoading.set(true); this.bindingError.set('');
     try { await this.dataModels.load(true); this.chosenModel.set(this.binding()?.modelId || this.localRoute.snapshot.queryParamMap.get('modelId') || this.models()[0]?.id || ''); }
     catch(error) { this.bindingError.set(this.dataModels.errorMessage(error)); }
     finally { this.bindingLoading.set(false); }
@@ -164,6 +169,84 @@ export class FormBuilder {
   }
   unlinkModel() { if(!this.binding()||!confirm('Disconnect the model? This form will become a standalone form.')) return; this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY));this.redoHistory.set([]);this.binding.set(null); }
 
+  readonly selectedRow = computed(() => {
+    const node = this.selectedNode();
+    if (node?.kind === 'layout' && node.type === 'columns') return node;
+    const ref = this.activeContainer();
+    if (ref.kind !== 'layout') return null;
+    const parent = this.resolvedPath().at(-2)?.nodes.find(n => n.id === ref.nodeId);
+    return parent?.kind === 'layout' && parent.type === 'columns' ? parent : null;
+  });
+
+  setRowColumns(columns: number): void {
+    if (this.editingLocked() || columns < 1 || columns > 6) return;
+    const row = this.selectedRow();
+    if (!row) { this.addLayoutRow(columns); return; }
+    this.mutateSchema(draft => {
+      const views = resolveCanvasPath(draft, this.canvasPath());
+      const target = views.flatMap(v => v.nodes).find(n => n.id === row.id);
+      if (target?.kind !== 'layout' || target.type !== 'columns') throw new Error('Row not found.');
+      target.columns = columns;
+      for (const child of target.children ?? []) {
+        child.layout = {...child.layout, columnSpan: Math.min(columns, child.layout?.columnSpan ?? 1)};
+      }
+      return undefined;
+    });
+  }
+
+  addLayoutRow(columns: number, includeSelection = true): void {
+    if (this.editingLocked() || columns < 1 || columns > 6) return;
+    const selected = includeSelection ? this.selectedNode() : null;
+    let rowId = '';
+    const success = this.mutateSchema(draft => {
+      const nodes = this.getContainerNodes(draft);
+      const row = this.formEngine.createLayoutNode('columns', 'Row');
+      row.columns = columns;
+      row.layout = {columnSpan: 12};
+      row.children = [];
+      rowId = row.id;
+      if (selected?.kind === 'field') {
+        const index = this.getNodeIndex(nodes, selected.id);
+        const field = nodes[index];
+        field.layout = {...field.layout, columnSpan: 1};
+        row.children.push(field);
+        nodes.splice(index, 1, row);
+      } else {
+        nodes.push(row);
+      }
+      return row.id;
+    });
+    if (success) this.handleCanvasNavigation([...this.canvasPath(), {kind: 'layout', nodeId: rowId}]);
+  }
+  addEditableGrid() {
+    if (this.editingLocked()) return;
+    const draft = this.formEngine.cloneSchema(this.schema());
+    const template = this.formEngine.createGroupTemplate('Order items');
+    draft.groupTemplates[template.id] = template;
+    const group = this.formEngine.createGroupNode(template.id, 'Items', {kind:'manual',minInstances:0,maxInstances:100,initialInstances:1,allowAdd:true,allowRemove:true});
+    group.layout = {columnSpan:12};
+    group.presentation = 'table';
+    draft.nodes.push(group);
+    this.commitSchema(draft,null);
+    this.canvasPath.set([ROOT_CANVAS]);
+    this.selectedNodeId.set(group.id);
+  }
+  readonly detailGroups = computed(()=>this.schema().nodes.flatMap(n=>n.kind==='group'?[n]:[]));
+  childChoices() { return this.models().flatMap(m=>{const v=publishedVersion(m);return (v?.schema.relationships??[]).filter(r=>r.targetModelId===this.binding()?.modelId&&r.type==='many-to-one').map(r=>({id:r.id,model:m,version:v!,relationship:r}));}); }
+  connectDetail(groupId:string, relationshipId:string) {
+    if(this.editingLocked()||this.savingDraft()) return;
+    const choice=this.childChoices().find(c=>c.id===relationshipId); const group=this.detailGroups().find(g=>g.id===groupId);
+    if(!choice||!group||!this.binding()) return;
+    const draft=this.formEngine.cloneSchema(this.schema()); const template=draft.groupTemplates[group.templateId];
+    if(template.nodes.length && !confirm('Replace grid columns with child model fields?')) return;
+    const generated=this.bindingService.generate({...draft,nodes:[]},choice.version,choice.model.id);
+    const fk=choice.relationship.fieldId;
+    template.rules=[];
+    template.nodes=generated.schema.nodes.filter(n=>generated.binding.fields[n.id]!==fk);
+    const fields=Object.fromEntries(Object.entries(generated.binding.fields).filter(([_,id])=>id!==fk));
+    this.commitSchema(draft,null);
+    this.binding.update(b=>b?{...b,details:{...b.details,[groupId]:{modelId:choice.model.id,modelVersion:choice.version.version,relationshipId,fields}}}:b);
+  }
   readonly localReady=signal(false);
   readonly savingDraft=signal(false);
   async ngOnInit(){
@@ -182,6 +265,7 @@ export class FormBuilder {
       const schema=this.formEngine.cloneSchema(this.schema());
       const binding=structuredClone(this.binding());
       this.assertDesignStructure(schema);
+      if(binding?.details) { const ids=new Set(this.detailGroups().map(g=>g.id)); binding.details=Object.fromEntries(Object.entries(binding.details).filter(([id])=>ids.has(id))); }
       schema.modelBinding=binding;
       const record=await this.localRepo.save(this.localId,schema);
       if(this.bindingAuth.session()!==session) throw new Error('Client changed while saving. Reopen the form.');
@@ -224,7 +308,7 @@ export class FormBuilder {
 
   readonly canvasId = 'form-canvas-root';
 
-  readonly connectedDropLists = [this.canvasId];
+  readonly connectedDropLists = computed(() => [...this.activeView().nodes.filter(n => n.kind === 'layout' && n.type === 'columns').map(n => this.canvasId + '-row-' + n.id), this.canvasId]);
 
 
   /* ========================================================
@@ -1057,6 +1141,25 @@ readonly message = signal<BuilderMessage | null>(null);
            INSERT NEW ELEMENT
            ================================================== */
 
+        case 'rowDrop': {
+          const rowNodes = (id?: string): FormNode[] => {
+            if (!id) return nodes;
+            const row = nodes.find(n => n.id === id);
+            if (!row || row.kind !== 'layout' || row.type !== 'columns') throw new Error('Row not found.');
+            return row.children ?? (row.children = []);
+          };
+          const target = rowNodes(action.rowId);
+          let node: FormNode;
+          if (action.item) node = this.createNodeFromPalette(draft, action.item);
+          else {
+            const source = rowNodes(action.sourceRowId);
+            const index = source.findIndex(n => n.id === action.nodeId);
+            if (index < 0 || source[index].kind === 'layout') throw new Error('Invalid field move.');
+            [node] = source.splice(index, 1);
+          }
+          target.splice(Math.max(0, Math.min(target.length, action.index)), 0, node);
+          return action.rowId ?? node.id;
+        }
         case 'insert': {
 
           if (!Number.isInteger(action.index)) {
@@ -1960,7 +2063,7 @@ readonly message = signal<BuilderMessage | null>(null);
      ======================================================== */
 
   validateDefinition(
-    showSuccess = true
+    showSuccess = true, checkBinding = true
   ): boolean {
 
     if (this.importing()) {
@@ -1973,7 +2076,7 @@ readonly message = signal<BuilderMessage | null>(null);
 
       this.assertDesignStructure(schema);
 
-      const errors = [...this.formEngine.validateSchema(schema), ...this.bindingErrors()];
+      const errors = [...this.formEngine.validateSchema(schema), ...(checkBinding ? this.bindingErrors() : [])];
 
       if (errors.length > 0) {
 
@@ -2023,7 +2126,7 @@ readonly message = signal<BuilderMessage | null>(null);
       return;
     }
 
-    if (!this.validateDefinition(false)) {
+    if (!this.validateDefinition(false, false)) {
       return;
     }
 

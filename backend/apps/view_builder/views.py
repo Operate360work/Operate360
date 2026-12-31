@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from apps.access_management.services import engine_context
 from apps.organizations.models import Organization
 from apps.form_builder.services import owner_fields
-from apps.form_builder.bindings import model_version, fields_for, form_fields
+from apps.form_builder.bindings import model_version, fields_for, form_fields, validate_details
 from apps.data_model_engine.services.records import records
 from .models import BuilderView, ViewVersion
 from .validation import validate, resolve_form, fail
@@ -187,9 +187,30 @@ class RecordsAPI(ViewAPI):
         else:
             allowed = {fields[target]['key'] for node in form_fields(form_schema['nodes'])
                        if (target := binding['fields'].get(node['id'])) is not None}
+        values=dict(values)
+        details=values.pop('__details',None)
+        child_specs=validate_details(form_schema,context.organization_id,model,snapshot,binding,action)
+        if child_specs: engine_context(request, 'data_model_designer', 'create_records')
+        if child_specs:
+            if method!='POST' or not isinstance(details,dict) or set(details)!=set(child_specs): fail('Expected child rows for every bound grid.')
+            if model.version!=snapshot.version: fail('Parent model version changed; republish the form.')
+            for gid,(child,version,parent,fk,mapping,node) in child_specs.items():
+                child=type(child).objects.select_for_update().get(pk=child.pk)
+                if child.version!=version.version: fail('Child model version changed; republish the form.')
+                rows=details[gid]; generation=node['generation']
+                if generation['kind']!='manual' or not isinstance(rows,list) or not generation['minInstances']<=len(rows)<=generation['maxInstances']: fail('Invalid child row count.')
+                if any(not isinstance(row,dict) for row in rows): fail('Invalid child row.')
+        elif details is not None: fail('Unexpected child rows.')
         if not set(values).issubset(allowed):
             fail('Only fields mapped to this published action may be changed.')
         result = records(model, method, values, record_id=record_id)
+        for gid,(child,version,parent,fk,mapping,node) in child_specs.items():
+            parent_value=result.get(parent['key'],result.get('data',{}).get(parent['key']))
+            if parent_value is None: fail('Parent relationship value missing.')
+            for row in details[gid]:
+                body={key:row[node_id] for node_id,key in mapping.items() if node_id in row}
+                body[fk['key']]=parent_value
+                records(child,'POST',body)
         return Response(result, status=201 if method == 'POST' else 200)
 
     get = post = patch = delete = run

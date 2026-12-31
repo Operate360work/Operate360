@@ -9,20 +9,23 @@ export interface FormBinding {
   modelVersion: number;
   /** Form node ID -> stable model field ID; null means explicitly temporary. */
   fields: Record<string, string | null>;
+  details?: Record<string, DetailBinding>;
 }
+export interface DetailBinding { modelId:string; modelVersion:number; relationshipId:string; fields:Record<string,string|null>; }
+export function detailGroups(nodes:FormNode[]): import('../models/dynamic-form-schema.model').GroupNode[] { return nodes.flatMap(n=>n.kind==='group'?[n]:n.kind==='layout'?detailGroups(n.children??[]):[]); }
 export function formFields(nodes: FormNode[]): FormField[] {
   return nodes.flatMap(n => n.kind === 'field' ? [n] : n.kind === 'layout' ? formFields(n.children ?? []) : []);
 }
 export function compatible(field: FormField, model: ModelField): boolean {
   const types: Record<ModelField['type'], FieldType[]> = {
-    uuid: ['text'], text: ['text','textarea','email','phone','url','select','radio'],
+    uuid: ['text','select'], text: ['text','textarea','email','phone','url','select','radio'],
     integer: ['number','slider','rating'], decimal: ['number','currency','percentage','calculated'],
     boolean: ['checkbox','toggle'], date: ['date'], datetime: ['datetime']
   };
   return types[model.type].includes(field.type);
 }
 export function modelFields(version: ModelVersion): ModelField[] {
-  return version.schema.fields.filter(f => !f.system && !f.deprecated);
+  return version.schema.fields.filter(f => !f.system && !f.deprecated && !(f.primaryKey && f.type === 'uuid'));
 }
 export function publishedVersion(model: DataModel | undefined, version?: number): ModelVersion | undefined {
   return model && !model.archived ? (version === undefined ? model.versions.at(-1) : model.versions.find(v => v.version === version)) : undefined;
@@ -82,7 +85,23 @@ export class EngineBindingService {
     }
     // Repeating groups require multi-entity transactions, not flat record mappings.
     const nested = (nodes:FormNode[]):boolean => nodes.some(n=>n.kind==='group'||(n.kind==='layout'&&nested(n.children??[])));
-    if (nested(schema.nodes)) errors.push('Bound forms currently support flat fields and layouts only; repeating groups require a future relationship/record adapter.');
+    for (const g of detailGroups(schema.nodes)) {
+      const d=binding.details?.[g.id];
+      const v=publishedVersion(models.find(m=>m.id===d?.modelId),d?.modelVersion);
+      const rel=v?.schema.relationships.find(r=>r.id===d?.relationshipId && r.targetModelId===binding.modelId && r.type==='many-to-one');
+      if (!d || !v || !rel) {errors.push(`${g.label}: select a child model relationship.`);continue;}
+      if(mode!=='create') {errors.push('Master-detail forms currently support create only.');continue;}
+      const childNodes=schema.groupTemplates[g.templateId]?.nodes??[];
+      if(nested(childNodes)) errors.push('Nested detail groups are not supported.');
+      const seenChild=new Set<string>();
+      for(const node of formFields(childNodes)) {
+        const id=d.fields[node.id]; if(id===null) continue;
+        const target=modelFields(v).find(f=>f.id===id&&f.id!==rel.fieldId);
+        if(!target||!compatible(node,target)||seenChild.has(target.id)) errors.push(`${g.label}: invalid mapping for ${node.label}.`);
+        else seenChild.add(target.id);
+      }
+      for(const field of modelFields(v)) if(field.required&&field.id!==rel.fieldId&&!seenChild.has(field.id)) errors.push(`${g.label}: ${field.label} is required.`);
+    }
     if (mode==='create') for (const f of fields) if(f.required&&!seen.has(f.id)) errors.push(`Required model field ${f.label || f.key} is not mapped.`);
     return errors;
   }
@@ -102,6 +121,18 @@ export class EngineBindingService {
     for(const field of formFields(schema.nodes)) {
       const target=modelFields(version).find(f=>f.id===binding.fields[field.id]);
       if(target && Object.hasOwn(data,field.key)) result[target.key]=data[field.key];
+    }
+    if(binding.details && Object.keys(binding.details).length) {
+      const details:JsonObject={};
+      for(const g of detailGroups(schema.nodes)) if(binding.details[g.id]) {
+        const rows=data[g.key];
+        if(Array.isArray(rows)) details[g.id]=rows.map(row=>{
+          const values:JsonObject={};
+          if(row && typeof row==='object' && !Array.isArray(row)) for(const node of formFields(schema.groupTemplates[g.templateId].nodes)) if(Object.hasOwn(row,node.key)) values[node.id]=row[node.key];
+          return values;
+        });
+      }
+      result['__details']=details;
     }
     return result;
   }
