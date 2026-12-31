@@ -1298,6 +1298,24 @@
       <!-- ================================================ -->
 
       @case ('group') {
+        @if (currentNode.definition.presentation === 'table') {
+          <section class="rounded-xl border bg-white p-3">
+            <h3 class="mb-3 font-semibold">{{currentNode.definition.label}}</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-sm">
+                @if (currentNode.instances[0]; as first) {
+                  <thead><tr><th class="border p-2">#</th>@for (child of getRootNodes(first); track child.definition.id) {<th class="border bg-slate-50 p-2 text-left">{{child.definition.label}}</th>}<th class="border p-2">Action</th></tr></thead>
+                }
+                <tbody>@for (instance of currentNode.instances; track instance.instanceId; let index = $index) {
+                  <tr><td class="border p-2">{{index+1}}</td>@for (child of getRootNodes(instance); track child.definition.id) {
+                    <td class="min-w-40 border p-2 align-top"><ng-container *ngTemplateOutlet="renderNode; context: {scope:instance,node:child}"></ng-container></td>
+                  }<td class="border p-2"><button type="button" class="text-red-600" [disabled]="!canRemoveGroup(currentNode)" (click)="removeGroup(currentScope,currentNode,instance.instanceId)">Remove</button></td></tr>
+                }</tbody>
+              </table>
+            </div>
+            <button type="button" class="mt-3 rounded border border-blue-300 px-3 py-2 text-blue-700" [disabled]="!canAddGroup(currentNode)" (click)="addGroup(currentScope,currentNode)">+ Add row</button>
+          </section>
+        } @else {
 
         <section
           class="flex min-w-0 flex-col gap-4 rounded-xl
@@ -1612,7 +1630,7 @@
           }
 
         </section>
-
+        }
       }
 
     }

@@ -515,37 +515,6 @@
 
     </div>
 
-    <!-- Server-persisted model binding panel. -->
-    @if (mode() === 'design' && (canUseModels() || binding())) {
-      <div class="border-t border-slate-200 bg-blue-50 px-4 py-2 flex flex-wrap items-center gap-3 text-xs">
-        <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white disabled:opacity-50" [disabled]="!localReady() || editingLocked() || savingDraft()" (click)="bindingOpen() ? bindingOpen.set(false) : openBindings()">{{ bindingOpen() ? 'Hide model bindings' : 'Data model / Import fields' }}</button>
-        <span class="text-slate-700">{{ boundVersion()?.schema?.name || 'Standalone form' }} @if (binding()) { · Version {{ binding()?.modelVersion }} · {{ bindingErrors().length }} binding issue(s) }</span>
-        <span class="text-slate-500">Bindings are saved with the form and its published versions.</span>
-      </div>
-    }
-    @if (bindingOpen() && mode() === 'design') {
-      <section class="max-h-[35vh] overflow-auto border-t border-slate-200 bg-white p-4 space-y-3 text-xs">
-        <div class="flex flex-wrap items-end gap-2">
-          <label class="min-w-60 flex-1">Published model<select #modelSelect class="mt-1 block w-full rounded-lg border border-slate-300 p-2" [value]="chosenModel()" (change)="chosenModel.set(modelSelect.value)"><option value="">Select model</option>@for (m of models(); track m.id) {<option [value]="m.id">{{m.name}} · V{{m.versions.at(-1)?.version}}</option>}</select></label>
-          <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-white disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(true)">Generate from model</button>
-          <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(false)">Connect existing form / refresh version</button>
-          @if (binding()) {<button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-red-600" [disabled]="editingLocked() || savingDraft()" (click)="unlinkModel()">Disconnect</button>}
-        </div>
-        @if (bindingLoading()) {<p>Loading published models…</p>}
-        @if (bindingError()) {<p class="text-red-600">{{bindingError()}}</p>}
-        @if (binding()) {
-          <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-            @for (f of rootFormFields(); track f.id) {
-              <label class="rounded-lg border border-slate-200 p-2"><span class="font-semibold">{{f.label}} <span class="font-normal text-slate-500">({{f.type}})</span></span>
-                <select #mapping class="mt-1 block w-full rounded-md border border-slate-300 p-2" [disabled]="editingLocked() || savingDraft()" [value]="fieldMapping(f.id)" (change)="mapField(f.id,mapping.value)"><option value="">Unbound — resolve before publish</option><option value="__temporary__">Temporary / not stored</option>@for (mf of compatibleFields(f); track mf.id) {<option [value]="mf.id">{{mf.label || mf.key}} · {{mf.type}}</option>}</select>
-              </label>
-            }
-          </div>
-          @if (bindingErrors().length) {<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700"><strong>Resolve before preview or publish</strong>@for (e of bindingErrors(); track $index) {<p>{{e}}</p>}<p class="mt-1">For new persistent fields, update and publish the data model, then reconnect and map the field.</p></div>}
-          @else {<p class="font-semibold text-emerald-700">All field bindings are valid.</p>}
-        }
-      </section>
-    }
   </header>
 
 
@@ -719,67 +688,20 @@
 
     @if (mode() === 'design') {
 
-        <main
-          class="grid min-h-0 min-w-0 flex-1
-                 grid-cols-1 items-stretch gap-2 p-2
-
-                 lg:grid-cols-[205px_minmax(0,1fr)_275px]
-                 lg:grid-rows-[minmax(0,1fr)]
-                 lg:overflow-hidden
-
-                 xl:grid-cols-[230px_minmax(0,1fr)_300px]
-
-                 2xl:grid-cols-[250px_minmax(0,1fr)_320px]
-                 2xl:gap-3 2xl:p-3"
-        >
-
-          <!-- ========================================== -->
-          <!-- LEFT PANEL - FIELD PALETTE                 -->
-          <!-- ========================================== -->
-
-          <aside
-            aria-label="Field palette"
-            class="flex min-h-0 min-w-0 flex-col
-                   rounded-xl border border-slate-200
-                   bg-white shadow-sm
-                   lg:overflow-hidden"
-          >
-
-            <!-- INDEPENDENT PALETTE SCROLL AREA -->
-
-            <div
-              class="min-h-0 min-w-0 flex-1
-                     lg:overflow-x-hidden
-                     lg:overflow-y-auto
-                     lg:overscroll-contain"
-            >
-
-              <app-field-palette
-                class="block min-w-0"
-
-                [paletteId]="paletteId"
-
-                [connectedDropLists]="connectedDropLists"
-
-                [disabled]="importing()"
-
-                [showStructure]="true"
-
-                (itemSelected)="handlePaletteSelection($event)"
-              />
-
-            </div>
-
-          </aside>
-
-
-          <!-- ========================================== -->
-          <!-- CENTER PANEL - FORM CANVAS                 -->
-          <!-- ========================================== -->
-
-          <section
+<main class="flex min-h-0 min-w-0 flex-1 flex-wrap gap-2 p-2 lg:flex-nowrap lg:overflow-hidden"><div class="flex min-w-0 flex-1 flex-col gap-2"><div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="min-w-40"><div class="text-sm font-semibold text-slate-800">{{ selectedRow() ? 'Selected row layout' : 'Create row layout' }}</div><div class="text-xs text-slate-500">{{ selectedRow() ? 'Only this row will change' : 'Select a field to move it into a new row' }}</div></div>
+    <div class="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
+      @for (n of [1,2,3,4,5,6]; track n) {
+        <button type="button" class="rounded-md px-3 py-2 text-xs font-semibold hover:bg-white disabled:opacity-50" [class.bg-blue-100]="selectedRow()?.columns === n" [class.text-blue-700]="selectedRow()?.columns === n" [disabled]="editingLocked()" (click)="setRowColumns(n)">{{n}} col</button>
+      }
+    </div>
+    <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold" [disabled]="editingLocked()" (click)="addLayoutRow(2, false)">+ Empty row</button>
+    <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white" [disabled]="editingLocked()" (click)="addEditableGrid()">+ Editable grid</button>
+  </div>
+</div>          <section
             aria-label="Form design canvas"
-            class="flex min-h-0 min-w-0 flex-col
+            class="flex flex-1 min-h-0 min-w-0 flex-col
                    rounded-xl border border-slate-200
                    bg-slate-50
                    lg:overflow-hidden"
@@ -823,14 +745,62 @@
 
             </div>
 
-          </section>
+          </section></div>@if (activePanel()) {<div class="flex w-full min-w-0 flex-col overflow-auto rounded-xl border bg-white lg:w-1/4"><div class="flex items-center justify-between border-b p-3 text-sm font-semibold">{{activePanel() === 'binding' ? 'Data binding' : activePanel() === 'palette' ? 'Field palette' : 'Properties'}}<button type="button" aria-label="Close panel" (click)="activePanel.set(null)">✕</button></div>@switch(activePanel()) {@case ('binding') {      <section class="min-w-0 overflow-auto border-slate-200 bg-white p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-end gap-2">
+          <label class="min-w-0 flex-1">Published model<select #modelSelect class="mt-1 block w-full rounded-lg border border-slate-300 p-2" [value]="chosenModel()" (change)="chosenModel.set(modelSelect.value)"><option value="">Select model</option>@for (m of models(); track m.id) {<option [value]="m.id">{{m.name}} · V{{m.versions.at(-1)?.version}}</option>}</select></label>
+          <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-white disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(true)">Generate from model</button>
+          <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(false)">Connect existing form / refresh version</button>
+          @if (binding()) {<button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-red-600" [disabled]="editingLocked() || savingDraft()" (click)="unlinkModel()">Disconnect</button>}
+        </div>
+        @if (bindingLoading()) {<p>Loading published models…</p>}
+        @if (bindingError()) {<p class="text-red-600">{{bindingError()}}</p>}
+        @if (binding()) {
+          <div class="grid gap-2 grid-cols-1">
+            @for (f of rootFormFields(); track f.id) {
+              <label class="rounded-lg border border-slate-200 p-2"><span class="font-semibold">{{f.label}} <span class="font-normal text-slate-500">({{f.type}})</span></span>
+                <select #mapping class="mt-1 block w-full rounded-md border border-slate-300 p-2" [disabled]="editingLocked() || savingDraft()" [value]="fieldMapping(f.id)" (change)="mapField(f.id,mapping.value)"><option value="">Unbound — resolve before publish</option><option value="__temporary__">Temporary / not stored</option>@for (mf of compatibleFields(f); track mf.id) {<option [value]="mf.id">{{mf.label || mf.key}} · {{mf.type}}</option>}</select>
+              </label>
+            }
+          </div>
+          @for (g of detailGroups(); track g.id) {<div class="rounded border p-2"><strong>{{g.label}} — child table</strong><select #child class="mt-2 w-full rounded border p-2" [disabled]="editingLocked() || savingDraft()" [value]="binding()?.details?.[g.id]?.relationshipId ?? ''" (change)="connectDetail(g.id,child.value)"><option value="">Select relationship / generate columns</option>@for (c of childChoices(); track c.id) {<option [value]="c.id">{{c.model.name}}</option>}</select></div>}
+          @if (bindingErrors().length) {<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700"><strong>Resolve before publish</strong>@for (e of bindingErrors(); track $index) {<p>{{e}}</p>}<p class="mt-1">For new persistent fields, update and publish the data model, then reconnect and map the field.</p></div>}
+          @else {<p class="font-semibold text-emerald-700">All field bindings are valid.</p>}
+        }
+      </section>
+} @case ('palette') {          <aside
+            aria-label="Field palette"
+            class="flex min-h-0 min-w-0 flex-col
+                   rounded-xl border border-slate-200
+                   bg-white shadow-sm
+                   lg:overflow-hidden"
+          >
 
+            <!-- INDEPENDENT PALETTE SCROLL AREA -->
 
-          <!-- ========================================== -->
-          <!-- RIGHT PANEL - PROPERTIES                   -->
-          <!-- ========================================== -->
+            <div
+              class="min-h-0 min-w-0 flex-1
+                     lg:overflow-x-hidden
+                     lg:overflow-y-auto
+                     lg:overscroll-contain"
+            >
 
-          <aside
+              <app-field-palette
+                class="block min-w-0"
+
+                [paletteId]="paletteId"
+
+                [connectedDropLists]="connectedDropLists()"
+
+                [disabled]="importing()"
+
+                [showStructure]="true"
+
+                (itemSelected)="handlePaletteSelection($event)"
+              />
+
+            </div>
+
+          </aside>} @case ('properties') {          <aside
             aria-label="Form field properties"
             class="flex min-h-0 min-w-0 flex-col
                    rounded-xl border border-slate-200
@@ -863,9 +833,7 @@
 
             </div>
 
-          </aside>
-
-        </main>
+          </aside>}} </div>}<nav aria-label="Builder tools" class="flex gap-2 lg:flex-col"><button type="button" class="rounded-lg border p-2 hover:bg-blue-50" [class.bg-blue-100]="activePanel() === 'binding'" [attr.aria-pressed]="activePanel() === 'binding'" aria-label="Data binding" title="Data binding" (click)="togglePanel('binding')"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16v12H4z M4 10h16 M9 10v8"/></svg></button><button type="button" class="rounded-lg border p-2 hover:bg-blue-50" [class.bg-blue-100]="activePanel() === 'palette'" [attr.aria-pressed]="activePanel() === 'palette'" aria-label="Field palette" title="Field palette" (click)="togglePanel('palette')"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4v16 M4 12h16"/></svg></button><button type="button" class="rounded-lg border p-2 hover:bg-blue-50" [class.bg-blue-100]="activePanel() === 'properties'" [attr.aria-pressed]="activePanel() === 'properties'" aria-label="Properties" title="Properties" (click)="togglePanel('properties')"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M15 10v4 M10 16v4"/></svg></button></nav></main>
 
     }
 
