@@ -3,7 +3,7 @@ import { DataModelService } from '../../../../core/services/data-models.service'
 import { AuthService } from '../../../../core/services/auth.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { EngineAccessService } from '../../../../core/services/engine-access.service';
 import { FormRepositoryService, FormRecord, FormLifecycle, FormVersionRecord, FormVersionDetail } from '../../../../core/services/form-repository.service';
 
@@ -18,6 +18,7 @@ export class FormBuilderDashboard {
   private models = inject(DataModelService);
   readonly canOpenViewPreview = computed(()=>this.access.hasPermission('view_builder','view'));
   private repo = inject(FormRepositoryService);
+  private router = inject(Router);
   readonly forms = signal<FormRecord[]>([]);
   readonly permissions = signal<string[]>([]);
   readonly error = signal('');
@@ -45,6 +46,36 @@ export class FormBuilderDashboard {
       this.forms.set(await this.repo.list());
     } catch (error) { this.error.set(this.repo.errorMessage(error, 'Unable to load forms.')); }
     finally { this.busy.set(false); }
+  }
+  async duplicate(form: FormRecord) {
+    if (this.busy() || !this.permissions().includes('create') || !confirm('Create an independent draft copy of this form? The original and its published versions will not change.')) return;
+    this.busy.set(true); this.error.set('');
+    try {
+      const session = this.auth.session();
+      const fresh = await this.repo.get(form.id);
+      if (this.auth.session() !== session) throw new Error('Client changed. Reopen the dashboard.');
+      const schema = structuredClone(fresh.schema);
+      const binding = schema.modelBinding === undefined ? this.bindings.read(form.id) : schema.modelBinding;
+      if (binding && !this.access.hasPermission('data_model_designer','view')) throw new Error('Data Model view permission is required to copy a model-bound form.');
+      schema.modelBinding = binding ?? null;
+      const used = new Set(this.forms().map(f => f.schema.metadata.code.trim().toLowerCase()));
+      const base = (schema.metadata.code.trim() || 'form').slice(0, 230);
+      let suffix = 1, candidate = base + '_copy';
+      while (used.has(candidate.toLowerCase())) candidate = base + '_copy_' + (++suffix);
+      schema.metadata.code = candidate;
+      schema.metadata.name = schema.metadata.name.slice(0, 240) + ' (Copy)';
+      // POST creates a new draft only. No history, status or runtime submissions are copied.
+      const created = await this.repo.save('', schema);
+      if (this.auth.session() !== session) throw new Error('Client changed. Reopen the dashboard.');
+      if (this.permissions().includes('edit')) {
+        await this.router.navigate(['/partner/engines/form-builder/edit', created.id]);
+      } else {
+        this.search.set(candidate); this.status.set('all');
+        await this.load();
+      }
+    } catch (error) {
+      this.error.set(error instanceof Error && !('status' in error) ? error.message : this.repo.errorMessage(error, 'Unable to duplicate form.'));
+    } finally { this.busy.set(false); }
   }
   async open(form: FormRecord, action: FormAction) {
     if (this.busy()) return;

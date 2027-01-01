@@ -43,6 +43,11 @@ class BuilderFormDetailView(FormAPIView):
         member = form_membership(request, 'edit', lock=True)
         form = owned_form(member, form_id, lock=True)
         editable(form)
+        # New builders send the exact updatedAt returned by the GET/save.
+        # This check is inside the existing row lock, so two editors cannot
+        # both overwrite the same draft revision. Legacy clients may omit it.
+        if isinstance(request.data, dict) and 'expectedUpdatedAt' in request.data and request.data.get('expectedUpdatedAt') != form.updated_at.isoformat():
+            return Response({'detail': 'This form was changed by another session. Export your unsaved JSON if needed, then reopen the form and reapply your changes.'}, status=409)
         form.schema = form_schema(request.data)
         if form.schema.get("modelBinding") is not None:
             engine_context(request, "data_model_designer", "view")
