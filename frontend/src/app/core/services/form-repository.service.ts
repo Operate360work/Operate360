@@ -26,8 +26,9 @@ export class FormRepositoryService {
   private api = inject(ApiService);
   list() { return this.api.get<FormRecord[]>('/partner/forms/'); }
   get(id: string) { return this.api.get<FormRecord>(`/partner/forms/${id}/`); }
-  save(id: string, schema: FormSchema) {
-    return id ? this.api.patch<FormRecord>(`/partner/forms/${id}/`, {schema}) : this.api.post<FormRecord>('/partner/forms/', {schema});
+  save(id: string, schema: FormSchema, expectedUpdatedAt?: string) {
+    const body = expectedUpdatedAt === undefined ? {schema} : {schema, expectedUpdatedAt};
+    return id ? this.api.patch<FormRecord>(`/partner/forms/${id}/`, body) : this.api.post<FormRecord>('/partner/forms/', {schema});
   }
   remove(id: string) { return this.api.delete(`/partner/forms/${id}/`); }
   publish(id: string) { return this.api.post<FormRecord>(`/partner/forms/${id}/publish/`, {}); }

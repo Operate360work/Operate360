@@ -221,6 +221,7 @@ export const routes: Routes = [
             path: 'form-builder/create',
 
             canActivate: [engineAccessGuard],
+            canDeactivate: [(component: {canLeave(): boolean}) => component.canLeave()],
 
             data: {
               permission: 'create'
@@ -241,6 +242,7 @@ export const routes: Routes = [
             path: 'form-builder/edit/:id',
 
             canActivate: [engineAccessGuard],
+            canDeactivate: [(component: {canLeave(): boolean}) => component.canLeave()],
 
             data: {
               permission: 'edit'

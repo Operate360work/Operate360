@@ -2,6 +2,7 @@
 from uuid import UUID
 from rest_framework.exceptions import ValidationError
 from apps.data_model_engine.models import DataModel, DataModelVersion
+from apps.data_model_engine.services.field_policy import auto_uuid
 
 COMPATIBLE = {
     'uuid': {'text','select'}, 'text': {'text','textarea','email','phone','url','select','radio'},
@@ -31,7 +32,7 @@ def model_version(organization_id, model_id, version):
 
 
 def fields_for(snapshot):
-    return {f['id']: f for f in snapshot.schema['fields'] if not f['system'] and not f['deprecated'] and not (f['primaryKey'] and f['type'] == 'uuid')}
+    return {f['id']: f for f in snapshot.schema['fields'] if not f['system'] and not f['deprecated'] and not (f['primaryKey'] and auto_uuid(f, snapshot.schema))}
 
 
 def form_fields(nodes):
@@ -70,8 +71,10 @@ def validate_binding(schema, organization_id, *, publishing=False, mode='create'
         if target in seen or node['type'] not in COMPATIBLE[fields[target]['type']]:
             fail('Duplicate or incompatible model field binding.')
         seen.add(target)
-    if mode == 'create' and any(f['required'] and f['id'] not in seen for f in fields.values()):
-        fail('Required model fields must be mapped.')
+    if mode == 'create':
+        missing = [f['label'] for f in fields.values() if f['required'] and f['id'] not in seen and not auto_uuid(f, snapshot.schema)]
+        if missing:
+            fail('Required model fields must be mapped or made optional: ' + ', '.join(missing))
     return model, snapshot, binding
 
 
@@ -104,6 +107,7 @@ def validate_details(schema, organization_id, model, snapshot, binding, mode):
             if target is None: continue
             if not isinstance(target,str) or target not in fields or target==fk['id'] or target in seen or node['type'] not in COMPATIBLE[fields[target]['type']]: fail('Invalid child field mapping.')
             seen.add(target); mapping[node['id']]=fields[target]['key']
-        if any(f['required'] and f['id'] not in seen and f['id']!=fk['id'] for f in fields.values()): fail('Required child fields must be mapped.')
+        missing = [f['label'] for f in fields.values() if f['required'] and f['id'] not in seen and f['id'] != fk['id'] and not auto_uuid(f, version.schema)]
+        if missing: fail('Required child fields must be mapped or made optional: ' + ', '.join(missing))
         result[gid]=(child,version,parent,fk,mapping,nodes[gid])
     return result

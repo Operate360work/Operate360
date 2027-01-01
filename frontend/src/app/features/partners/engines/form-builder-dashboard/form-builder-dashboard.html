@@ -996,6 +996,15 @@
                     }
 
 
+                    @if (permissions().includes('create')) {
+                      <button type="button" title="Copy this form as a new draft"
+                        class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                        [disabled]="busy()" (click)="duplicate(f)">
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+                        Duplicate
+                      </button>
+                    }
+
                     <!-- LIFECYCLE ACTIONS -->
 
                     @if (permissions().includes('publish')) {

@@ -1,5 +1,7 @@
-import { EngineBindingService, FormBinding, formFields, modelFields, publishedVersion, compatible } from '../../../../core/services/engine-binding.service';
-import { DataModelService } from '../../../../core/services/data-models.service';
+import { buildOutline, isFormBinding, parseQuickFields, preferredFieldKey, QUICK_FIELD_TYPES, QUICK_PRESETS, type OutlineEntry } from './builder-authoring';
+import { FIELD_REGISTRY } from '../../../../core/registry/dynamic-form-field-registry';
+import { EngineBindingService, FormBinding, formFields, modelFields, publishedVersion, compatible, detailGroups, autoUuid } from '../../../../core/services/engine-binding.service';
+import { DataModelService, ModelField, ModelVersion } from '../../../../core/services/data-models.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EngineAccessService } from '../../../../core/services/engine-access.service';
@@ -7,6 +9,7 @@ import { FormRepositoryService } from '../../../../core/services/form-repository
 
 import {
   Component,
+  HostListener,
   computed,
   inject,
   signal
@@ -55,6 +58,8 @@ import {
 
 import type {
   FormSchema,
+  FieldType,
+  FormField,
   FormNode,
   JsonObject
 } from '../../../../core/models/dynamic-form-schema.model';
@@ -65,6 +70,7 @@ import type {
    ========================================================== */
 
 type BuilderMode = 'design' | 'preview';
+type BuilderPanel = 'binding' | 'palette' | 'properties' | 'quick' | 'outline';
 
 interface BuilderMessage {
   type: 'success' | 'error' | 'info';
@@ -116,8 +122,12 @@ export class FormBuilder {
   private readonly bindingService = inject(EngineBindingService);
   private readonly dataModels = inject(DataModelService);
   readonly binding = signal<FormBinding | null>(null);
-  readonly activePanel = signal<'binding' | 'palette' | 'properties' | null>(null);
-  togglePanel(panel: 'binding' | 'palette' | 'properties'): void {
+  readonly activePanel = signal<BuilderPanel | null>('palette');
+  readonly panelTitle = computed(() => ({
+    binding: 'Data binding', palette: 'Field palette', properties: 'Properties',
+    quick: 'Quick add fields', outline: 'Form outline'
+  }[this.activePanel() ?? 'palette']));
+  togglePanel(panel: BuilderPanel): void {
     if (this.activePanel() === panel) { this.activePanel.set(null); return; }
     if (panel === 'binding') { void this.openBindings(); return; }
     this.activePanel.set(panel);
@@ -125,6 +135,63 @@ export class FormBuilder {
   readonly bindingLoading = signal(false);
   readonly bindingError = signal('');
   readonly chosenModel = signal('');
+  readonly generationSelection = signal<Record<string,string[]>>({});
+  readonly chosenChildren = signal<Record<string,string>>({});
+  readonly generationVersion = computed(() => publishedVersion(this.models().find(m => m.id === this.chosenModel())));
+  generationFields(version: ModelVersion, fk?: string): ModelField[] {
+    return modelFields(version).filter(f => f.id !== fk);
+  }
+  selectedGenerationIds(key: string, version: ModelVersion, fk?: string): string[] {
+    return this.generationSelection()[key+':'+version.version] ?? this.generationFields(version, fk).filter(f => !autoUuid(f, version)).map(f => f.id);
+  }
+  setGenerationField(key: string, version: ModelVersion, id: string, checked: boolean, fk?: string): void {
+    if (this.editingLocked()) return;
+    const ids = new Set(this.selectedGenerationIds(key, version, fk));
+    if (checked) ids.add(id); else ids.delete(id);
+    this.generationSelection.update(all => ({...all, [key+':'+version.version]: [...ids]}));
+  }
+  setAllGenerationFields(key: string, version: ModelVersion, select: boolean, fk?: string): void {
+    if (this.editingLocked()) return;
+    const ids = select ? this.generationFields(version, fk).map(f => f.id) : [];
+    this.generationSelection.update(all => ({...all, [key+':'+version.version]: ids}));
+  }
+  generationHint(f: ModelField, version: ModelVersion): string {
+    return autoUuid(f, version) ? 'Auto UUID if omitted' : f.required ? 'Required — map or make optional in model' : 'Optional — blank if omitted';
+  }
+  childSelection(gid: string): string {
+    return this.chosenChildren()[gid] ?? this.binding()?.details?.[gid]?.relationshipId ?? '';
+  }
+  chooseChild(gid: string, rid: string): void {
+    this.chosenChildren.update(all => ({...all, [gid]: rid}));
+  }
+  selectedChild(gid: string) { return this.childChoices().find(c => c.id === this.childSelection(gid)); }
+  childVersion(gid: string) {
+    const d = this.binding()?.details?.[gid];
+    return d ? publishedVersion(this.models().find(m=>m.id===d.modelId),d.modelVersion) : undefined;
+  }
+  childFormFields(gid: string) {
+    const group = this.detailGroups().find(g => g.id === gid);
+    return group ? formFields(this.schema().groupTemplates[group.templateId]?.nodes ?? []) : [];
+  }
+  compatibleChildFields(gid: string, field: import('../../../../core/models/dynamic-form-schema.model').FormField) {
+    const v=this.childVersion(gid), d=this.binding()?.details?.[gid];
+    const fk=v?.schema.relationships.find(r=>r.id===d?.relationshipId)?.fieldId;
+    return v ? this.generationFields(v,fk).filter(f=>compatible(field,f)) : [];
+  }
+  childFieldMapping(gid: string, id: string): string {
+    const fields=this.binding()?.details?.[gid]?.fields;
+    return fields && Object.hasOwn(fields,id) ? fields[id] ?? '__temporary__' : '';
+  }
+  mapChildField(gid: string,id: string,value: string): void {
+    if(this.editingLocked()||this.savingDraft()||!this.binding()?.details?.[gid]) return;
+    this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY)); this.redoHistory.set([]);
+    this.binding.update(b=>{
+      const d=b?.details?.[gid]; if(!b||!d)return b;
+      const fields={...d.fields}; if(!value)delete fields[id]; else fields[id]=value==='__temporary__'?null:value;
+      return {...b,details:{...b.details,[gid]:{...d,fields}}};
+    });
+  }
+
   readonly models = computed(() => this.dataModels.models().filter(m => !m.archived && m.versions.length));
   readonly boundVersion = computed(() => publishedVersion(this.models().find(m => m.id === this.binding()?.modelId), this.binding()?.modelVersion));
   readonly availableModelFields = computed(() => { const v=this.boundVersion(); return v ? modelFields(v) : []; });
@@ -149,15 +216,34 @@ export class FormBuilder {
         base.metadata.name=version.schema.name+' Form';
         base.metadata.code=version.schema.key+'_form';
       }
-      const next=this.bindingService.generate(base,version,model.id);
+      const next=this.bindingService.generate(base,version,model.id,new Set(this.selectedGenerationIds(model.id,version)));
       try { this.assertDesignStructure(next.schema); } catch(error) { this.handleError(error); return; }
-      this.commitSchema(next.schema,null); this.binding.set(next.binding);
+      this.commitSchema(next.schema,null,next.binding);
       this.canvasPath.set([ROOT_CANVAS]);
     } else {
+      const previous = this.binding();
+      const sameModel = previous?.modelId === model.id;
+      if (previous && !sameModel && !confirm('Switch models? Existing root and child mappings will be replaced.')) return;
       const fields: Record<string,string|null>={};
-      for(const field of this.rootFormFields()) { const match=modelFields(version).find(f=>f.key===field.key&&compatible(field,f)); if(match) fields[field.id]=match.id; }
-      this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY)); this.redoHistory.set([]);
-      this.binding.set({modelId:model.id,modelVersion:version.version,fields});
+      const targets = modelFields(version);
+      const occupied = new Set<string>();
+      // Preserve manually mapped fields and explicitly temporary fields first.
+      for (const field of this.rootFormFields()) {
+        if (!sameModel || !previous || !Object.hasOwn(previous.fields, field.id)) continue;
+        const oldId = previous.fields[field.id];
+        if (oldId === null) { fields[field.id] = null; continue; }
+        if (targets.some(f => f.id === oldId && compatible(field, f)) && !occupied.has(oldId)) {
+          fields[field.id] = oldId; occupied.add(oldId);
+        }
+      }
+      for (const field of this.rootFormFields()) {
+        if (Object.hasOwn(fields, field.id)) continue;
+        const match = targets.find(f => f.key === field.key && compatible(field,f) && !occupied.has(f.id));
+        if (match) { fields[field.id] = match.id; occupied.add(match.id); }
+      }
+      const next: FormBinding = {modelId:model.id,modelVersion:version.version,fields};
+      if (sameModel && previous?.details) next.details = structuredClone(previous.details);
+      this.commitSchema(this.schema(), undefined, next);
     }
   }
   fieldMapping(id:string):string { const b=this.binding(); return b&&Object.hasOwn(b.fields,id) ? b.fields[id] ?? '__temporary__' : ''; }
@@ -167,7 +253,64 @@ export class FormBuilder {
     this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY)); this.redoHistory.set([]);
     this.binding.update(b=>{if(!b)return b; const fields={...b.fields}; if(!value) delete fields[id]; else fields[id]=value==='__temporary__'?null:value; return {...b,fields};});
   }
-  unlinkModel() { if(!this.binding()||!confirm('Disconnect the model? This form will become a standalone form.')) return; this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY));this.redoHistory.set([]);this.binding.set(null); }
+  unlinkModel() { if(this.editingLocked()||!this.binding()||!confirm('Disconnect the model? This form will become a standalone form.')) return; this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY));this.redoHistory.set([]);this.binding.set(null); }
+
+  // Resolve the actual mapped model field, including fields inside detail layouts.
+  readonly selectedMappingId = computed(() => {
+    const node = this.selectedNode(), binding = this.binding();
+    if (node?.kind !== 'field' || !binding) return undefined;
+    const template = [...this.canvasPath()].reverse().find(p => p.kind === 'template');
+    if (template?.kind === 'template') {
+      const group = this.detailGroups().find(g => g.templateId === template.templateId);
+      return group ? binding.details?.[group.id]?.fields[node.id] : undefined;
+    }
+    return binding.fields[node.id];
+  });
+  readonly selectedModelField = computed(() => {
+    const id = this.selectedMappingId();
+    if (!id) return undefined;
+    const template = [...this.canvasPath()].reverse().find(p => p.kind === 'template');
+    if (template?.kind === 'template') {
+      const group = this.detailGroups().find(g => g.templateId === template.templateId);
+      const version = group ? this.childVersion(group.id) : undefined;
+      return version ? modelFields(version).find(f => f.id === id) : undefined;
+    }
+    return this.availableModelFields().find(f => f.id === id);
+  });
+
+  readonly selectedFieldType = computed<FieldType | null>(() => {
+    const node = this.selectedNode();
+    return node?.kind === 'field' ? node.type : null;
+  });
+
+  readonly allowedControlTypes = computed(() => {
+    const model = this.selectedModelField();
+    if (!this.selectedFieldType() || (this.selectedMappingId() && !model)) return [];
+    return (Object.keys(FIELD_REGISTRY) as FieldType[])
+      .filter(type => !model || compatible({type} as FormField, model))
+      .map(type => ({type, label: FIELD_REGISTRY[type].label}));
+  });
+
+  changeBoundControlType(value: string): void {
+    if (this.editingLocked() || this.savingDraft()) return;
+    const current = this.selectedNode(), model = this.selectedModelField();
+    const option = this.allowedControlTypes().find(o => o.type === value);
+    if (current?.kind !== 'field' || !option || current.type === option.type) return;
+    if (!confirm('Change control type? Control-specific settings, default value and validation will be reset. The field key, ID and any model mapping will be retained. Review dependent rules after changing type.')) return;
+    this.mutateSchema(draft => {
+      const nodes = this.getContainerNodes(draft);
+      const index = this.getNodeIndex(nodes, current.id);
+      const fresh = this.formEngine.createField(option.type, current.label);
+      const replacement = {
+        ...fresh, id: current.id, key: current.key, layout: current.layout,
+        description: current.description, hidden: current.hidden,
+        disabled: current.disabled, readOnly: option.type === 'calculated' || (current.type !== 'calculated' && !!current.readOnly),
+        validation: { required: model?.type !== 'boolean' && (!!model?.required || !!current.validation?.required) }
+      } as FormField;
+      nodes[index] = replacement;
+      return current.id;
+    });
+  }
 
   readonly selectedRow = computed(() => {
     const node = this.selectedNode();
@@ -220,64 +363,241 @@ export class FormBuilder {
   }
   addEditableGrid() {
     if (this.editingLocked()) return;
-    const draft = this.formEngine.cloneSchema(this.schema());
-    const template = this.formEngine.createGroupTemplate('Order items');
-    draft.groupTemplates[template.id] = template;
-    const group = this.formEngine.createGroupNode(template.id, 'Items', {kind:'manual',minInstances:0,maxInstances:100,initialInstances:1,allowAdd:true,allowRemove:true});
-    group.layout = {columnSpan:12};
-    group.presentation = 'table';
-    draft.nodes.push(group);
-    this.commitSchema(draft,null);
-    this.canvasPath.set([ROOT_CANVAS]);
-    this.selectedNodeId.set(group.id);
+    // Grids are inserted in the active layout. A bound child template cannot
+    // contain another repeating group (the current backend supports one level).
+    if (this.binding() && this.getScopeFromPath(this.canvasPath()).kind === 'template') {
+      this.message.set({type:'error', text:'Nested grids are not supported in model-bound forms.'}); return;
+    }
+    let templateId = '';
+    const success = this.mutateSchema(draft => {
+      const template = this.formEngine.createGroupTemplate('Grid columns');
+      templateId = template.id;
+      draft.groupTemplates[template.id] = template;
+      const group = this.formEngine.createGroupNode(template.id, 'Items', {kind:'manual',minInstances:0,maxInstances:100,initialInstances:1,allowAdd:true,allowRemove:true});
+      group.key = this.createUniqueKey('items', this.collectScopeKeys(draft));
+      group.layout = {columnSpan:12};
+      group.presentation = 'table';
+      this.getContainerNodes(draft).push(group);
+      return group.id;
+    });
+    if (success) {
+      this.handleCanvasNavigation([...this.canvasPath(), {kind:'template', templateId}]);
+      this.activePanel.set('palette');
+    }
   }
-  readonly detailGroups = computed(()=>this.schema().nodes.flatMap(n=>n.kind==='group'?[n]:[]));
+  readonly detailGroups = computed(()=>detailGroups(this.schema().nodes));
   childChoices() { return this.models().flatMap(m=>{const v=publishedVersion(m);return (v?.schema.relationships??[]).filter(r=>r.targetModelId===this.binding()?.modelId&&r.type==='many-to-one').map(r=>({id:r.id,model:m,version:v!,relationship:r}));}); }
-  connectDetail(groupId:string, relationshipId:string) {
+  connectDetail(groupId:string, relationshipId:string, generate = true) {
     if(this.editingLocked()||this.savingDraft()) return;
     const choice=this.childChoices().find(c=>c.id===relationshipId); const group=this.detailGroups().find(g=>g.id===groupId);
     if(!choice||!group||!this.binding()) return;
     const draft=this.formEngine.cloneSchema(this.schema()); const template=draft.groupTemplates[group.templateId];
-    if(template.nodes.length && !confirm('Replace grid columns with child model fields?')) return;
-    const generated=this.bindingService.generate({...draft,nodes:[]},choice.version,choice.model.id);
     const fk=choice.relationship.fieldId;
-    template.rules=[];
-    template.nodes=generated.schema.nodes.filter(n=>generated.binding.fields[n.id]!==fk);
-    const fields=Object.fromEntries(Object.entries(generated.binding.fields).filter(([_,id])=>id!==fk));
-    this.commitSchema(draft,null);
+    let fields: Record<string,string|null> = {};
+    if (generate) {
+      if(template.nodes.length && !confirm('Replace grid columns with selected child model fields?')) return;
+      const selected=new Set(this.selectedGenerationIds(groupId+':'+relationshipId,choice.version,fk));
+      selected.delete(fk);
+      const generated=this.bindingService.generate({...draft,nodes:[]},choice.version,choice.model.id,selected);
+      template.rules=[];
+      template.nodes=generated.schema.nodes;
+      fields=generated.binding.fields;
+      this.commitSchema(draft,null);
+    } else {
+      for(const field of formFields(template.nodes)) {
+        const match=this.generationFields(choice.version,fk).find(f=>f.key===field.key&&compatible(field,f));
+        if(match) fields[field.id]=match.id;
+      }
+      this.undoHistory.update(h=>[...h,this.createSnapshot()].slice(-this.MAX_HISTORY)); this.redoHistory.set([]);
+    }
     this.binding.update(b=>b?{...b,details:{...b.details,[groupId]:{modelId:choice.model.id,modelVersion:choice.version.version,relationshipId,fields}}}:b);
   }
-  readonly localReady=signal(false);
-  readonly savingDraft=signal(false);
-  async ngOnInit(){
-    try {
-      this.localId=this.localRoute.snapshot.paramMap.get('id') || '';
-      if(this.localId){const record=await this.localRepo.get(this.localId); if(record.isArchived){this.message.set({type:'error',text:'Restore this archived form before editing.'}); return;} this.assertDesignStructure(record.schema); this.schema.set(record.schema); this.binding.set(record.schema.modelBinding === undefined ? this.bindingService.read(this.localId) : record.schema.modelBinding);}
-      this.localReady.set(true);
-      if(this.binding() || this.localRoute.snapshot.queryParamMap.has('modelId')) await this.openBindings();
-    } catch {this.message.set({type:'error',text:'Unable to open form.'});}
+  readonly localReady = signal(false);
+  readonly savingDraft = signal(false);
+  readonly validatingDraft = signal(false);
+  readonly savedAt = signal<string | null>(null);
+  private readonly loadedContext = signal('');
+  private readonly savedFingerprint = signal('');
+  private readonly clientContext = computed(() => {
+    const session = this.bindingAuth.session();
+    return session?.authenticated && session.scope === 'partner' && session.organization?.id
+      ? JSON.stringify([session.user?.id, session.partnerId, session.organization.id]) : '';
+  });
+  readonly contextCurrent = computed(() => !!this.loadedContext() && this.loadedContext() === this.clientContext());
+  readonly hasWritePermission = computed(() => this.localAccess.hasPermission('form_builder', this.savedAt() ? 'edit' : 'create'));
+  readonly canSaveDraft = computed(() => this.localReady() && this.contextCurrent() && this.hasWritePermission()
+    && !this.savingDraft() && !this.importing() && !this.validatingDraft());
+
+  private fingerprint(): string {
+    return JSON.stringify({...this.schema(), modelBinding: this.binding()});
   }
-  async saveLocalDraft(){
-    if(!this.localReady() || this.savingDraft()) return;
+  readonly dirty = computed(() => this.localReady() && this.fingerprint() !== this.savedFingerprint());
+
+  async ngOnInit() {
+    const context = this.clientContext();
+    this.loadedContext.set(context);
+    try {
+      if (!context) throw new Error('Select an active client.');
+      this.localId = this.localRoute.snapshot.paramMap.get('id') || '';
+      if (this.localId) {
+        const record = await this.localRepo.get(this.localId);
+        if (!this.contextCurrent()) throw new Error('Client changed. Reopen the form.');
+        if (record.isArchived) throw new Error('Restore this archived form before editing.');
+        this.assertDesignStructure(record.schema);
+        const binding = record.schema.modelBinding === undefined ? this.bindingService.read(this.localId) : record.schema.modelBinding;
+        if (binding !== null && !isFormBinding(binding)) throw new Error('Invalid model binding. Reconnect the form.');
+        this.schema.set(record.schema);
+        this.binding.set(binding);
+        this.savedAt.set(record.updatedAt);
+        // Legacy local mappings are deliberately dirty until saved to the server.
+        this.savedFingerprint.set(JSON.stringify({...record.schema, modelBinding: record.schema.modelBinding ?? null}));
+      } else {
+        this.savedFingerprint.set(this.fingerprint());
+      }
+      this.localReady.set(true);
+      if (this.binding() || this.localRoute.snapshot.queryParamMap.has('modelId')) await this.openBindings();
+    } catch (error) {
+      this.message.set({type:'error',text:error instanceof Error && !('status' in error) ? error.message : this.localRepo.errorMessage(error,'Unable to open form.')});
+    }
+  }
+
+  // Use the live binding signal, never the stale schema.modelBinding property.
+  // Drop references to removed nodes without dropping incomplete draft mappings.
+  private draftForServer(): FormSchema {
+    const schema = this.formEngine.cloneSchema(this.schema());
+    const binding = structuredClone(this.binding());
+    this.assertDesignStructure(schema);
+    if (binding) {
+      const rootIds = new Set(formFields(schema.nodes).map(f => f.id));
+      binding.fields = Object.fromEntries(Object.entries(binding.fields).filter(([id]) => rootIds.has(id)));
+      if (binding.details) {
+        const groups = new Map(detailGroups(schema.nodes).map(g => [g.id, g]));
+        binding.details = Object.fromEntries(Object.entries(binding.details)
+          .filter(([id]) => groups.has(id)).map(([id,d]) => {
+            const group = groups.get(id)!;
+            const ids = new Set(formFields(schema.groupTemplates[group.templateId].nodes).map(f=>f.id));
+            return [id,{...d,fields:Object.fromEntries(Object.entries(d.fields).filter(([nodeId])=>ids.has(nodeId)))}];
+          }));
+      }
+    }
+    schema.modelBinding = binding;
+    return schema;
+  }
+
+  async saveLocalDraft() {
+    if (!this.canSaveDraft()) return;
+    const creating = !this.localId;
+    let created = false;
     this.savingDraft.set(true);
     try {
-      const session=this.bindingAuth.session();
-      const schema=this.formEngine.cloneSchema(this.schema());
-      const binding=structuredClone(this.binding());
-      this.assertDesignStructure(schema);
-      if(binding?.details) { const ids=new Set(this.detailGroups().map(g=>g.id)); binding.details=Object.fromEntries(Object.entries(binding.details).filter(([id])=>ids.has(id))); }
-      schema.modelBinding=binding;
-      const record=await this.localRepo.save(this.localId,schema);
-      if(this.bindingAuth.session()!==session) throw new Error('Client changed while saving. Reopen the form.');
-      this.localId=record.id;
-      this.schema.update(current=>({...current,modelBinding:binding}));
-      this.message.set({type:'success',text:binding?'Form and model bindings saved to server.':'Form saved to server.'});
-    } catch (error) {this.message.set({type:'error',text:this.localRepo.errorMessage(error, 'Unable to save form. Check permissions and form metadata.')});}
-    finally {this.savingDraft.set(false);}
+      const schema = this.draftForServer();
+      const record = await this.localRepo.save(this.localId, schema, this.savedAt() ?? undefined);
+      if (!this.contextCurrent()) throw new Error('Client changed while saving. Reopen the form.');
+      this.localId = record.id;
+      this.schema.set(record.schema);
+      this.binding.set(record.schema.modelBinding ?? null);
+      this.savedAt.set(record.updatedAt);
+      this.savedFingerprint.set(this.fingerprint());
+      this.message.set({type:'success',text:'Draft saved to server.'});
+      created = creating;
+    } catch (error) {
+      this.message.set({type:'error',text:error instanceof Error && !('status' in error) ? error.message : this.localRepo.errorMessage(error,'Unable to save form. Check permissions and form metadata.')});
+    } finally {
+      this.savingDraft.set(false);
+    }
+    // The create URL must not survive a successful create; refresh would start a
+    // brand-new form and could create a duplicate record.
+    if (created && this.contextCurrent()) {
+      const route = this.localAccess.hasPermission('form_builder','edit')
+        ? ['/partner/engines/form-builder/edit', this.localId] : ['/partner/engines/form-builder'];
+      await this.localRouter.navigate(route, {replaceUrl:true});
+    }
+  }
+
+  async validateForPublish() {
+    if (!this.localReady() || !this.contextCurrent() || this.importing() || this.savingDraft() || this.validatingDraft()) return;
+    if (!this.validateDefinition(false, false)) return;
+    this.validatingDraft.set(true);
+    try {
+      await this.localRepo.validate(this.draftForServer());
+      if (!this.contextCurrent()) throw new Error('Client changed. Reopen the form.');
+      this.message.set({type:'success',text:'Form passed server publish validation. Save the draft before publishing.'});
+    } catch (error) {
+      this.message.set({type:'error',text:error instanceof Error && !('status' in error) ? error.message : this.localRepo.errorMessage(error,'Server validation failed.')});
+    } finally { this.validatingDraft.set(false); }
+  }
+
+  canLeave(): boolean {
+    if (this.savingDraft() || this.importing()) return false;
+    return !this.dirty() || confirm('Leave this form without saving your changes?');
+  }
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.dirty() || this.savingDraft() || this.importing()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+  @HostListener('document:keydown', ['$event'])
+  handleShortcut(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === 's') {
+      event.preventDefault(); void this.saveLocalDraft(); return;
+    }
+    if (event.target instanceof HTMLElement && (event.target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName))) return;
+    if (this.editingLocked()) return;
+    if (key === 'z' || key === 'y') {
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) this.redo(); else this.undo();
+    }
   }
   readonly canOpenRuleEngine = computed(() => this.localAccess.hasPermission('rule_engine','view'));
-  openCentralRules(){ if(this.canOpenRuleEngine() && confirm('Open Rule Engine? Save your form draft first; unsaved changes will be lost.')) void this.localRouter.navigate(['/partner/engines/rule-engine']); }
-  backToForms(){ if(confirm('Return to forms? Unsaved changes will be lost.')) void this.localRouter.navigate(['/partner/engines/form-builder']); }
+  openCentralRules() { if (this.canOpenRuleEngine()) void this.localRouter.navigate(['/partner/engines/rule-engine']); }
+  backToForms() { void this.localRouter.navigate(['/partner/engines/form-builder']); }
+
+  readonly quickText = signal('');
+  readonly quickPresets = QUICK_PRESETS;
+  readonly quickTypes = QUICK_FIELD_TYPES.join(', ');
+  readonly quickResult = computed(() => parseQuickFields(this.quickText()));
+  loadQuickPreset(fields: string): void {
+    if (this.editingLocked()) return;
+    if (this.quickText().trim() && !confirm('Replace the current Quick Add text with this preset?')) return;
+    this.quickText.set(fields);
+  }
+  addQuickFields(): void {
+    const result = this.quickResult();
+    if (this.editingLocked() || result.errors.length || !result.fields.length) return;
+    if (this.mutateSchema(draft => {
+      const nodes = this.getContainerNodes(draft);
+      const usedKeys = this.collectScopeKeys(draft);
+      for (const spec of result.fields) {
+        const field = this.formEngine.createField(spec.type, spec.label);
+        field.key = this.createUniqueKey(preferredFieldKey(spec.label), usedKeys);
+        field.validation = {...field.validation, required:spec.required};
+        if (field.type === 'select' || field.type === 'multiSelect' || field.type === 'radio') {
+          field.config.source = { kind:'static', options:spec.options.map(label=>({label,value:label})) };
+        }
+        nodes.push(field);
+      }
+      return nodes.at(-1)?.id;
+    })) {
+      this.quickText.set('');
+      this.message.set({type:'success',text:result.fields.length + ' fields added. ' + (this.binding() ? 'Map new fields in Data binding before publishing.' : 'Select a field to configure its properties.')});
+    }
+  }
+
+  readonly outlineSearch = signal('');
+  readonly outline = computed(() => buildOutline(this.schema()));
+  readonly filteredOutline = computed(() => {
+    const query = this.outlineSearch().trim().toLowerCase();
+    return this.outline().filter(e => (e.label + ' ' + e.key + ' ' + e.type + ' ' + e.location).toLowerCase().includes(query));
+  });
+  selectOutline(entry: OutlineEntry): void {
+    if (this.editingLocked()) return;
+    this.handleCanvasNavigation(entry.path);
+    this.handleNodeSelection(entry.id);
+  }
 
 
   /* ========================================================
@@ -380,7 +700,8 @@ readonly message = signal<BuilderMessage | null>(null);
      ======================================================== */
 
   readonly editingLocked = computed(() =>
-    this.importing()
+    !this.localReady() || !this.contextCurrent() || !this.hasWritePermission()
+    || this.savingDraft() || this.validatingDraft() || this.importing()
     || this.mode() !== 'design'
   );
 
@@ -765,12 +1086,13 @@ readonly message = signal<BuilderMessage | null>(null);
 
   private commitSchema(
     next: FormSchema,
-    selection?: string | null
+    selection?: string | null,
+    nextBinding: FormBinding | null = this.binding()
   ): void {
 
     if (
-      JSON.stringify(this.schema())
-      === JSON.stringify(next)
+      JSON.stringify(this.schema()) === JSON.stringify(next)
+      && JSON.stringify(this.binding()) === JSON.stringify(nextBinding)
     ) {
 
       if (selection !== undefined) {
@@ -793,6 +1115,7 @@ readonly message = signal<BuilderMessage | null>(null);
     this.redoHistory.set([]);
 
     this.schema.set(next);
+    this.binding.set(nextBinding);
 
     if (selection !== undefined) {
       this.selectedNodeId.set(selection);
@@ -1005,6 +1328,7 @@ readonly message = signal<BuilderMessage | null>(null);
       )
     ) {
       this.selectedNodeId.set(nodeId);
+      this.activePanel.set('properties');
     }
 
   }
@@ -2121,6 +2445,7 @@ readonly message = signal<BuilderMessage | null>(null);
 
     if (
       this.mode() === 'preview'
+      || !this.localReady() || !this.contextCurrent() || this.savingDraft() || this.validatingDraft()
       || this.importing()
     ) {
       return;
@@ -2214,6 +2539,7 @@ readonly message = signal<BuilderMessage | null>(null);
      ======================================================== */
 
   async exportSchema(): Promise<void> {
+    if (!this.localReady() || !this.contextCurrent() || this.savingDraft() || this.importing()) return;
     try { if (!(await this.localAccess.mine())['form_builder']?.includes('export')) { this.message.set({type:'error',text:'Export permission required.'}); return; } } catch { return; }
 
     if (
@@ -2225,7 +2551,7 @@ readonly message = signal<BuilderMessage | null>(null);
     try {
 
       const content = JSON.stringify(
-        this.schema(),
+        this.draftForServer(),
         null,
         2
       );
@@ -2358,10 +2684,11 @@ readonly message = signal<BuilderMessage | null>(null);
         throw new Error(errors.join('\n'));
       }
 
-      this.commitSchema(
-        this.formEngine.cloneSchema(imported),
-        null
-      );
+      const importedBinding = imported.modelBinding ?? null;
+      if (importedBinding !== null && !isFormBinding(importedBinding)) throw new Error('Invalid model binding in imported JSON.');
+      if (importedBinding && !this.canUseModels()) throw new Error('Data Model view permission is required to import a model-bound definition.');
+      if (!this.contextCurrent()) throw new Error('Client changed. Reopen the form.');
+      this.commitSchema(this.formEngine.cloneSchema(imported), null, importedBinding);
 
       this.canvasPath.set([
         ROOT_CANVAS
@@ -2373,7 +2700,7 @@ readonly message = signal<BuilderMessage | null>(null);
 
       this.message.set({
         type: 'success',
-        text: 'Form definition imported successfully.'
+        text: importedBinding ? 'Form imported with model mappings. Validate against the active client before publishing.' : 'Form imported as a standalone definition.'
       });
 
     } catch (error) {

@@ -178,8 +178,16 @@
 
 
       <!-- SAVE DRAFT -->
-
-      <button
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium" role="status" [class.text-amber-700]="dirty()" [class.text-slate-500]="!dirty()">
+          @if (savingDraft()) { Saving draft… }
+          @else if (!localReady()) { Loading / unavailable }
+          @else if (!contextCurrent()) { Client changed — reopen form }
+          @else if (dirty()) { Unsaved changes }
+          @else if (savedAt()) { Saved }
+          @else { New draft }
+        </span>
+        <button
         type="button"
         class="inline-flex shrink-0 items-center gap-2
                rounded-lg bg-blue-600 px-4 py-2
@@ -187,7 +195,8 @@
                shadow-sm transition hover:bg-blue-700
                disabled:cursor-not-allowed
                disabled:opacity-50"
-        [disabled]="!localReady() || savingDraft()"
+        [disabled]="!canSaveDraft()"
+        title="Save draft (Ctrl/Cmd + S)"
         (click)="saveLocalDraft()"
       >
 
@@ -237,6 +246,7 @@
         }
 
       </button>
+      </div>
 
     </div>
 
@@ -322,7 +332,7 @@
 
           <button
             type="button"
-            title="Undo last change"
+            title="Undo last change (Ctrl/Cmd + Z)"
             aria-label="Undo last change"
             class="flex h-8 w-8 shrink-0 items-center
                    justify-center rounded-md
@@ -356,7 +366,7 @@
 
           <button
             type="button"
-            title="Redo last change"
+            title="Redo last change (Ctrl/Cmd + Shift + Z)"
             aria-label="Redo last change"
             class="flex h-8 w-8 shrink-0 items-center
                    justify-center rounded-md
@@ -454,8 +464,8 @@
                  hover:text-emerald-700
                  disabled:cursor-not-allowed
                  disabled:opacity-50"
-          [disabled]="importing()"
-          (click)="validateDefinition()"
+          [disabled]="!localReady() || !contextCurrent() || importing() || savingDraft() || validatingDraft()"
+          (click)="validateForPublish()"
         >
 
           <svg
@@ -472,7 +482,7 @@
             <path d="m8 12 3 3 5-6" />
           </svg>
 
-          Validate
+          {{ validatingDraft() ? 'Validating…' : 'Validate' }}
 
         </button>
 
@@ -696,6 +706,8 @@
         <button type="button" class="rounded-md px-3 py-2 text-xs font-semibold hover:bg-white disabled:opacity-50" [class.bg-blue-100]="selectedRow()?.columns === n" [class.text-blue-700]="selectedRow()?.columns === n" [disabled]="editingLocked()" (click)="setRowColumns(n)">{{n}} col</button>
       }
     </div>
+    <button type="button" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 disabled:opacity-50" [disabled]="editingLocked()" (click)="togglePanel('quick')">+ Quick add fields</button>
+    <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:opacity-50" [disabled]="editingLocked()" (click)="togglePanel('outline')">Find fields</button>
     <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold" [disabled]="editingLocked()" (click)="addLayoutRow(2, false)">+ Empty row</button>
     <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white" [disabled]="editingLocked()" (click)="addEditableGrid()">+ Editable grid</button>
   </div>
@@ -730,7 +742,7 @@
 
                   [path]="canvasPath()"
 
-                  [disabled]="importing()"
+                  [disabled]="editingLocked()"
 
                   (nodeSelected)="handleNodeSelection($event)"
 
@@ -745,13 +757,99 @@
 
             </div>
 
-          </section></div>@if (activePanel()) {<div class="flex w-full min-w-0 flex-col overflow-auto rounded-xl border bg-white lg:w-1/4"><div class="flex items-center justify-between border-b p-3 text-sm font-semibold">{{activePanel() === 'binding' ? 'Data binding' : activePanel() === 'palette' ? 'Field palette' : 'Properties'}}<button type="button" aria-label="Close panel" (click)="activePanel.set(null)">✕</button></div>@switch(activePanel()) {@case ('binding') {      <section class="min-w-0 overflow-auto border-slate-200 bg-white p-4 space-y-3 text-xs">
+          </section></div>@if (activePanel()) {<div class="flex w-full min-w-0 flex-col overflow-auto rounded-xl border bg-white lg:w-[340px] lg:max-w-[40%] lg:shrink-0"><div class="flex items-center justify-between border-b p-3 text-sm font-semibold">{{ panelTitle() }}<button type="button" aria-label="Close panel" (click)="activePanel.set(null)">✕</button></div>@switch(activePanel()) {
+  @case ('quick') {
+    <section class="space-y-4 p-3 text-sm">
+      <div>
+        <p class="text-xs font-semibold text-slate-700">Add to: {{ activeView().label }}</p>
+        <p class="mt-1 text-xs text-slate-500">Enter one field per line, or start from a preset. Your existing fields are kept.</p>
+      </div>
+      <div>
+        <p class="mb-2 text-xs font-semibold text-slate-700">Common business field sets</p>
+        <div class="flex flex-wrap gap-1.5">
+          @for (preset of quickPresets; track preset.name) {
+            <button type="button" class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50"
+              [disabled]="editingLocked()" (click)="loadQuickPreset(preset.fields)">{{ preset.name }}</button>
+          }
+        </div>
+      </div>
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-700">Field definitions</span>
+        <textarea #quickInput rows="9" class="mt-1.5 block w-full resize-y rounded-lg border border-slate-300 p-2.5 font-mono text-xs leading-relaxed focus:border-blue-500 focus:outline-none"
+          [disabled]="editingLocked()" [value]="quickText()" (input)="quickText.set(quickInput.value)"
+          placeholder="Customer Name | text | required&#10;Email | email&#10;Status | select | optional | Active, Inactive"></textarea>
+      </label>
+      <details class="rounded-lg border border-slate-200 p-2.5 text-xs text-slate-600">
+        <summary class="cursor-pointer font-semibold text-slate-700">Field format and supported types</summary>
+        <p class="mt-2 font-mono break-words">Label | type | required/optional | choices</p>
+        <p class="mt-2">A label by itself creates an optional text field. For select, multiSelect and radio, enter comma-separated choices. Up to 50 fields at a time.</p>
+        <p class="mt-2 break-words">{{ quickTypes }}</p>
+      </details>
+      @if (quickResult().errors.length) {
+        <ul role="alert" class="list-disc space-y-1 rounded-lg bg-red-50 py-2 pl-6 pr-2 text-xs text-red-700">
+          @for (error of quickResult().errors; track $index) { <li>{{ error }}</li> }
+        </ul>
+      }
+      @if (quickResult().fields.length) {
+        <div class="space-y-1">
+          <p class="text-xs font-semibold text-slate-700">Preview · {{ quickResult().fields.length }} fields</p>
+          <ul class="max-h-52 divide-y overflow-y-auto rounded-lg border border-slate-200">
+            @for (field of quickResult().fields; track $index) {
+              <li class="flex items-center justify-between gap-2 p-2 text-xs"><span class="min-w-0 break-words font-medium">{{ field.label }} @if (field.required) { <span class="text-red-600">*</span> }</span><span class="shrink-0 text-slate-500">{{ field.type }}</span></li>
+            }
+          </ul>
+        </div>
+      }
+      @if (binding()) {
+        <p class="rounded-md bg-amber-50 p-2 text-xs text-amber-800">New fields are unbound. Map them or mark them temporary before publishing.</p>
+      }
+      <button type="button" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-40"
+        [disabled]="editingLocked() || !quickResult().fields.length || !!quickResult().errors.length" (click)="addQuickFields()">
+        Add {{ quickResult().fields.length }} fields
+      </button>
+    </section>
+  }
+  @case ('outline') {
+    <section class="flex min-h-0 flex-1 flex-col gap-2 p-3 text-sm">
+      <input #outlineInput type="search" aria-label="Search form outline" placeholder="Find label, key, type or section"
+        class="w-full rounded-lg border border-slate-300 p-2 text-xs focus:border-blue-500 focus:outline-none"
+        [value]="outlineSearch()" (input)="outlineSearch.set(outlineInput.value)">
+      <p class="text-xs text-slate-500">{{ filteredOutline().length }} of {{ outline().length }} elements</p>
+      <div class="min-h-0 flex-1 space-y-1 overflow-auto">
+        @for (entry of filteredOutline(); track entry.id) {
+          <button type="button" class="block w-full rounded-lg border border-slate-200 p-2 text-left hover:border-blue-300 hover:bg-blue-50 disabled:opacity-50"
+            [disabled]="editingLocked()" (click)="selectOutline(entry)">
+            <span class="block break-words text-xs font-semibold text-slate-800">{{ entry.label }}</span>
+            <span class="block break-all text-[11px] text-slate-500">{{ entry.type }} @if (entry.key) { · {{ entry.key }} }</span>
+            <span class="block break-words text-[11px] text-slate-500">{{ entry.location }}</span>
+          </button>
+        } @empty {
+          <p class="py-5 text-center text-xs text-slate-500">No matching elements.</p>
+        }
+      </div>
+    </section>
+  }
+  @case ('binding') {      <section class="min-w-0 overflow-auto border-slate-200 bg-white p-4 space-y-3 text-xs">
         <div class="flex flex-wrap items-end gap-2">
           <label class="min-w-0 flex-1">Published model<select #modelSelect class="mt-1 block w-full rounded-lg border border-slate-300 p-2" [value]="chosenModel()" (change)="chosenModel.set(modelSelect.value)"><option value="">Select model</option>@for (m of models(); track m.id) {<option [value]="m.id">{{m.name}} · V{{m.versions.at(-1)?.version}}</option>}</select></label>
-          <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-white disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(true)">Generate from model</button>
+          <button type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-white disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(true)">Generate selected fields</button>
           <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50" [disabled]="!chosenModel() || bindingLoading() || editingLocked() || savingDraft()" (click)="bindModel(false)">Connect existing form / refresh version</button>
           @if (binding()) {<button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-red-600" [disabled]="editingLocked() || savingDraft()" (click)="unlinkModel()">Disconnect</button>}
         </div>
+        @if (generationVersion(); as v) {
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-slate-500">{{ selectedGenerationIds(chosenModel(), v).length }} selected</span>
+            <button type="button" class="rounded border px-2 py-1" [disabled]="editingLocked()" (click)="setAllGenerationFields(chosenModel(), v, true)">Select all</button>
+            <button type="button" class="rounded border px-2 py-1" [disabled]="editingLocked()" (click)="setAllGenerationFields(chosenModel(), v, false)">Clear</button>
+          </div>
+          <details class="rounded-lg border p-2" open>
+            <summary class="cursor-pointer font-semibold">Header fields to generate</summary>
+            <p class="my-2 text-slate-500">Only checked fields become form controls. Organization ID and generated UUID keys are managed by the server.</p>
+            @for (f of generationFields(v); track f.id) {
+              <label class="flex items-start gap-2 border-t py-2"><input type="checkbox" class="mt-1" [disabled]="editingLocked() || savingDraft()" [checked]="selectedGenerationIds(chosenModel(),v).includes(f.id)" (change)="setGenerationField(chosenModel(),v,f.id,$any($event.target).checked)"><span>{{f.label}} <span class="block text-slate-500">{{f.key}} · {{generationHint(f,v)}}</span></span></label>
+            }
+          </details>
+        }
         @if (bindingLoading()) {<p>Loading published models…</p>}
         @if (bindingError()) {<p class="text-red-600">{{bindingError()}}</p>}
         @if (binding()) {
@@ -762,7 +860,32 @@
               </label>
             }
           </div>
-          @for (g of detailGroups(); track g.id) {<div class="rounded border p-2"><strong>{{g.label}} — child table</strong><select #child class="mt-2 w-full rounded border p-2" [disabled]="editingLocked() || savingDraft()" [value]="binding()?.details?.[g.id]?.relationshipId ?? ''" (change)="connectDetail(g.id,child.value)"><option value="">Select relationship / generate columns</option>@for (c of childChoices(); track c.id) {<option [value]="c.id">{{c.model.name}}</option>}</select></div>}
+          @for (g of detailGroups(); track g.id) {
+            <div class="rounded border p-2 space-y-2">
+              <strong>{{g.label}} — child table</strong>
+              <select #child class="w-full rounded border p-2" [disabled]="editingLocked() || savingDraft()" [value]="childSelection(g.id)" (change)="chooseChild(g.id,child.value)">
+                <option value="">Select child relationship</option>@for (c of childChoices(); track c.id) {<option [value]="c.id">{{c.model.name}}</option>}
+              </select>
+              @if (selectedChild(g.id); as c) {
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-slate-500">{{ selectedGenerationIds(g.id+':'+c.id,c.version,c.relationship.fieldId).length }} selected</span>
+                  <button type="button" class="rounded border px-2 py-1" [disabled]="editingLocked()" (click)="setAllGenerationFields(g.id+':'+c.id,c.version,true,c.relationship.fieldId)">Select all</button>
+                  <button type="button" class="rounded border px-2 py-1" [disabled]="editingLocked()" (click)="setAllGenerationFields(g.id+':'+c.id,c.version,false,c.relationship.fieldId)">Clear</button>
+                </div>
+                <p class="text-slate-500">Parent foreign key is filled automatically. Select columns to show:</p>
+                @for (f of generationFields(c.version,c.relationship.fieldId); track f.id) {
+                  <label class="flex items-start gap-2 border-t py-2"><input type="checkbox" class="mt-1" [disabled]="editingLocked() || savingDraft()" [checked]="selectedGenerationIds(g.id+':'+c.id,c.version,c.relationship.fieldId).includes(f.id)" (change)="setGenerationField(g.id+':'+c.id,c.version,f.id,$any($event.target).checked,c.relationship.fieldId)"><span>{{f.label}} <span class="block text-slate-500">{{f.key}} · {{generationHint(f,c.version)}}</span></span></label>
+                }
+                <button type="button" class="rounded bg-blue-600 px-2 py-1 text-white" [disabled]="editingLocked() || savingDraft()" (click)="connectDetail(g.id,c.id)">Generate selected columns</button>
+                <button type="button" class="rounded border px-2 py-1" [disabled]="editingLocked() || savingDraft()" (click)="connectDetail(g.id,c.id,false)">Connect existing columns</button>
+              }
+              @if (binding()?.details?.[g.id]) {
+                @for (f of childFormFields(g.id); track f.id) {
+                  <label class="block border-t pt-2">{{f.label}}<select #mapping class="block w-full rounded border p-2" [disabled]="editingLocked() || savingDraft()" [value]="childFieldMapping(g.id,f.id)" (change)="mapChildField(g.id,f.id,mapping.value)"><option value="">Unbound — resolve before publish</option><option value="__temporary__">Temporary / not stored</option>@for(mf of compatibleChildFields(g.id,f); track mf.id) {<option [value]="mf.id">{{mf.label}} · {{mf.type}}</option>}</select></label>
+                }
+              }
+            </div>
+          }
           @if (bindingErrors().length) {<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700"><strong>Resolve before publish</strong>@for (e of bindingErrors(); track $index) {<p>{{e}}</p>}<p class="mt-1">For new persistent fields, update and publish the data model, then reconnect and map the field.</p></div>}
           @else {<p class="font-semibold text-emerald-700">All field bindings are valid.</p>}
         }
@@ -791,7 +914,7 @@
 
                 [connectedDropLists]="connectedDropLists()"
 
-                [disabled]="importing()"
+                [disabled]="editingLocked()"
 
                 [showStructure]="true"
 
@@ -817,6 +940,26 @@
                      lg:overscroll-contain"
             >
 
+              @if (selectedFieldType()) {
+                <section class="m-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <label for="bound-control-type" class="block text-sm font-semibold text-slate-800">Field element type</label>
+                  @if (selectedModelField(); as modelField) {
+                    <p class="mt-1 text-xs text-slate-600">{{ modelField.label }} · {{ modelField.type }} (database type)</p>
+                  }
+                  @if (selectedMappingId() && !selectedModelField()) {
+                    <p class="mt-1 text-xs text-amber-700">Mapped model field unavailable. Check Data binding before changing type.</p>
+                  }
+                  <select id="bound-control-type" class="mt-2 w-full rounded-md border border-slate-300 bg-white p-2 text-sm"
+                    [value]="selectedFieldType() ?? ''" [disabled]="editingLocked() || !allowedControlTypes().length"
+                    (change)="changeBoundControlType($any($event.target).value); $any($event.target).value = selectedFieldType()">
+                    @for (option of allowedControlTypes(); track option.type) {
+                      <option [value]="option.type" [selected]="selectedFieldType() === option.type">{{ option.label }}</option>
+                    }
+                  </select>
+                  <p class="mt-2 text-xs text-slate-500">Field ID and key stay the same. Existing settings and default value are reset.</p>
+                </section>
+              }
+
               <app-properties-panel
                 class="block min-w-0"
 
@@ -826,7 +969,7 @@
 
                 [path]="canvasPath()"
 
-                [disabled]="importing()"
+                [disabled]="editingLocked()"
 
                 (actionRequested)="handlePropertiesAction($event)"
               />

@@ -19,7 +19,12 @@ def plan(model):
     current={f['id']:f for f in s['fields']}
     for fid,f in previous.items():
         n=current.get(fid)
-        if not n or any(n[k]!=f[k] for k in ('key','type','storage','required','unique','indexed','primaryKey','system','deprecated')): fail('Published fields cannot be removed or structurally changed.')
+        if not n or any(n[k]!=f[k] for k in ('key','type','storage','unique','indexed','primaryKey','system','deprecated')): fail('Published fields cannot be removed or structurally changed.')
+        if n['required'] != f['required']:
+            if n['required'] or f['primaryKey'] or f['system']:
+                fail('Making a published field required or changing system/primary key nullability is not supported.')
+            if f['storage'] == 'column':
+                ops.append(f'ALTER TABLE {t} ALTER COLUMN {q(f["key"])} DROP NOT NULL')
     if not old:
         org=str(model.organization_id)
         legacy = any(f['key']=='id' and f['system'] for f in s['fields'])

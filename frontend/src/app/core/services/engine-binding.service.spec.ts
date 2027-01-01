@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from './auth.service';
-import { EngineBindingService } from './engine-binding.service';
+import { EngineBindingService, autoUuid } from './engine-binding.service';
 import { DynamicFormEngineService } from './dynamic-form-engine.service';
 import { newView, ViewPreviewRepository } from './view-preview-repository.service';
 import { ApiService } from './api.service';
@@ -37,6 +37,20 @@ describe('Operate360 model / form / view integration', () => {
     expect(bindings.validate(schema,binding,[DEMO_MODEL]).length).toBeGreaterThan(0);
     binding.fields[extra.id] = null;
     expect(bindings.validate(schema,binding,[DEMO_MODEL])).toEqual([]);
+  });
+  it('generates selected fields only and allows omitted optional and auto UUID values', () => {
+    const optional:ModelField={...fixtureField,id:'remarks-id',key:'remarks',label:'Remarks',required:false};
+    const uuid:ModelField={...fixtureField,id:'tracking-id',key:'tracking_uuid',type:'uuid'};
+    const v={...DEMO_MODEL.versions[0],schema:{...modelSchema,fields:[fixtureField,optional,uuid]}};
+    const model={...DEMO_MODEL,versions:[v]};
+    const result=bindings.generate(formEngine.createEmptySchema('Order','order'),v,model.id,new Set([fixtureField.id]));
+    expect(result.schema.nodes.length).toBe(1);
+    expect(bindings.validate(result.schema,result.binding,[model])).toEqual([]);
+    expect(bindings.toRecord(result.schema,result.binding,v,{name:'Example'})).toEqual({name:'Example'});
+    expect(autoUuid(uuid,v)).toBe(true);
+    v.schema.relationships=[{id:'rel',fieldId:uuid.id,targetModelId:'target',targetFieldId:'target-field',type:'many-to-one'}];
+    expect(autoUuid(uuid,v)).toBe(false);
+    expect(bindings.validate(result.schema,result.binding,[model]).length).toBeGreaterThan(0);
   });
   it('loads and flattens database rows, then hides them when the session changes', async () => {
     const schema=newView(DEMO_MODEL,DEMO_MODEL.versions[0]);

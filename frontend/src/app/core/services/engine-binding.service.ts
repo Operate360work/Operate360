@@ -24,8 +24,12 @@ export function compatible(field: FormField, model: ModelField): boolean {
   };
   return types[model.type].includes(field.type);
 }
+export function autoUuid(field: ModelField, version: ModelVersion): boolean {
+  return field.type === 'uuid' && !field.system && !field.deprecated &&
+    !version.schema.relationships.some(r => r.fieldId === field.id);
+}
 export function modelFields(version: ModelVersion): ModelField[] {
-  return version.schema.fields.filter(f => !f.system && !f.deprecated && !(f.primaryKey && f.type === 'uuid'));
+  return version.schema.fields.filter(f => !f.system && !f.deprecated && !(f.primaryKey && autoUuid(f, version)));
 }
 export function publishedVersion(model: DataModel | undefined, version?: number): ModelVersion | undefined {
   return model && !model.archived ? (version === undefined ? model.versions.at(-1) : model.versions.find(v => v.version === version)) : undefined;
@@ -55,11 +59,12 @@ export class EngineBindingService {
     const key = this.storageKey(formId, version);
     if (binding) localStorage.setItem(key, JSON.stringify(binding)); else localStorage.removeItem(key);
   }
-  generate(schema: FormSchema, version: ModelVersion, modelId: string): {schema: FormSchema; binding: FormBinding} {
+  generate(schema: FormSchema, version: ModelVersion, modelId: string, selectedIds?: ReadonlySet<string>): {schema: FormSchema; binding: FormBinding} {
     const next = this.engine.cloneSchema(schema);
     const binding: FormBinding = {modelId, modelVersion:version.version, fields:{}};
     const controls: Record<ModelField['type'], FieldType> = {uuid:'text',text:'text',integer:'number',decimal:'currency',boolean:'toggle',date:'date',datetime:'datetime'};
     for (const f of modelFields(version)) {
+      if (selectedIds && !selectedIds.has(f.id)) continue;
       const node = this.engine.createField(controls[f.type], f.label || f.key);
       node.key = f.key;
       if (f.required && f.type !== 'boolean') node.validation = { ...node.validation, required:true };
@@ -100,9 +105,9 @@ export class EngineBindingService {
         if(!target||!compatible(node,target)||seenChild.has(target.id)) errors.push(`${g.label}: invalid mapping for ${node.label}.`);
         else seenChild.add(target.id);
       }
-      for(const field of modelFields(v)) if(field.required&&field.id!==rel.fieldId&&!seenChild.has(field.id)) errors.push(`${g.label}: ${field.label} is required.`);
+      for(const field of modelFields(v)) if(field.required&&field.id!==rel.fieldId&&!seenChild.has(field.id)&&!autoUuid(field,v)) errors.push(`${g.label}: ${field.label} must be mapped or made optional in the model.`);
     }
-    if (mode==='create') for (const f of fields) if(f.required&&!seen.has(f.id)) errors.push(`Required model field ${f.label || f.key} is not mapped.`);
+    if (mode==='create') for (const f of fields) if(f.required&&!seen.has(f.id)&&!autoUuid(f,version)) errors.push(`Required model field ${f.label || f.key} must be mapped or made optional in the model.`);
     return errors;
   }
   initialData(schema: FormSchema, binding: FormBinding, version: ModelVersion, record: JsonObject): JsonObject {
@@ -154,7 +159,7 @@ validateRecord(
 
     if (v === undefined || v === null || v === '') {
 
-      if (f.required) {
+      if (f.required && !(v === undefined && autoUuid(f, version))) {
         errors.push(`${f.label} is required.`);
       }
 

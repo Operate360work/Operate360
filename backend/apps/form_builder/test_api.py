@@ -55,6 +55,21 @@ class FormBuilderAPITests(TestCase):
         self.assertEqual(self.post('publish').data['version'], 3)
         self.assertEqual(FormVersion.objects.filter(form=self.form).count(), 3)
 
+    def test_stale_draft_does_not_overwrite_newer_editor(self):
+        first = self.client.get(self.url()).data
+        a = schema(); a['metadata']['name'] = 'Editor A'
+        b = schema(); b['metadata']['name'] = 'Editor B'
+        result = self.client.patch(self.url(), {'schema': a, 'expectedUpdatedAt': first['updatedAt']}, format='json')
+        self.assertEqual(result.status_code, 200, result.data)
+        stale = self.client.patch(self.url(), {'schema': b, 'expectedUpdatedAt': first['updatedAt']}, format='json')
+        self.assertEqual(stale.status_code, 409, stale.data)
+        self.form.refresh_from_db()
+        self.assertEqual(self.form.schema['metadata']['name'], 'Editor A')
+        retry = self.client.patch(self.url(), {'schema': b, 'expectedUpdatedAt': result.data['updatedAt']}, format='json')
+        self.assertEqual(retry.status_code, 200, retry.data)
+        self.form.refresh_from_db()
+        self.assertEqual(self.form.schema['metadata']['name'], 'Editor B')
+
     def test_permission_matrix(self):
         self.permissions('view')
         self.assertEqual(self.client.get(self.list_url).status_code, 200)

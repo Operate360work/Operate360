@@ -4,6 +4,7 @@ from django.db import connection
 from rest_framework.exceptions import NotFound
 from ..database.schema import q, table
 from .validation import fail, uuid_value
+from .field_policy import auto_uuid
 from rest_framework import serializers
 
 FIELD_TYPES={'uuid':serializers.UUIDField,'text':serializers.CharField,'integer':serializers.IntegerField,'decimal':lambda: serializers.DecimalField(max_digits=38,decimal_places=10),'boolean':serializers.BooleanField,'date':serializers.DateField,'datetime':serializers.DateTimeField}
@@ -32,10 +33,12 @@ def records(model, method, body=None, record_id=None, limit=50, offset=0):
         cols={}; data={}
         for k,f in fields.items():
             if k not in body:
-                if method == 'POST' and f['primaryKey'] and f['type'] == 'uuid':
-                    cols[k] = str(uuid4())
+                if method == 'POST' and auto_uuid(f, model.published_schema):
+                    (cols if f['storage']=='column' else data)[k] = str(uuid4())
                     continue
                 if method=='POST' and f['required']: fail(f'{k} is required.')
+                if method=='POST' and not f['deprecated'] and f['storage']=='jsonb':
+                    data[k] = None
                 continue
             v=body[k]
             if v == '' and f['type'] != 'text' and not f['required']:
