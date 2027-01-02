@@ -966,7 +966,7 @@ export class PropertiesPanel {
 
   setOptionSourceKind(kind: string): void {
 
-    if (kind !== 'static' && kind !== 'registered') {
+    if (kind !== 'static' && kind !== 'registered' && kind !== 'dependent') {
       return;
     }
 
@@ -976,6 +976,7 @@ export class PropertiesPanel {
         return source;
       }
 
+      if(kind==='dependent') return {kind:'dependent',parent:this.dependentParents()[0]?.reference ?? {scope:'root',fieldId:''},cases:{}};
       return kind === 'static'
 
         ? {
@@ -1141,6 +1142,31 @@ export class PropertiesPanel {
   }
 
 
+  readonly dependentParents = computed<ReferenceOption[]>(() => {
+    const schema=this.schema(), views=resolveCanvasPath(schema,this.path()).filter(v=>v.reference.kind==='template');
+    const result:ReferenceOption[]=[];
+    const add=(nodes:FormNode[], scope:FieldReference['scope'], label:string)=>{
+      for(const f of this.collectFields(nodes)) if(f.id!==this.selectedNode()?.id && ['select','radio','text','number','checkbox','toggle'].includes(f.type)){
+        const reference:FieldReference={scope,fieldId:f.id};result.push({key:this.referenceKey(reference),label:label+' — '+f.label,reference});
+      }
+    };
+    add(schema.nodes,'root','Root form');
+    const current=views.at(-1), parent=views.at(-2);
+    if(current) add(current.nodes,'currentGroup','Current group');
+    if(parent) add(parent.nodes,'parentGroup','Parent group');
+    return result;
+  });
+  dependentParentKey(source:OptionSource){return source.kind==='dependent'?this.referenceKey(source.parent):'';}
+  setDependentParent(key:string){const ref=this.dependentParents().find(p=>p.key===key)?.reference;if(ref)this.updateOptionSource(s=>s.kind==='dependent'?{...s,parent:ref}:s);}
+  dependentCasesJson(source:OptionSource){return source.kind==='dependent'?JSON.stringify(source.cases,null,2):'{}';}
+  setDependentCases(raw:string){
+    try{
+      const cases=JSON.parse(raw) as Record<string,{label:string;value:string}[]>;
+      if(!cases||typeof cases!=='object'||Array.isArray(cases)||Object.keys(cases).length>200)throw new Error('Use a JSON object with up to 200 parent values.');
+      for(const [key,options] of Object.entries(cases))if(!key||['__proto__','constructor','prototype'].includes(key)||!Array.isArray(options)||options.length>200||options.some(o=>!o||typeof o.label!=='string'||typeof o.value!=='string'||!o.value)||new Set(options.map(o=>o.value)).size!==options.length)throw new Error('Invalid or duplicate options for '+key);
+      this.updateOptionSource(s=>s.kind==='dependent'?{...s,cases}:s);
+    }catch(e){this.fail(e instanceof Error?e.message:'Invalid option cases.');}
+  }
   getParametersJson(source: OptionSource): string {
 
     return source.kind === 'registered'

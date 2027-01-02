@@ -9,7 +9,7 @@ from rest_framework import serializers
 
 FIELD_TYPES={'uuid':serializers.UUIDField,'text':serializers.CharField,'integer':serializers.IntegerField,'decimal':lambda: serializers.DecimalField(max_digits=38,decimal_places=10),'boolean':serializers.BooleanField,'date':serializers.DateField,'datetime':serializers.DateTimeField}
 
-def records(model, method, body=None, record_id=None, limit=50, offset=0):
+def _records(model, method, body=None, record_id=None, limit=50, offset=0):
     if model.archived or not model.version: fail('Active published model required.')
     fields={f['key']:f for f in model.published_schema['fields'] if not f['system']}
     t=table(model); org=str(model.organization_id)
@@ -60,3 +60,47 @@ def records(model, method, body=None, record_id=None, limit=50, offset=0):
         row=c.fetchone()
         if not row: raise NotFound()
         return json.loads(row[0]) if isinstance(row[0],str) else row[0]
+
+
+def flatten_record(model, row):
+    return {f['key']: (row.get('data', {}).get(f['key']) if f['storage']=='jsonb' else row.get(f['key']))
+            for f in model.published_schema['fields'] if not f['system'] and not f['deprecated']}
+
+
+def matching_records(model, field, value, *, cap=10000):
+    if model.archived or not model.version: fail('Active published model required.')
+    if value is None: return []
+    identity = 'id' if any(f['key']=='id' and f['system'] for f in model.published_schema['fields']) else '_record_id'
+    # Compare typed JSON values as text, for both physical and JSONB fields.
+    column = f'r.data ->> %s' if field['storage']=='jsonb' else f'r.{q(field["key"])}::text'
+    args=[str(model.organization_id)] + ([field['key']] if field['storage']=='jsonb' else [])
+    if field['type']=='boolean': value=str(value).lower()
+    if field['type']=='decimal':
+        column=f'({column})::numeric'; comparison='%s::numeric'
+    else: comparison='%s'
+    with connection.cursor() as c:
+        c.execute(f'SELECT to_jsonb(r) FROM {table(model)} r WHERE organization_id=%s AND {column}={comparison} ORDER BY {q(identity)} LIMIT %s', args+[str(value),cap+1])
+        rows=[json.loads(r[0]) if isinstance(r[0],str) else r[0] for r in c.fetchall()]
+    if len(rows)>cap: fail('Matching record limit exceeded.')
+    return rows
+
+
+def record_identity(row):
+    return str(row.get('_record_id') or row['id'])
+
+
+def records(model, method, body=None, record_id=None, limit=50, offset=0, *, runtime_context=None, actor=None, start_workflows=True, runtime_request=None):
+    if method=='GET' or runtime_context is None: return _records(model,method,body,record_id,limit,offset)
+    from django.db import transaction
+    from apps.rule_engine.runtime import before_write
+    from apps.workflow_engine.runtime import start_for_record
+    if str(runtime_context.organization_id)!=str(model.organization_id): fail('Organization mismatch.')
+    with transaction.atomic():
+        previous=_records(model,'GET',record_id=record_id) if method in ('PATCH','DELETE') else None
+        if method!='DELETE' and not isinstance(body,dict): fail('Expected record values.')
+        body=before_write(runtime_context,model,method,{} if method=='DELETE' else body,previous)
+        row=_records(model,method,body,record_id,limit,offset)
+        if start_workflows and method!='DELETE':
+            if start_for_record(runtime_context,actor,model,method,row,previous,request=runtime_request):
+                row=_records(model,'GET',record_id=record_identity(row))
+        return row

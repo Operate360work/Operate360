@@ -139,6 +139,9 @@ export interface DynamicFormScope {
 
 export interface DynamicFormExternalData {
 
+  /** Optional synchronous lookup/autofill for the root and each detail row. */
+  applyAutofill?: (scope: DynamicFormScope) => void;
+
   resolveOptions?: (
 
     source: Extract<OptionSource, { kind: 'registered' }>,
@@ -1673,6 +1676,12 @@ export class DynamicFormEngineService {
 
         }
 
+      } else if (source.kind === 'dependent') {
+        if (!source.parent || !['root','currentGroup','parentGroup'].includes(source.parent.scope) || typeof source.parent.fieldId !== 'string' || !source.parent.fieldId.trim() || source.parent.fieldId === field.id) errors.push('Select a different parent field for dependent options.');
+        if (!source.cases || typeof source.cases !== 'object' || Array.isArray(source.cases) || Object.keys(source.cases).length > 200 || Object.keys(source.cases).length === 0) errors.push('Configure 1–200 dependent option cases.');
+        else for (const [key, options] of Object.entries(source.cases)) {
+          if (!key || ['__proto__','constructor','prototype'].includes(key) || !Array.isArray(options) || options.length > 200 || options.some(o=>!o || typeof o.label !== 'string' || typeof o.value !== 'string' || !o.value) || new Set(options.map(o=>o.value)).size !== options.length) errors.push('Invalid or duplicate dependent options for ' + key);
+        }
       } else if (source.kind === 'registered') {
 
         if (
@@ -4030,6 +4039,39 @@ export class DynamicFormEngineService {
       }
 
 
+      case 'sum': {
+        // Resolve the nearest owning scope, then read every active row.
+        // The group ID identifies the group node, not the group template.
+        let owner: DynamicFormScope | null = scope;
+        while (owner && !owner.nodes.has(expression.groupId)) {
+          owner = owner.parent;
+        }
+        const group = owner?.nodes.get(expression.groupId);
+        if (!group || group.kind !== 'group') {
+          throw new Error(`Invalid SUM group: ${expression.groupId}`);
+        }
+        let total = 0;
+        for (const row of group.instances) {
+          const field = row.nodes.get(expression.fieldId);
+          if (!field || field.kind !== 'field') {
+            throw new Error(`Invalid SUM field: ${expression.fieldId}`);
+          }
+          const value: unknown = field.control.value;
+          if (value === null || value === undefined || value === '') {
+            continue;
+          }
+          if (!this.isFiniteNumber(value)) {
+            throw new Error('SUM requires numeric row values.');
+          }
+          total += value;
+          if (!Number.isFinite(total)) {
+            throw new Error('Invalid SUM result.');
+          }
+        }
+        return total;
+      }
+
+
       case 'binary': {
 
         const left = this.evaluateExpression(
@@ -4415,6 +4457,13 @@ export class DynamicFormEngineService {
 
       return source.options;
 
+    }
+
+    if (source.kind === 'dependent') {
+      const value = this.getFieldValue(scope, source.parent);
+      if (value === null || value === undefined || typeof value === 'object') return [];
+      const key = String(value);
+      return Object.hasOwn(source.cases, key) ? source.cases[key] : [];
     }
 
     return session.externalData.resolveOptions?.(
@@ -5427,6 +5476,14 @@ export class DynamicFormEngineService {
         const scopes = this.getAllScopes(session.root);
 
         this.resetEffectiveProperties(scopes);
+
+        // Resolve lookup-derived values before dependent rules and formulas.
+        // The existing runtime stability loop handles generated detail rows.
+        if (session.externalData.applyAutofill) {
+          for (const scope of scopes) {
+            session.externalData.applyAutofill(scope);
+          }
+        }
 
         this.executeRules(scopes, errors);
 

@@ -1,4 +1,5 @@
 
+import { summarizeRows, type ViewFilter } from '../../../../core/services/view-analysis';
 import {
   Component,
   computed,
@@ -408,6 +409,20 @@ export class ViewBuilderStudio {
   readonly filterField = signal('');
 
   readonly filterValue = signal('');
+  readonly extraFilters = signal<ViewFilter[]>([]);
+  readonly summaryGroup = signal('');
+  readonly summaryNumber = signal('');
+  readonly summaryRows = computed(() => summarizeRows(this.filtered(), this.summaryGroup(), this.summaryNumber(), (r,id)=>this.value(r,id)));
+  readonly numericColumns = computed(() => (this.draft()?.columns ?? []).filter(c=>['integer','decimal'].includes(this.field(c.fieldId)?.type ?? '')));
+  addFilter() {
+    const fieldId=this.filterField(), value=this.filterValue();
+    if(!fieldId || !value || !this.draft()?.settings.filter) return;
+    this.extraFilters.update(rows=>[...rows.filter(r=>r.fieldId!==fieldId),{fieldId,value}].slice(-20));
+    this.filterField.set(''); this.filterValue.set(''); this.page.set(1);
+  }
+  removeFilter(fieldId:string) {this.extraFilters.update(rows=>rows.filter(r=>r.fieldId!==fieldId));this.page.set(1);}
+  formatSummary(value:number|null) {return value===null?'—':new Intl.NumberFormat(undefined,{maximumFractionDigits:4}).format(value);}
+
 
   readonly sortField = signal('');
 
@@ -610,6 +625,10 @@ export class ViewBuilderStudio {
 
       );
 
+    }
+
+    if(draft.settings.filter){
+      for(const f of this.extraFilters()) if(draft.columns.some(c=>c.fieldId===f.fieldId && c.filterable)) rows=rows.filter(r=>String(this.value(r,f.fieldId)??'')===f.value);
     }
 
     if (
@@ -1132,6 +1151,7 @@ export class ViewBuilderStudio {
       this.filterField.set('');
 
       this.filterValue.set('');
+      this.extraFilters.set([]);
 
     }
 
@@ -1394,6 +1414,7 @@ export class ViewBuilderStudio {
   resetFilters() {
 
     this.query.set('');
+    this.extraFilters.set([]); this.summaryGroup.set(''); this.summaryNumber.set('');
 
     this.filterField.set('');
 
@@ -2382,6 +2403,13 @@ export class ViewBuilderStudio {
 
   }
 
+  restoreVersion(schema: ViewSchema) {
+    if(this.busy() || !this.can('edit') || !this.repo.views().some(v=>v.draft.id===schema.id && !v.archived)) return;
+    if(!confirm('Load this version into the editor? Save Draft to restore it; publishing is separate.')) return;
+    this.history.set(null); this.open(schema);
+    this.notice.set('Historical version loaded. Save Draft to restore it.');
+  }
+  canRestoreVersion(schema:ViewSchema) {return this.can('edit') && this.repo.views().some(v=>v.draft.id===schema.id && !v.archived);}
   async showHistory(view: ViewDefinition) {
 
     if (this.busy()) {
@@ -2903,6 +2931,26 @@ export class ViewBuilderStudio {
 
   }
 
+  printRecords() {
+    const d=this.draft();
+    if(!d?.settings.csv || !this.can('view') || this.recordsLoading() || this.recordError()) return;
+    try { this.assertSession(); } catch {return;}
+    const frame=document.createElement('iframe');
+    frame.style.cssText='position:fixed;left:-10000px;width:1px;height:1px;border:0';
+    document.body.appendChild(frame);
+    const doc=frame.contentDocument, win=frame.contentWindow;
+    if(!doc || !win){frame.remove();return;}
+    doc.title=d.name;
+    const style=doc.createElement('style');style.textContent='body{font:11px Arial;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #aaa;padding:5px;text-align:left;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}';doc.head.append(style);
+    const heading=doc.createElement('h1'); heading.textContent=d.name;doc.body.append(heading);
+    const caption=doc.createElement('p');caption.textContent=`${this.filtered().length} loaded filtered records${this.repo.truncated()?' (partial dataset)':''}`;doc.body.append(caption);
+    const table=doc.createElement('table'), head=table.createTHead().insertRow(), body=table.createTBody();
+    for(const c of d.columns){const cell=doc.createElement('th');cell.textContent=c.label;head.append(cell);}
+    for(const row of this.filtered()){const tr=body.insertRow();for(const c of d.columns)tr.insertCell().textContent=String(this.value(row,c.fieldId)??'');}
+    doc.body.append(table);
+    win.addEventListener('afterprint',()=>frame.remove(),{once:true});
+    try{win.focus();win.print();}catch{frame.remove();this.notice.set('Printing unavailable in this browser.');}
+  }
   exportCsv() {
 
     const draft = this.draft();

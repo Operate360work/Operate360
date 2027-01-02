@@ -285,8 +285,28 @@
           <!-- RESOLVE VISIBLE FORM NODES                   -->
           <!-- ============================================ -->
 
-          @let visibleNodes =
-            getVisibleRootNodes(currentSession);
+          @let visibleNodes = stepNodes(currentSession);
+          @if (stepGroups(currentSession).length > 1) {
+            <div class="mb-5 flex flex-wrap items-center gap-2 text-xs">
+              @if (reviewAll()) {
+                <span class="font-semibold text-amber-700">Review all validation errors</span>
+                <button type="button" (click)="reviewAll.set(false)" class="rounded border px-2 py-1">
+                  Return to steps
+                </button>
+              } @else {
+                @for (g of stepGroups(currentSession); track $index) {
+                  <button type="button"
+                    (click)="step.set($index)"
+                    [disabled]="busy()"
+                    [class.bg-blue-600]="activeStep(currentSession) === $index"
+                    [class.text-white]="activeStep(currentSession) === $index"
+                    class="rounded-md border border-slate-200 px-3 py-1.5 font-semibold">
+                    {{ $index + 1 }}. {{ g.name }}
+                  </button>
+                }
+              }
+            </div>
+          }
 
 
           <!-- ============================================ -->
@@ -611,6 +631,12 @@
               }
 
 
+              @if (!reviewAll() && activeStep(currentSession) > 0) {
+                <button type="button" (click)="moveStep(currentSession, -1)"
+                  [disabled]="busy()" class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm">
+                  Previous
+                </button>
+              }
               <!-- SUBMIT BUTTON -->
 
               <button
@@ -662,7 +688,11 @@
 
                 @else {
 
-                  {{ getSubmitLabel(currentSession) }}
+                  @if (!reviewAll() && stepGroups(currentSession).length - 1 > activeStep(currentSession)) {
+                    Next
+                  } @else {
+                    {{ getSubmitLabel(currentSession) }}
+                  }
 
                   <svg
                     class="h-4 w-4"

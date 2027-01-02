@@ -103,12 +103,12 @@ class RecordsView(EngineView):
     @transaction.atomic
     def run(self,request,model_id,record_id=None):
         action={'GET':'view_records','POST':'create_records','PATCH':'edit_records','DELETE':'delete_records'}[request.method]
-        _,qs=self.scope(request,action,True); m=get_object_or_404(qs,pk=model_id)
+        context,qs=self.scope(request,action,True); m=get_object_or_404(qs,pk=model_id)
         try: limit=int(request.query_params.get('limit',50)); offset=int(request.query_params.get('offset',0))
         except ValueError: fail('Invalid pagination.')
         if not 1<=limit<=200 or not 0<=offset<=1000000: fail('Invalid pagination.')
         if request.method in ('PATCH','DELETE') and record_id is None: fail('Record ID required.')
         if request.method=='POST' and record_id is not None: fail('Use record collection.')
-        result=records(m,request.method,request.data,record_id,limit,offset)
+        result=records(m,request.method,request.data,record_id,limit,offset,runtime_context=context,actor=request.user,runtime_request=request)
         return Response(result,status=204 if request.method=='DELETE' else 201 if request.method=='POST' else 200)
     get=post=patch=delete=run

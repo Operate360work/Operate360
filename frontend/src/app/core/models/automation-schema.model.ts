@@ -88,6 +88,8 @@ export interface WorkflowNode {
     ruleId: string;
     ruleVersion: number;
     assignee: string;
+    /** Optional additional reviewers; approval simulation requires every reviewer. */
+    additionalApprovers?: string[];
     message: string;
     formId: string;
     formVersion: number;

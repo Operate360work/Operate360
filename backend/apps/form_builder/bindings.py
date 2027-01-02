@@ -6,7 +6,7 @@ from apps.data_model_engine.services.field_policy import auto_uuid
 
 COMPATIBLE = {
     'uuid': {'text','select'}, 'text': {'text','textarea','email','phone','url','select','radio'},
-    'integer': {'number','slider','rating'}, 'decimal': {'number','currency','percentage','calculated'},
+    'integer': {'number','slider','rating','select','radio'}, 'decimal': {'number','currency','percentage','calculated'},
     'boolean': {'checkbox','toggle'}, 'date': {'date'}, 'datetime': {'datetime'},
 }
 
@@ -58,6 +58,7 @@ def validate_binding(schema, organization_id, *, publishing=False, mode='create'
         fail('Binding references an unavailable model field.')
     if not publishing:
         return model, snapshot, binding
+    validate_model_sources(schema, organization_id)
     validate_details(schema, organization_id, model, snapshot, binding, mode)
     nodes = {f['id']: f for f in form_fields(schema['nodes'])}
     # Old mappings of removed form controls must not affect record writes.
@@ -88,13 +89,15 @@ def validate_details(schema, organization_id, model, snapshot, binding, mode):
     details=binding.get('details',{})
     nodes={g['id']:g for g in groups(schema['nodes'])}
     if not isinstance(details,dict) or set(details)!=set(nodes): fail('Every repeating group must have a child relationship.')
-    if details and mode!='create': fail('Master-detail forms currently support create only.')
-    result={}
+    result={}; used_relationships=set()
     for gid,d in details.items():
         if not isinstance(d,dict) or set(d)!={'modelId','modelVersion','relationshipId','fields'} or not isinstance(d['fields'],dict): fail('Invalid child binding.')
         child,version=model_version(organization_id,d['modelId'],d['modelVersion'])
         rel=next((r for r in version.schema['relationships'] if r['id']==d['relationshipId'] and r['targetModelId']==str(model.pk) and r['type']=='many-to-one'),None)
         if not rel: fail('Invalid child relationship.')
+        pair=(str(child.pk),rel['fieldId'])
+        if pair in used_relationships: fail('A child relationship may be bound to only one grid.')
+        used_relationships.add(pair)
         parent=next((f for f in snapshot.schema['fields'] if f['id']==rel['targetFieldId'] and not f['deprecated']),None)
         fk=next((f for f in version.schema['fields'] if f['id']==rel['fieldId'] and not f['deprecated'] and not f['system']),None)
         if not parent or not fk: fail('Relationship fields unavailable.')
@@ -111,3 +114,23 @@ def validate_details(schema, organization_id, model, snapshot, binding, mode):
         if missing: fail('Required child fields must be mapped or made optional: ' + ', '.join(missing))
         result[gid]=(child,version,parent,fk,mapping,nodes[gid])
     return result
+
+
+def validate_model_sources(schema, organization_id):
+    for node in [*form_fields(schema['nodes']),*(n for t in schema.get('groupTemplates',{}).values() for n in form_fields(t['nodes']))]:
+        source=node.get('config',{}).get('source') or {}
+        source_id=source.get('sourceId','') if source.get('kind')=='registered' else ''
+        if not source_id.startswith('model:'): continue
+        parts=source_id.split(':')
+        if len(parts) not in (4,5): fail('Invalid model dropdown source.')
+        try: mid=UUID(parts[1])
+        except ValueError: fail('Invalid model dropdown source ID.')
+        model=DataModel.objects.filter(pk=mid,organization_id=organization_id,is_del=False,archived=False,version__gt=0).first()
+        if not model: fail('Dropdown source model must be published in this organization.')
+        fields={f['key']:f for f in model.published_schema['fields'] if not f['system'] and not f['deprecated']}
+        value=fields.get(parts[2]); label=fields.get(parts[3])
+        if not value or not label or value['type'] not in ('text','uuid','integer') or not (value['unique'] or value['primaryKey']): fail('Dropdown source needs a unique text/UUID/integer value and a label field.')
+        if len(parts)==5 and parts[4]:
+            for assignment in parts[4].split(','):
+                pair=assignment.split('=')
+                if len(pair)!=2 or not pair[0] or pair[1] not in fields: fail('Invalid dropdown autofill mapping.')

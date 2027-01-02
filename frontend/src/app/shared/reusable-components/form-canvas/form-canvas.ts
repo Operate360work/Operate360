@@ -1465,6 +1465,7 @@ export class FormCanvas {
     const source = field.config.source;
 
 
+    if (source.kind === 'dependent') return ['Dependent options'];
     if (source.kind === 'registered') {
 
       return ['Dynamic data source'];

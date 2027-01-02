@@ -324,6 +324,12 @@ export type OptionSource =
     }
 
   | {
+      kind: 'dependent';
+      parent: FieldReference;
+      /** Parent stored value -> options for this field. */
+      cases: Record<string, FieldOption[]>;
+    }
+  | {
       kind: 'registered';
 
       sourceId: string;
@@ -351,6 +357,12 @@ export type FormulaExpression =
       kind: 'field';
 
       reference: FieldReference;
+    }
+
+  | {
+      kind: 'sum';
+      groupId: string;
+      fieldId: string;
     }
 
   | {
@@ -884,6 +896,8 @@ export interface FormSchema {
     successMessage?: string;
 
     columns: number;
+    /** Render visible root sections as steps without changing data scopes. */
+    stepSections?: boolean;
 
     hiddenValuePolicy:
       | 'exclude'

@@ -178,6 +178,14 @@
 
 
       <!-- SAVE DRAFT -->
+      <label class="flex items-center gap-1.5 text-xs text-slate-600" title="Each visible top-level section becomes a step in the form preview and runtime.">
+        <input type="checkbox" [checked]="!!schema().settings.stepSections" [disabled]="editingLocked()" (change)="toggleStepSections()" class="accent-blue-600"/> Multi-step
+      </label>
+      @if (savedAt() && contextCurrent()) {
+        <label class="flex items-center gap-1.5 text-xs text-slate-600" title="Save existing drafts after 1.8 seconds of inactivity. Never publishes.">
+          <input type="checkbox" [checked]="autoSave()" (change)="toggleAutoSave()" class="accent-blue-600"/> Auto-save
+        </label>
+      }
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs font-medium" role="status" [class.text-amber-700]="dirty()" [class.text-slate-500]="!dirty()">
           @if (savingDraft()) { Saving draft… }

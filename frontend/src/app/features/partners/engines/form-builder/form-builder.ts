@@ -11,6 +11,7 @@ import {
   Component,
   HostListener,
   computed,
+  effect,
   inject,
   signal
 } from '@angular/core';
@@ -432,6 +433,22 @@ export class FormBuilder {
     return JSON.stringify({...this.schema(), modelBinding: this.binding()});
   }
   readonly dirty = computed(() => this.localReady() && this.fingerprint() !== this.savedFingerprint());
+
+  readonly autoSave = signal(false);
+  private lastAutoAttempt = '';
+  private readonly autoSaveEffect = effect(onCleanup => {
+    if (!this.autoSave() || !this.localId || !this.dirty() || !this.canSaveDraft()) return;
+    const fingerprint = this.fingerprint();
+    if (fingerprint === this.lastAutoAttempt) return;
+    const timer = setTimeout(() => {
+      if (!this.autoSave() || !this.localId || !this.canSaveDraft() || !this.dirty() || this.fingerprint() !== fingerprint) return;
+      this.lastAutoAttempt = fingerprint;
+      void this.saveLocalDraft();
+    }, 1800);
+    onCleanup(() => clearTimeout(timer));
+  });
+  toggleAutoSave() { this.lastAutoAttempt = ''; this.autoSave.update(v => !v); }
+  toggleStepSections(){if(this.editingLocked())return;this.mutateSchema(d=>{d.settings.stepSections=!d.settings.stepSections;return undefined;});}
 
   async ngOnInit() {
     const context = this.clientContext();

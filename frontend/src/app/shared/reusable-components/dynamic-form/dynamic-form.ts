@@ -139,6 +139,21 @@ export class DynamicForm {
   // Complete JSON form definition.
 
   readonly schema = input.required<FormSchema>();
+  readonly step = signal(0);
+  readonly reviewAll = signal(false);
+  stepGroups(session:DynamicFormSession):{name:string;nodes:DynamicNodeRuntime[]}[]{
+    const visible=this.getVisibleRootNodes(session);
+    if(!session.schema.settings.stepSections || !this.showActions())return [{name:'Form',nodes:visible}];
+    const groups:{name:string;nodes:DynamicNodeRuntime[]}[]=[];
+    let loose:DynamicNodeRuntime[]=[];
+    const flush=()=>{if(loose.length){groups.push({name:'Details',nodes:loose});loose=[];}};
+    for(const node of visible){if(node.kind==='layout'&&node.definition.type==='section'){flush();groups.push({name:node.definition.label||'Section',nodes:[node]});}else loose.push(node);}
+    flush();return groups.length?groups:[{name:'Form',nodes:[]}];
+  }
+  activeStep(session:DynamicFormSession){return Math.max(0,Math.min(this.step(),this.stepGroups(session).length-1));}
+  stepNodes(session:DynamicFormSession){return this.reviewAll()?this.getVisibleRootNodes(session):this.stepGroups(session)[this.activeStep(session)].nodes;}
+  moveStep(session:DynamicFormSession,by:number){this.step.set(Math.max(0,Math.min(this.activeStep(session)+by,this.stepGroups(session).length-1)));this.reviewAll.set(false);this.submissionError.set(null);}
+
 
 
   // Existing data for editing or restoring a form.
@@ -243,6 +258,7 @@ export class DynamicForm {
       untracked(() => {
 
         this.session.set(null);
+        this.step.set(0);this.reviewAll.set(false);
 
         this.loadError.set(null);
 
@@ -851,7 +867,7 @@ export class DynamicForm {
 
 
     this.submissionError.set(null);
-
+    if(!this.reviewAll()&&this.activeStep(currentSession)<this.stepGroups(currentSession).length-1){this.moveStep(currentSession,1);return;}
 
     try {
 
@@ -859,6 +875,7 @@ export class DynamicForm {
 
 
       if (!valid) {
+        if(currentSession.schema.settings.stepSections)this.reviewAll.set(true);
 
         this.submissionError.set(
 
