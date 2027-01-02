@@ -13,6 +13,10 @@ def validate_workflow(d,v=None):
         need(isinstance(n,dict) and string(n.get('id')) and n['id'] not in ids and isinstance(n.get('kind'),str) and n['kind'] in PORTS,'Invalid node.')
         need(string(n.get('name')) and all(type(n.get(k)) in (int,float) for k in ('x','y')) and isinstance(n.get('assignments'),list) and len(n['assignments'])<=150,'Invalid node configuration.')
         need(all(isinstance(n.get(k),str) for k in ('ruleId','assignee','message','formId','modelId','fieldId')) and all(type(n.get(k)) is int for k in ('ruleVersion','formVersion','modelVersion','delayMinutes')),'Invalid node settings.')
+        if 'additionalApprovers' in n:
+            approvers=n['additionalApprovers']
+            need(n['kind']=='approval' and isinstance(approvers,list) and len(approvers)<=10 and all(string(a) and len(a)<=255 for a in approvers),'Invalid additional approvers.')
+            need(len({a.strip().lower() for a in [n['assignee'],*approvers]})==len(approvers)+1,'Approvers must be distinct.')
         expression(n.get('condition')); expression(n.get('value'))
         for a in n['assignments']:
             need(isinstance(a,dict) and isinstance(a.get('fieldId'),str),'Invalid assignment.')

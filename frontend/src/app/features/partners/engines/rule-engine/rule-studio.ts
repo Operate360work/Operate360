@@ -1,3 +1,4 @@
+import { findRuleConflicts } from '../../../../core/services/rule-conflicts';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { JsonPipe } from '@angular/common';
@@ -57,6 +58,12 @@ export class RuleStudio {
     readonly previousInput = signal('{}');
     readonly lookupInput = signal('{}');
     readonly result = signal<RuleResult | null>(null);
+    readonly testHistory = signal<{time:string; name:string; blocked:boolean; warnings:number; steps:number}[]>([]);
+    readonly conflicts = computed(() => {
+        const draft = this.draft();
+        return draft ? findRuleConflicts(draft, this.rules().filter(r => !r.archived).flatMap(r => r.versions.at(-1)?.schema ?? [])) : [];
+    });
+    fieldLabel(id: string) { return this.fields().find(f=>f.id===id)?.label ?? id; }
     readonly stats = computed(() => [{ label: 'Total rules', value: this.rules().length }, { label: 'Published', value: this.rules().filter(r => !r.archived && r.versions.length).length }, { label: 'Draft', value: this.rules().filter(r => !r.archived && !r.versions.length).length }, { label: 'Archived', value: this.rules().filter(r => r.archived).length }]);
     readonly filtered = computed(() => this.rules().filter(r => (this.filter() === 'all' || r.draft.category === this.filter()) && (this.statusFilter() === 'All' || (this.statusFilter() === 'Active' ? !r.archived : lifecycle(r) === this.statusFilter())) && `${r.draft.name} ${this.resourceName(r.draft)}`.toLowerCase().includes(this.search().trim().toLowerCase())));
     readonly pageCount = computed(() => Math.max(1, Math.ceil(this.filtered().length / this.pageSize())));
@@ -166,6 +173,7 @@ export class RuleStudio {
         }
         this.tab.set('definition');
         this.result.set(null);
+        this.testHistory.set([]);
         this.formResult.set(null);
         this.currentInput.set(JSON.stringify(Object.fromEntries(this.fields().map(f => [f.key, null])), null, 2));
         this.previousInput.set('{}');
@@ -220,6 +228,13 @@ export class RuleStudio {
         if (errors.length)
             throw new Error(errors.join(' '));
     } }
+    restoreVersion(schema: RuleDefinition) {
+        const h = this.history();
+        if (!h || h.archived || this.busy() || !this.can('edit') || schema.id !== h.draft.id) return;
+        if (!confirm('Load this version into the editor? Unsaved changes are discarded. The published version stays unchanged until you publish again.')) return;
+        this.history.set(null);
+        void this.open(structuredClone(schema));
+    }
     async save(publish = false) { const d = this.draft(); if (!d || !this.editable())
         return; this.clear(); this.busy.set(true); try {
         this.resources.assert();
@@ -273,7 +288,9 @@ export class RuleStudio {
         this.resources.assert();
         this.validate(d);
         const rows = parseObject(this.lookupInput()) as unknown as Record<string, JsonObject[]>;
-        this.result.set(executeRule(d, { current: parseObject(this.currentInput()), previous: parseObject(this.previousInput()), related: {}, fields: this.fields(), sources: this.sourceFields() }, rows));
+        const result = executeRule(d, { current: parseObject(this.currentInput()), previous: parseObject(this.previousInput()), related: {}, fields: this.fields(), sources: this.sourceFields() }, rows);
+        this.result.set(result);
+        this.testHistory.update(h => [{time:new Date().toISOString(), name:d.name, blocked:result.blocked, warnings:result.warnings.length, steps:result.trace.length}, ...h].slice(0,20));
     }
     catch (e) {
         this.fail(e);

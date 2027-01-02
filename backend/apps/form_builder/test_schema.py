@@ -70,3 +70,18 @@ class SchemaValidationTests(TestCase):
         self.assertTrue(validate_schema(doc))
         doc = schema(); doc['metadata']['__proto__'] = {}
         self.assertTrue(validate_schema(doc))
+
+
+    def test_dependent_options_and_step_sections(self):
+        doc = schema(); doc['settings']['stepSections'] = True
+        doc['nodes'].append({'id':'dept','key':'dept','kind':'field','type':'select','label':'Department',
+            'config':{'source':{'kind':'dependent','parent':{'scope':'root','fieldId':'employee-name'},'cases':{'A':[{'label':'Sales','value':'sales'}]}}}})
+        self.assertEqual(validate_schema(doc, publishing=True), [])
+        broken=deepcopy(doc); broken['nodes'][1]['config']['source']['parent']['fieldId']='missing'
+        self.assertTrue(validate_schema(broken, publishing=True))
+        broken=deepcopy(doc); broken['nodes'][1]['config']['source']['parent']['fieldId']='dept'
+        self.assertTrue(validate_schema(broken, publishing=True))
+        broken=deepcopy(doc); broken['nodes'][1]['config']['source']['cases']['A']*=2
+        self.assertTrue(validate_schema(broken, publishing=True))
+        broken=deepcopy(doc); broken['settings']['stepSections']='yes'
+        self.assertTrue(validate_schema(broken, publishing=True))

@@ -167,7 +167,7 @@ interface ActionDraft {
 
 interface FormulaDraft {
 
-  kind: 'constant' | 'field' | 'binary';
+  kind: FormulaExpression['kind'];
 
   value: string;
 
@@ -692,6 +692,12 @@ export class RuleBuilder {
   );
 
 
+  readonly gridSumOptions = computed(() => this.collectNodes(this.schema().nodes).flatMap(g => {
+    if(g.kind!=='group') return [];
+    return this.collectNodes(this.schema().groupTemplates[g.templateId]?.nodes??[])
+      .filter(n=>n.kind==='field' && ['number','currency','percentage','rating','slider','calculated'].includes(n.type))
+      .map(n=>({key:`${g.id}:${n.id}`,label:`${g.label} — ${n.label}`}));
+  }));
   readonly numericFieldOptions = computed(() =>
 
     this.fieldOptions().filter(option =>
@@ -701,7 +707,7 @@ export class RuleBuilder {
       && [
 
         'number',
-
+        'currency',
         'percentage',
 
         'rating',
@@ -1854,6 +1860,7 @@ export class RuleBuilder {
       && kind !== 'field'
 
       && kind !== 'binary'
+      && kind !== 'sum'
 
     ) {
 
@@ -2977,7 +2984,11 @@ export class RuleBuilder {
 
 
     switch (draft.kind) {
-
+      case 'sum': {
+        if(!this.gridSumOptions().some(o=>o.key===draft.fieldKey)) throw new Error('Select a numeric grid column.');
+        const [groupId,fieldId]=draft.fieldKey.split(':');
+        return {kind:'sum',groupId,fieldId};
+      }
 
       /* ==================================================
          NUMERIC CONSTANT
@@ -3132,8 +3143,7 @@ export class RuleBuilder {
 
 
     switch (expression.kind) {
-
-
+      case 'sum': draft.fieldKey=`${expression.groupId}:${expression.fieldId}`; break;
       case 'constant':
 
         draft.value = String(

@@ -221,6 +221,13 @@ export class WorkflowStudio {
         this.patchNode({ assignments: n.assignments.map((a, k) => k === i ? { ...a, ...p } : a) }); }
     removeAssignment(i: number) { const n = this.node(); if (n)
         this.patchNode({ assignments: n.assignments.filter((_, k) => k !== i) }); }
+    restoreVersion(schema: WorkflowDefinition) {
+        const h = this.history();
+        if (!h || h.archived || this.busy() || !this.can('edit') || schema.id !== h.draft.id) return;
+        if (!confirm('Load this version into the editor? Unsaved changes are discarded. The published version stays unchanged until you publish again.')) return;
+        this.history.set(null);
+        void this.open(structuredClone(schema));
+    }
     async save(publish = false) { const d = this.draft(); if (!d || !this.editable())
         return; this.clear(); this.busy.set(true); try {
         this.resources.assert();
@@ -297,10 +304,12 @@ export class WorkflowStudio {
             this.fail(e);
         }
     } }
-    async resume(outcome: Outcome, data?: JsonObject) { const d = this.simDefinition(), s = this.sim(); if (!d || !s || this.busy())
+    pendingReviewers(n: WorkflowNode): string[] { return [n.assignee, ...(n.additionalApprovers ?? [])].filter(a=>!(this.sim()?.approvedReviewers ?? []).includes(a)); }
+    setAdditionalApprovers(value:string) { this.patchNode({additionalApprovers:value.split(',').map(a=>a.trim()).filter(Boolean)}); }
+    async resume(outcome: Outcome, data?: JsonObject, reviewer?: string) { const d = this.simDefinition(), s = this.sim(); if (!d || !s || this.busy())
         return; this.busy.set(true); try {
         this.resources.assert();
-        const result = resumeSimulation(d, this.res(), s, outcome, data);
+        const result = resumeSimulation(d, this.res(), s, outcome, data, reviewer);
         this.sim.set(result);
         this.logRun(result);
         await this.loadTask();

@@ -80,3 +80,14 @@ class AutomationTests(TestCase):
         self.assertEqual(self.client.post(url+'archive/',{},format='json').status_code,400)
         self.assertEqual(self.client.delete(self.workflows+workflow['id']+'/').status_code,204)
         self.assertEqual(self.client.delete(url).status_code,204)
+
+
+    def test_parallel_approver_draft_configuration(self):
+        start,approval,yes,no=node('trigger'),node('approval'),node('end'),node('end')
+        approval.update(assignee='Manager',additionalApprovers=['Finance'])
+        workflow=dict(schemaVersion=1,id=str(uuid4()),name='Parallel approval',description='',modelId='',modelVersion=0,trigger='manual',nodes=[start,approval,yes,no],edges=[dict(id=str(uuid4()),**{'from':a['id'],'to':b['id'],'outcome':o}) for a,b,o in [(start,approval,'next'),(approval,yes,'approved'),(approval,no,'rejected')]])
+        bad=deepcopy(workflow); bad['nodes'][1]['additionalApprovers']=['manager']
+        self.assertEqual(self.post(self.workflows,bad).status_code,400)
+        good=self.post(self.workflows,workflow)
+        self.assertEqual(good.status_code,201,good.data)
+        self.assertEqual(good.data['draft']['nodes'][1]['additionalApprovers'],['Finance'])

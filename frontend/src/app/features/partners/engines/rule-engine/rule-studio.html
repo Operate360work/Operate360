@@ -118,6 +118,8 @@
 </label>}<label class="flex items-center gap-2 text-sm"><input type="checkbox" [ngModel]="d.enabled" (ngModelChange)="patch({enabled:$event})" class="accent-blue-600"/>Enabled</label>
 </fieldset>
 <div class="border-t border-slate-200 pt-4"><p class="text-xs font-semibold text-slate-700">Version history</p><p class="mt-1 text-xs text-slate-500">{{selectedRecord()?.versions?.length || 0}} published versions</p>@if(selectedRecord();as record){<button type="button" (click)="history.set(record)" class="mt-2 rounded-lg border border-slate-300 px-3 py-2 text-xs">View versions</button>}</div>
+      @if(conflicts().length){<details class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"><summary class="cursor-pointer font-semibold">Potential rule conflicts ({{conflicts().length}})</summary><p class="mt-2">Published rules may write the same fields. Conditions may be mutually exclusive; review before publishing.</p>@for(c of conflicts();track c.ruleId){<div class="mt-2"><b>{{c.ruleName}}</b> @if(c.samePriority){· Same priority} @for(f of c.fields;track f){<p>{{fieldLabel(f)}}</p>}</div>}</details>}
+      @if(testHistory().length){<details class="rounded-lg border border-slate-200 p-3 text-xs"><summary class="cursor-pointer font-semibold">Recent simulations ({{testHistory().length}})</summary>@for(t of testHistory();track $index){<p class="mt-2">{{t.time}} · {{t.blocked?'Blocked':'Passed'}} · {{t.warnings}} warnings · {{t.steps}} steps</p>}</details>}
       @if(canApplyServer){<div class="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3"><p class="text-xs font-semibold text-blue-800">Existing form integration</p><p class="text-xs text-blue-700">Apply the published form logic to its server draft, then publish the form normally. This applies the published rule to the form draft; the form must still be published separately.</p><button type="button" [disabled]="busy()" (click)="applyServerDraft()" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Apply to server form draft</button>
 </div>}
       </aside>
@@ -172,7 +174,7 @@
 <div class="flex justify-between"><h2 class="font-bold">Version history · {{h.draft.name}}</h2><button (click)="history.set(null)">×</button>
 </div>@for(v of h.versions;track v.version){<div class="flex justify-between rounded-lg border p-3 text-sm">
 <div><p class="font-semibold">Version {{v.version}}</p><p class="text-xs text-slate-500">{{v.publishedAt}}</p>
-</div>@if(can('export')){<button (click)="exportRule(v.schema)" class="text-xs text-blue-700">Export</button>}</div>}@empty{<p class="text-sm text-slate-500">No published versions.</p>}</section>
+</div><div class="flex flex-wrap items-center gap-3">@if(can('edit')&&!h.archived){<button (click)="restoreVersion(v.schema)" class="text-xs font-semibold text-blue-700">Restore as draft</button>}@if(can('export')){<button (click)="exportRule(v.schema)" class="text-xs text-blue-700">Export</button>}</div></div>}@empty{<p class="text-sm text-slate-500">No published versions.</p>}</section>
 </div>}
 </div>
 

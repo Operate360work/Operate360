@@ -67,6 +67,10 @@ export class ViewPreviewRepository {
       if(batch.length<limit){this.records.set({modelId:schema.modelId,rows:result,truncated:false});return;}
     }
   }
+  async formRecord(schema:ViewSchema, publication:number, id:string, action:'edit'|'details', fields:ModelField[]):Promise<JsonObject> {
+    this.assertSession(); const raw=await this.api.get<PreviewRecord>(`${this.base}${schema.id}/records/${id}/?version=${publication}&formAction=${action}`,15000); this.assertSession();
+    return {...this.flatten(raw,fields),...(raw['__details']?{__details:raw['__details']}:{})};
+  }
   async upsert(schema:ViewSchema,version:number,values:JsonObject,id?:string,move=false) {
     this.assertSession(); const base=`${this.base}${schema.id}/records/`; const body={version,values,...(move?{operation:'move'}:{})};
     if(id) await this.api.patch<PreviewRecord>(`${base}${id}/`,body); else await this.api.post<PreviewRecord>(base,body);

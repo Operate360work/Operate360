@@ -249,6 +249,19 @@ class SchemaValidator:
                                 if not values: self.error(p, 'Add static options before publishing.')
                                 if isinstance(default, str) and default not in values: self.error(p, 'Default option is not available.')
                                 if isinstance(default, list) and any(not isinstance(v,str) or v not in values for v in default): self.error(p, 'Default options are not available.')
+                    elif source.get('kind') == 'dependent':
+                        parent=source.get('parent'); self.ref(parent,scope,p+'.config.source.parent')
+                        if isinstance(parent,dict) and parent.get('fieldId')==node.get('id'): self.error(p,'Dependent source cannot reference itself.')
+                        cases=source.get('cases')
+                        if not isinstance(cases,dict) or len(cases)>200 or (self.publishing and not cases): self.error(p,'Configure 1–200 dependent option cases.')
+                        else:
+                            for parent_value, options in cases.items():
+                                if not text(parent_value,True) or parent_value in ('__proto__','constructor','prototype') or not isinstance(options,list) or len(options)>200: self.error(p,'Invalid dependent option case.'); continue
+                                values=set()
+                                for opt in options:
+                                    if not isinstance(opt,dict) or not text(opt.get('label')) or not text(opt.get('value'),True): self.error(p,'Invalid dependent option.'); continue
+                                    if opt['value'] in values: self.error(p,'Duplicate dependent option value.')
+                                    values.add(opt['value'])
                     elif source.get('kind') == 'registered':
                         if not text(source.get('sourceId'), self.publishing): self.error(p, 'Registered source ID required.')
                         params = source.get('parameters', {})
@@ -384,6 +397,7 @@ class SchemaValidator:
         if self.object(settings,'settings'):
             if not integer(settings.get('columns'),1,12): self.error('settings.columns','Expected 1–12 columns.')
             if settings.get('hiddenValuePolicy') not in ('exclude','retain'): self.error('settings.hiddenValuePolicy','Invalid policy.')
+            if 'stepSections' in settings and type(settings['stepSections']) is not bool: self.error('settings.stepSections','Expected boolean.')
             if not text(settings.get('submitLabel')): self.error('settings.submitLabel','Expected text.')
             if 'successMessage' in settings and not text(settings['successMessage']): self.error('settings.successMessage','Expected text.')
         templates=schema.get('groupTemplates')

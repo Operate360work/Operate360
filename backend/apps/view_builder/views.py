@@ -11,7 +11,8 @@ from apps.access_management.services import engine_context
 from apps.organizations.models import Organization
 from apps.form_builder.services import owner_fields
 from apps.form_builder.bindings import model_version, fields_for, form_fields, validate_details
-from apps.data_model_engine.services.records import records
+from apps.data_model_engine.services.records import records, matching_records, flatten_record, record_identity
+from apps.form_builder.live_form import apply_grid_totals
 from .models import BuilderView, ViewVersion
 from .validation import validate, resolve_form, fail
 
@@ -162,7 +163,18 @@ class RecordsAPI(ViewAPI):
                 fail('Invalid pagination.')
             if not 1 <= limit <= 200 or not 0 <= offset <= 1000000:
                 fail('Invalid pagination.')
-            return Response(records(model, method, record_id=record_id, limit=limit, offset=offset))
+            result=records(model, method, record_id=record_id, limit=limit, offset=offset)
+            form_action=request.query_params.get('formAction')
+            if form_action:
+                if not record_id or form_action not in ('edit','details'): fail('Invalid form action.')
+                if form_action=='edit': engine_context(request,'view_builder','edit')
+                form_schema,binding,snapshot=resolve_form(request,context,schema,form_action)
+                result['__details']={}
+                for gid,(child,version,parent,fk,mapping,node) in validate_details(form_schema,context.organization_id,model,snapshot,binding,form_action).items():
+                    if child.version!=version.version: fail('Child model version changed; republish the form.')
+                    rows=matching_records(child,fk,flatten_record(model,result).get(parent['key']))
+                    result['__details'][gid]=[dict({nid:flatten_record(child,row).get(key) for nid,key in mapping.items()}, instanceId=record_identity(row)) for row in rows]
+            return Response(result)
         expected = request.query_params.get('version') if method == 'DELETE' else request.data.get('version') if isinstance(request.data, dict) else None
         if (str(expected) != str(view.version)):
             fail('View publication changed. Reopen the published view.')
@@ -171,7 +183,7 @@ class RecordsAPI(ViewAPI):
         if method == 'DELETE':
             if not schema['settings']['delete']:
                 raise PermissionDenied('Delete is disabled for this view.')
-            records(model, method, record_id=record_id)
+            records(model, method, record_id=record_id,runtime_context=context,actor=request.user,runtime_request=request)
             return Response(status=204)
         form_schema, binding, snapshot = resolve_form(request, context, schema, action)
         fields = fields_for(snapshot)
@@ -189,28 +201,50 @@ class RecordsAPI(ViewAPI):
                        if (target := binding['fields'].get(node['id'])) is not None}
         values=dict(values)
         details=values.pop('__details',None)
-        child_specs=validate_details(form_schema,context.organization_id,model,snapshot,binding,action)
-        if child_specs: engine_context(request, 'data_model_designer', 'create_records')
+        moving=request.data.get('operation')=='move'
+        child_specs={} if moving else validate_details(form_schema,context.organization_id,model,snapshot,binding,action)
+        previous=records(model,'GET',record_id=record_id) if method=='PATCH' and child_specs else None
+        existing={}
         if child_specs:
-            if method!='POST' or not isinstance(details,dict) or set(details)!=set(child_specs): fail('Expected child rows for every bound grid.')
+            if not isinstance(details,dict) or set(details)!=set(child_specs): fail('Expected child rows for every bound grid.')
             if model.version!=snapshot.version: fail('Parent model version changed; republish the form.')
             for gid,(child,version,parent,fk,mapping,node) in child_specs.items():
                 child=type(child).objects.select_for_update().get(pk=child.pk)
                 if child.version!=version.version: fail('Child model version changed; republish the form.')
                 rows=details[gid]; generation=node['generation']
                 if generation['kind']!='manual' or not isinstance(rows,list) or not generation['minInstances']<=len(rows)<=generation['maxInstances']: fail('Invalid child row count.')
-                if any(not isinstance(row,dict) for row in rows): fail('Invalid child row.')
+                template_ids={n['id'] for n in form_fields(form_schema['groupTemplates'][node['templateId']]['nodes'])}
+                if any(not isinstance(row,dict) or set(row)-template_ids-{'instanceId'} for row in rows): fail('Invalid child row.')
+                old=matching_records(child,fk,flatten_record(model,previous).get(parent['key'])) if previous else []
+                existing[gid]={record_identity(row):row for row in old}
+                ids=[r.get('instanceId') for r in rows if r.get('instanceId') is not None]
+                if any(not isinstance(i,str) or not i for i in ids) or len(ids)!=len(set(ids)): fail('Invalid or duplicate detail identity.')
+                if any(r.get('instanceId') not in existing[gid] for r in rows): engine_context(request,'data_model_designer','create_records')
+                if any(i in existing[gid] for i in ids): engine_context(request,'data_model_designer','edit_records')
+                if set(existing[gid])-set(ids): engine_context(request,'data_model_designer','delete_records')
+                if previous and parent['key'] in values and str(values[parent['key']]) != str(flatten_record(model,previous).get(parent['key'])): fail('Parent relationship key cannot be changed in a master-detail edit.')
         elif details is not None: fail('Unexpected child rows.')
         if not set(values).issubset(allowed):
             fail('Only fields mapped to this published action may be changed.')
-        result = records(model, method, values, record_id=record_id)
+        if not moving: apply_grid_totals(form_schema,binding,fields,values,details or {})
+        result = records(model, method, values, record_id=record_id, runtime_context=context, actor=request.user,start_workflows=not child_specs,runtime_request=request)
         for gid,(child,version,parent,fk,mapping,node) in child_specs.items():
-            parent_value=result.get(parent['key'],result.get('data',{}).get(parent['key']))
+            parent_value=flatten_record(model,result).get(parent['key'])
             if parent_value is None: fail('Parent relationship value missing.')
+            if previous and parent_value!=flatten_record(model,previous).get(parent['key']): fail('Parent relationship key cannot change.')
+            old=existing[gid]
+            keep={row.get('instanceId') for row in details[gid]}
+            for rid in old.keys()-keep:
+                records(child,'DELETE',record_id=rid,runtime_context=context,actor=request.user,runtime_request=request)
             for row in details[gid]:
                 body={key:row[node_id] for node_id,key in mapping.items() if node_id in row}
                 body[fk['key']]=parent_value
-                records(child,'POST',body)
+                rid=row.get('instanceId')
+                records(child,'PATCH' if rid in old else 'POST',body,record_id=rid if rid in old else None,runtime_context=context,actor=request.user,runtime_request=request)
+        if child_specs:
+            from apps.workflow_engine.runtime import start_for_record
+            if start_for_record(context,request.user,model,method,result,previous,request=request):
+                result=records(model,'GET',record_id=record_identity(result))
         return Response(result, status=201 if method == 'POST' else 200)
 
     get = post = patch = delete = run

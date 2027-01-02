@@ -575,6 +575,7 @@
                     <option value="registered">
                       Registered Data Source
                     </option>
+                    <option value="dependent">Dependent Options</option>
                   </select>
 
                 </label>
@@ -698,6 +699,13 @@
                 }
 
 
+                <!-- DEPENDENT DATA SOURCE -->
+                @else if(source.kind==='dependent'){
+                  <label class="block space-y-1"><span class="text-xs font-semibold">Parent field</span><select #parentField [value]="dependentParentKey(source)" (change)="setDependentParent(parentField.value)" class="w-full rounded-lg border border-slate-300 p-2 text-xs"><option value="">Select a field</option>@for(p of dependentParents();track p.key){<option [value]="p.key">{{p.label}}</option>}</select></label>
+                  <label class="block space-y-1"><span class="text-xs font-semibold">Options by parent value (JSON)</span><textarea #cases rows="6" [value]="dependentCasesJson(source)" (change)="setDependentCases(cases.value)" class="w-full rounded-lg border border-slate-300 p-2 font-mono text-xs"></textarea></label>
+                  <p class="text-xs text-slate-500">Example: use each stored parent value as a key, with an array of label/value options. If a parent change makes a selection invalid, choose a new value before submitting.</p>
+                  <pre class="overflow-auto rounded bg-slate-100 p-2 text-xs">{{ '{"India":[{"label":"Maharashtra","value":"MH"}]}' }}</pre>
+                }
                 <!-- REGISTERED DATA SOURCE -->
 
                 @else {

@@ -95,6 +95,22 @@ export class FormBuilderDashboard {
     catch (error) { this.error.set(this.repo.errorMessage(error, 'Unable to load version.')); }
     finally { this.busy.set(false); }
   }
+  async restoreVersionAsDraft() {
+    const form = this.selected(), version = this.snapshot();
+    if (!form || !version || this.busy() || form.isArchived || !this.permissions().includes('edit')) return;
+    if (!confirm(`Replace the saved draft with version ${version.version}? The published form and history will stay unchanged.`)) return;
+    const session = this.auth.session();
+    this.busy.set(true); this.error.set('');
+    try {
+      const fresh = await this.repo.get(form.id);
+      if (this.auth.session() !== session || fresh.updatedAt !== form.updatedAt) throw new Error('Form or client changed. Reload before restoring.');
+      await this.repo.save(form.id, structuredClone(version.schema), fresh.updatedAt);
+      if (this.auth.session() !== session) throw new Error('Client changed. Reopen the dashboard.');
+      this.selected.set(null);
+      await this.router.navigate(['/partner/engines/form-builder/edit', form.id]);
+    } catch (e) { this.error.set(this.repo.errorMessage(e, 'Unable to restore version.')); }
+    finally { this.busy.set(false); }
+  }
   async confirm() {
     const form = this.selected();
     if (!form || this.busy() || this.action() === 'view') return;

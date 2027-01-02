@@ -18,6 +18,7 @@ export interface WorkflowSimulation {
     trace: Trace[];
     visited: string[];
     waitingFor: string;
+    approvedReviewers?: string[];
     error: string;
 }
 export function getRule(n: WorkflowNode, resources: WorkflowResources): RuleDefinition | undefined { return resources.rules.find(r => r.draft.id === n.ruleId && !r.archived)?.versions.find(v => v.version === n.ruleVersion)?.schema; }
@@ -92,6 +93,8 @@ export function validateWorkflow(w: WorkflowDefinition, res: WorkflowResources):
                 case 'input':
                     if (!n.assignee.trim())
                         throw new Error('Enter a role or assignee.');
+                    if (n.kind === 'approval' && n.additionalApprovers !== undefined && (!Array.isArray(n.additionalApprovers) || n.additionalApprovers.length > 10 || n.additionalApprovers.some(a => typeof a !== 'string' || !a.trim() || a.length > 255) || new Set([n.assignee,...n.additionalApprovers].map(a=>a.trim().toLowerCase())).size !== n.additionalApprovers.length + 1))
+                        throw new Error('Enter up to 10 distinct additional approvers.');
                     if (n.kind === 'input' && !res.formAvailable(n.formId, n.formVersion))
                         throw new Error('Select an available published form.');
                     break;
@@ -179,6 +182,7 @@ function advance(w: WorkflowDefinition, res: WorkflowResources, s: WorkflowSimul
             case 'delay':
                 s.status = 'waiting';
                 s.waitingFor = n.kind;
+                if (n.kind === 'approval') s.approvedReviewers = [];
                 s.trace.push({ step: n.name, detail: n.kind === 'delay' ? `Simulated wait of ${n.delayMinutes} minutes` : 'Waiting for ' + n.assignee });
                 return s;
             case 'lookup': {
@@ -224,8 +228,19 @@ catch (e) {
 export function startSimulation(w: WorkflowDefinition, res: WorkflowResources, current: JsonObject, previous: JsonObject, samples: Record<string, JsonObject[]>): WorkflowSimulation { const errors = validateWorkflow(w, res); if (errors.length)
     throw new Error(errors.join('\n')); if (Object.values(samples).some(v => !Array.isArray(v) || v.length > 10000 || v.some(r => !r || typeof r !== 'object' || Array.isArray(r))))
     throw new Error('Sample models must contain bounded arrays of JSON records.'); const start = w.nodes.find(n => n.kind === 'trigger')!; return advance(w, res, { status: 'running', nodeId: start.id, record: structuredClone(current), previous: structuredClone(previous), related: {}, samples: structuredClone(samples), created: {}, trace: [], visited: [], waitingFor: '', error: '' }); }
-export function resumeSimulation(w: WorkflowDefinition, res: WorkflowResources, state: WorkflowSimulation, outcome: Outcome, data?: JsonObject): WorkflowSimulation { const s = structuredClone(state), n = w.nodes.find(n => n.id === s.nodeId); if (s.status !== 'waiting' || !n || !outcomes(n.kind).includes(outcome))
-    throw new Error('Invalid simulated task decision.'); if (n.kind === 'input' && data) {
+export function resumeSimulation(w: WorkflowDefinition, res: WorkflowResources, state: WorkflowSimulation, outcome: Outcome, data?: JsonObject, reviewer?: string): WorkflowSimulation { const s = structuredClone(state), n = w.nodes.find(n => n.id === s.nodeId); if (s.status !== 'waiting' || !n || !outcomes(n.kind).includes(outcome))
+    throw new Error('Invalid simulated task decision.');
+if (n.kind === 'approval' && n.additionalApprovers?.length) {
+    const reviewers = [n.assignee, ...n.additionalApprovers];
+    const approved = s.approvedReviewers ?? [];
+    if (!reviewer || !reviewers.includes(reviewer) || approved.includes(reviewer)) throw new Error('Select a pending reviewer.');
+    s.trace.push({step:n.name, detail:`${reviewer}: ${outcome} (simulated)`});
+    if (outcome === 'approved') {
+        s.approvedReviewers = [...approved, reviewer];
+        if (s.approvedReviewers.length < reviewers.length) return s;
+    }
+}
+if (n.kind === 'input' && data) {
     const fields = res.fields(w.modelId, w.modelVersion);
     for (const f of fields)
         if (Object.hasOwn(data, f.key))

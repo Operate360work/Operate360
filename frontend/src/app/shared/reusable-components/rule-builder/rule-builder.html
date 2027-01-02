@@ -1374,6 +1374,7 @@
 
         <option value="constant">Numeric Constant</option>
         <option value="field">Field Reference</option>
+        <option value="sum">SUM of grid column</option>
         <option
           value="binary"
           [disabled]="nodePath.length >= 8"
@@ -1417,6 +1418,14 @@
 
     <!-- NUMERIC FIELD REFERENCE -->
 
+    @else if (expression.kind === 'sum') {
+      <label class="block space-y-1.5">Grid column
+        <select #sumField [value]="expression.fieldKey" (change)="patchFormula(nodePath,{fieldKey:sumField.value})" class="w-full rounded-lg border p-2">
+          <option value="">Select grid column</option>
+          @for(option of gridSumOptions();track option.key){<option [value]="option.key">{{option.label}}</option>}
+        </select>
+      </label>
+    }
     @else if (expression.kind === 'field') {
 
       <label class="block space-y-1.5">

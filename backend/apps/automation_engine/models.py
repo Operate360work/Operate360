@@ -28,3 +28,18 @@ class AutomationVersion(BaseModel):
         db_table = 'ubos_automation_versions'
         ordering = ['version']
         constraints = [models.UniqueConstraint(fields=['definition', 'version'], name='ubos_automation_version_unique')]
+
+
+class WorkflowRun(BaseModel):
+    version = models.ForeignKey(AutomationVersion,on_delete=models.PROTECT,related_name='runs')
+    record_id = models.UUIDField()
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT)
+    node_id = models.CharField(max_length=255)
+    status = models.CharField(max_length=16,default='running')
+    assignee = models.CharField(max_length=255,blank=True,default='')
+    due_at = models.DateTimeField(null=True,blank=True)
+    state = models.JSONField(default=dict)
+
+    class Meta:
+        db_table='ubos_workflow_runs'
+        indexes=[models.Index(fields=['version','status'],name='ubos_workflow_run_status_idx')]
